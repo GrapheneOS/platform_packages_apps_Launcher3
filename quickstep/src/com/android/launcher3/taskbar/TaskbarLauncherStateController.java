@@ -198,6 +198,10 @@ public class TaskbarLauncherStateController {
     private Integer mPrevState;
     private int mState;
     private LauncherState mLauncherState = LauncherState.NORMAL;
+    // Set when handling task launch from recents, which implies that the launcher state is about to
+    // exit OVERVIEW. Used to preemtively move taskbar out of overview state during this transition.
+    // It has no effect when the launcher state is different than `LauncherState.OVERVIEW'.
+    private boolean mLaunchingTaskFromRecents = false;
     private boolean mSkipNextRecentsAnimEnd;
     private @Nullable RunnableList mTransitionEndList;
 
@@ -269,6 +273,9 @@ public class TaskbarLauncherStateController {
                         // previous state transition was already running, so we update the new
                         // target.
                         mPrevState &= ~FLAG_LAUNCHER_IN_STATE_TRANSITION;
+                        if (toState == LauncherState.OVERVIEW) {
+                            mLaunchingTaskFromRecents = false;
+                        }
                         mLauncherState = toState;
                     }
                     updateStateForFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION, true);
@@ -290,6 +297,7 @@ public class TaskbarLauncherStateController {
                 public void onStateTransitionComplete(LauncherState finalState) {
                     Preconditions.assertTaskbarUiThread();
                     mLauncherState = finalState;
+                    mLaunchingTaskFromRecents = false;
                     updateStateForFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION, false);
                     applyState();
                     updateOverviewDragState(finalState);
@@ -505,6 +513,7 @@ public class TaskbarLauncherStateController {
                     // desktop.
                     boolean finishedToLauncherVisible =
                             launchingToEmptyDesk && homeShownBehindDesktopFlag;
+                    mLaunchingTaskFromRecents = true;
                     mTaskBarRecentsAnimationListener.endGestureStateOverride(
                             finishedToLauncherVisible,
                             /* finishedToDesk= */ launchingToDesktop,
@@ -512,6 +521,7 @@ public class TaskbarLauncherStateController {
                 }
             });
             recentsView.setTaskLaunchCancelledRunnable(() -> {
+                mLaunchingTaskFromRecents = false;
                 updateStateForRecentsTransition(/* finishedToLauncherVisible= */ true,
                         /* finishedToDesk= */ false);
             });
@@ -700,7 +710,7 @@ public class TaskbarLauncherStateController {
 
         TaskbarStashController stashController = mControllers.taskbarStashController;
         stashController.updateStateForFlag(FLAG_IN_OVERVIEW,
-                mLauncherState == LauncherState.OVERVIEW);
+                mLauncherState == LauncherState.OVERVIEW && !mLaunchingTaskFromRecents);
         if (mLauncherState == LauncherState.OVERVIEW && enableDesktopTaskbarInFullscreenMode()
                 && mControllers.taskbarActivityContext.isTaskbarShowingDesktopTasks()) {
             stashController.updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, false);
@@ -751,7 +761,8 @@ public class TaskbarLauncherStateController {
                     stashController.updateStateForFlag(FLAG_IN_APP, !isInLauncher);
                     stashController.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
                             isVisibleBehindDesktop);
-                    if (enableDesktopTaskbarInFullscreenMode()) {
+                    if (enableDesktopTaskbarInFullscreenMode()
+                            && mLauncherState != LauncherState.OVERVIEW) {
                         stashController.updateStashStateForDesktopTaskbar(/* applyState= */false);
                     }
                     stashController.applyState(duration);
@@ -774,7 +785,8 @@ public class TaskbarLauncherStateController {
             // value for desktop taskbar while in app, but only for desktop-first taskbar. Outside
             // desktop first context, taskbar gets recreated on desktop mode change.
             if (mControllers.taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()
-                    && enableDesktopTaskbarInFullscreenMode()) {
+                    && enableDesktopTaskbarInFullscreenMode()
+                    && mLauncherState != LauncherState.OVERVIEW) {
                 stashController.updateStashStateForDesktopTaskbar(/* applyState= */false);
             }
             stashController.applyState();
@@ -1433,8 +1445,10 @@ public class TaskbarLauncherStateController {
          *                                  instead of
          *                                  finishing to completion
          */
-        private void endGestureStateOverride(boolean finishedToLauncherVisible,
-                boolean finishedToDesk, boolean canceled) {
+        private void endGestureStateOverride(
+                boolean finishedToLauncherVisible,
+                boolean finishedToDesk,
+                boolean canceled) {
             mCallbacks.removeListener(this);
             mTaskBarRecentsAnimationListener = null;
             RecentsViewInteractor recentsView =
@@ -1458,7 +1472,8 @@ public class TaskbarLauncherStateController {
      * @param finishedToLauncherVisible True iff launcher is active.
      * @param finishedToDesk            True if final transition state is a desk.
      */
-    private void updateStateForRecentsTransition(boolean finishedToLauncherVisible,
+    private void updateStateForRecentsTransition(
+            boolean finishedToLauncherVisible,
             boolean finishedToDesk) {
         // Update the visible state immediately to ensure a seamless handoff
         boolean homeShownBehindDesktop =
@@ -1478,6 +1493,10 @@ public class TaskbarLauncherStateController {
         controller.updateStateForFlag(FLAG_IN_APP, !finishedToLauncherVisible);
         controller.updateStateForFlag(FLAG_IN_APP_WITH_HOME_BEHIND_DESKTOP,
                 homeShownBehindDesktop && finishedToDesk);
+        if (mLauncherState == LauncherState.OVERVIEW && mLaunchingTaskFromRecents) {
+            controller.updateStateForFlag(FLAG_IN_OVERVIEW, false);
+        }
+
         controller.applyState();
     }
 
