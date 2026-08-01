@@ -21,20 +21,21 @@ import android.content.Intent
 import android.graphics.Insets
 import android.util.AttributeSet
 import android.util.Size
-import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.dpToPx
-import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.customization.TaskbarContainer
 import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageProvider.Companion.EXTRA_IS_FULL_SCREEN
 import com.android.launcher3.views.ActivityContext
+import com.android.launcher3.views.IconButtonView
 
 /** Taskbar remote apps button container for customizable taskbar. */
 class TaskbarRemoteAppsButtonContainer
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
-    BubbleTextView(context, attrs, defStyleAttr), TaskbarContainer {
+    IconButtonView(context, attrs, defStyleAttr), TaskbarContainer {
+
+    private var packageInfo: RemoteAppsPackageInfo? = null
 
     private val taskbarActivityContext: TaskbarActivityContext =
         ActivityContext.lookupContext(context)
@@ -78,16 +79,18 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         height = spaceNeeded
     }
 
-    fun updateIcon(info: WorkspaceItemInfo) {
-        applyFromWorkspaceItem(info)
-        setText("")
+    fun update(packageInfo: RemoteAppsPackageInfo) {
+        this.packageInfo = packageInfo
+        setIconDrawable(packageInfo.icon.newDrawable(resources, context.theme))
+        contentDescription = packageInfo.label
         icon?.isAnimationEnabled = false
+        text = ""
     }
 
     private fun togglePanel(fullscreen: Boolean) {
-        val item = tag as? WorkspaceItemInfo ?: return
+        val intent = packageInfo?.intent ?: return
         val launchIntent =
-            Intent(item.intent).apply {
+            Intent(intent).apply {
                 sourceBounds = Utilities.getViewBounds(this@TaskbarRemoteAppsButtonContainer)
                 putExtra(EXTRA_IS_FULL_SCREEN, fullscreen)
             }

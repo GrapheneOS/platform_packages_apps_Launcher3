@@ -84,7 +84,6 @@ import com.android.launcher3.deviceprofile.TaskbarProfile;
 import com.android.launcher3.model.IModelWriter;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.TaskItemInfo;
-import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.bubbles.BubbleBarViewController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
@@ -92,6 +91,7 @@ import com.android.launcher3.taskbar.customization.TaskbarContainer;
 import com.android.launcher3.taskbar.customization.TaskbarIconSpecs;
 import com.android.launcher3.taskbar.customization.containers.TaskbarRecentsAppsIconContainer;
 import com.android.launcher3.taskbar.handoff.HandoffSuggestion;
+import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageInfo;
 import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsButtonContainer;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ItemInfoMatcher;
@@ -1687,14 +1687,12 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         return mOverflownAppsContainerController.isOpen();
     }
 
-    /**
-     * Updates the remote apps button with the given info, or hides it if null.
-     */
-    public void updateRemoteAppsButton(@Nullable WorkspaceItemInfo info) {
-        boolean isVisible = info != null;
+    /** Updates the remote apps button with the given [packageInfo], or hides it if null. */
+    public void updateRemoteAppsButton(@Nullable RemoteAppsPackageInfo packageInfo) {
+        boolean isVisible = packageInfo != null;
         mTaskbarView.setRemoteAppsButtonShown(isVisible);
         if (isVisible) {
-            mTaskbarView.getRemoteAppsButtonContainer().updateIcon(info);
+            mTaskbarView.getRemoteAppsButtonContainer().update(packageInfo);
         }
         if (mTaskbarView.updateMaxNumIcons()) {
             commitRunningAppsToUI();
