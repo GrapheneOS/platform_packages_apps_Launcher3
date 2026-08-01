@@ -208,3 +208,13 @@ flag {
     description: "Use TaskbarUiState to calculate Overview task dimension"
     bug: "532280202"
 }
+
+flag {
+    name: "block_trackpad_interruption_to_overview"
+    namespace: "launcher_overview"
+    description: "Block new gestures from interrupting an ongoing trackpad transition to Overview."
+    bug: "527000437"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

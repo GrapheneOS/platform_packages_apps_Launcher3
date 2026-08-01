@@ -513,11 +513,19 @@ public class TouchInteractionHandler extends ContextWrapper {
             return;
         }
         if (action == ACTION_DOWN || isHoverActionWithoutConsumer) {
+            inputResource.shouldIgnoreTrackpadInterrupt =
+                    inputResource.gestureState.shouldIgnoreNewGesture();
             taskAnimationManager.notifyNewGestureStart();
         }
         if (taskAnimationManager.shouldIgnoreMotionEvents()) {
             if (action == ACTION_DOWN || isHoverActionWithoutConsumer) {
                 ActiveGestureProtoLogProxy.logOnInputIgnoringFollowingEvents(displayId);
+            }
+            return;
+        }
+        if (inputResource.shouldIgnoreTrackpadInterrupt) {
+            if (action == ACTION_DOWN || isHoverActionWithoutConsumer) {
+                ActiveGestureProtoLogProxy.logOnInputIgnoringTrackpadGestureInterrupt(displayId);
             }
             return;
         }
@@ -815,6 +823,7 @@ public class TouchInteractionHandler extends ContextWrapper {
                         mTaskbarManager,
                         CompoundString.NO_OP);
         inputResource.gestureState = DEFAULT_STATE;
+        inputResource.shouldIgnoreTrackpadInterrupt = false;
         // By default, use batching of the input events, but check receiver before using in the rare
         // case that the monitor was disposed before the swipe settled
         inputResource.inputEventReceiver.setBatchingEnabled(true);
@@ -992,6 +1001,7 @@ public class TouchInteractionHandler extends ContextWrapper {
         private @NonNull InputConsumer uncheckedConsumer = InputConsumer.DEFAULT_NO_OP;
         private @NonNull InputConsumer consumer = InputConsumer.DEFAULT_NO_OP;
         private @NonNull GestureState gestureState = DEFAULT_STATE;
+        private boolean shouldIgnoreTrackpadInterrupt = false;
 
         private InputResource(int displayId) {
             this.displayId = displayId;
