@@ -51,7 +51,7 @@ constructor(
 
     fun freezeAllApps() =
         launcherActivity.executeOnLauncher {
-            it.appsView.appsStore.enableDeferUpdates(DEFER_UPDATES_TEST)
+            it.appsView?.appsStore?.enableDeferUpdates(DEFER_UPDATES_TEST)
         }
 
     @JvmOverloads
@@ -75,7 +75,7 @@ constructor(
         freezeAllApps()
         launcherActivity.executeOnLauncher { l ->
             l.hideKeyboard()
-            val rv = l.appsView.activeRecyclerView
+            val rv = l.appsView?.activeRecyclerView ?: return@executeOnLauncher
             val pos =
                 rv.apps.adapterItems.indexOfFirst { i ->
                     i.itemInfo != null && predicate.invoke(i.itemInfo)
