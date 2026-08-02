@@ -85,7 +85,6 @@ import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE
 import com.android.window.flags.Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP
-import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.TruthJUnit.assume
 import org.junit.After
@@ -105,7 +104,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
 @MutatedComponent(target = TaskbarWindowSandboxContext_ModifiedComponent::class)
 class TaskbarStashControllerTest {
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()

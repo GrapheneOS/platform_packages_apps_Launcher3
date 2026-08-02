@@ -33,7 +33,6 @@ import android.app.ActivityTaskManager;
 import android.content.Context;
 import android.graphics.Point;
 import android.os.Bundle;
-import android.os.SystemProperties;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.view.View;
@@ -84,8 +83,7 @@ public class BubbleBarController {
      *
      * @see #onTaskbarRecreated()
      */
-    private static boolean sBubbleBarEnabled = Flags.enableBubbleBar()
-            || SystemProperties.getBoolean("persist.wm.debug.bubble_bar", false);
+    private static boolean sBubbleBarEnabled = true;
 
     /** Whether showing bubbles in the launcher bubble bar is enabled. */
     public static boolean isBubbleBarEnabled() {
@@ -94,8 +92,7 @@ public class BubbleBarController {
 
     /** Re-reads the value of the flag from SystemProperties when taskbar is recreated. */
     public static void onTaskbarRecreated() {
-        sBubbleBarEnabled = Flags.enableBubbleBar()
-                || SystemProperties.getBoolean("persist.wm.debug.bubble_bar", false);
+        sBubbleBarEnabled = true;
     }
 
     private static final long MASK_HIDE_BUBBLE_BAR = SYSUI_STATE_BOUNCER_SHOWING

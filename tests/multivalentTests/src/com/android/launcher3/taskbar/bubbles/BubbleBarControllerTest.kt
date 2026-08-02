@@ -50,7 +50,6 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
 import com.android.users.UserType
 import com.android.wm.shell.Flags
-import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.Flags.FLAG_FIX_BUBBLE_BAR_STASHING_WITH_HARDWARE_KEYBOARD
 import com.android.wm.shell.bubbles.IBubblesListener
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
@@ -75,7 +74,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
 class BubbleBarControllerTest {
 
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()

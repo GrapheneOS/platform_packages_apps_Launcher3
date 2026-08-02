@@ -26,7 +26,6 @@ import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
-import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.Flags.FLAG_FIX_BUBBLE_NOTIFICATION_SHOWING_IN_LOCK_SCREEN
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -42,7 +41,7 @@ import org.mockito.kotlin.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(FLAG_ENABLE_BUBBLE_BAR, FLAG_FIX_BUBBLE_NOTIFICATION_SHOWING_IN_LOCK_SCREEN)
+@EnableFlags(FLAG_FIX_BUBBLE_NOTIFICATION_SHOWING_IN_LOCK_SCREEN)
 class BubbleBarViewControllerTest {
 
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()

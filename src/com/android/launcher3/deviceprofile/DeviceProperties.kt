@@ -100,8 +100,7 @@ data class DeviceProperties(
             val availableWidthPx = windowBounds.availableSize.x
             val availableHeightPx = windowBounds.availableSize.y
             val taskbarOrBubbleBarOnPhones =
-                Flags.enableTinyTaskbar() ||
-                    (Flags.enableBubbleBar() && Flags.enableBubbleBarOnPhones())
+                Flags.enableTinyTaskbar() || Flags.enableBubbleBarOnPhones()
             return DeviceProperties(
                 windowX = windowX,
                 windowY = windowY,

@@ -39,7 +39,6 @@ import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.users.UserType
-import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation.Companion.isDifferentSides
@@ -57,7 +56,6 @@ import org.mockito.kotlin.mock
 
 /** Unit tests for [BubbleDragController] */
 @SmallTest
-@EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
 @RunWith(AndroidJUnit4::class)
 class BubbleDragControllerTest {
 
@@ -67,12 +65,15 @@ class BubbleDragControllerTest {
     @get:Rule(order = 3) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
     @get:Rule(order = 4) val animatorTestRule = TaskbarAnimatorTestRule(this)
 
-    private val bubbleDragController by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleDragController }
-    private val bubbleBarViewController by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleBarViewController }
-    private val bubbleStashController by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.orElseThrow().bubbleStashController }
+    private val bubbleDragController by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.orElseThrow().bubbleDragController
+    }
+    private val bubbleBarViewController by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.orElseThrow().bubbleBarViewController
+    }
+    private val bubbleStashController by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.orElseThrow().bubbleStashController
+    }
 
     private val scheduler = TestScheduler()
 
