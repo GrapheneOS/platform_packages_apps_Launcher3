@@ -93,8 +93,30 @@ class RecentsSurfaceInterfaceTestCase :
         super.setUp()
         val lifecycleRegistry = createUnsafe(mockLauncher)
         lifecycleRegistry.currentState = Lifecycle.State.INITIALIZED
-
         whenever(mockLauncher.lifecycle).thenReturn(lifecycleRegistry)
+
+        val windowManagerLifecycle = createUnsafe(mockWindowManager)
+        windowManagerLifecycle.currentState = Lifecycle.State.INITIALIZED
+        whenever(mockWindowManager.lifecycle).thenReturn(windowManagerLifecycle)
+    }
+
+    @Test
+    fun getContainerRef_returnsNullInitialValue() {
+        val containerRef = containerInterface.containerRef
+
+        assertThat(containerRef.value).isNull()
+        assertThat(containerInterface.createdContainer).isNull()
+    }
+
+    @Test
+    fun setRecentsSurfaceManager_updatesContainerRefValue() {
+        val containerRef = containerInterface.containerRef
+        assertThat(containerRef.value).isNull()
+        assertThat(containerInterface.createdContainer).isNull()
+
+        containerInterface.setRecentsSurfaceManager(mockWindowManager)
+        assertThat(containerRef.value).isSameInstanceAs(mockWindowManager)
+        assertThat(containerInterface.createdContainer).isSameInstanceAs(mockWindowManager)
     }
 
     @Test

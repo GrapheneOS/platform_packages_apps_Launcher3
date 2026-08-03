@@ -33,14 +33,21 @@ import com.android.launcher3.statehandlers.DepthController;
 import com.android.launcher3.statemanager.BaseState;
 import com.android.launcher3.statemanager.StatefulActivity;
 import com.android.launcher3.taskbar.TaskbarInteractor;
+import com.android.launcher3.util.ContextTracker.ActivityTracker;
+import com.android.launcher3.util.ListenableRef;
 import com.android.launcher3.util.NavigationMode;
+import com.android.launcher3.util.SafeCloseable;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
+
 import java.util.HashMap;
 import java.util.Optional;
+import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
@@ -63,7 +70,41 @@ public abstract class BaseActivityInterface<STATE_TYPE extends BaseState<STATE_T
     }
 
     @Nullable
-    public abstract ACTIVITY_TYPE getCreatedContainer();
+    @Override
+    public ACTIVITY_TYPE getCreatedContainer() {
+        return getActivityTracker().getCreatedContext();
+    }
+
+    protected abstract ActivityTracker<ACTIVITY_TYPE> getActivityTracker();
+
+    /**
+     * Returns a {@link ListenableRef} to the container instance backed by {@link ActivityTracker},
+     * reactively dispatching updates when the activity is created or recreated.
+     */
+    @NonNull
+    @Override
+    public ListenableRef<ACTIVITY_TYPE> getContainerRef() {
+        ActivityTracker<ACTIVITY_TYPE> tracker = getActivityTracker();
+        return new ListenableRef<ACTIVITY_TYPE>() {
+            @Override
+            public ACTIVITY_TYPE getValue() {
+                return tracker.getCreatedContext();
+            }
+
+            @Override
+            public SafeCloseable forEach(
+                    Executor executor, Function1<? super ACTIVITY_TYPE, Unit> callback) {
+                ActivityTracker.SchedulerCallback<ACTIVITY_TYPE> trackerCallback =
+                        (activity, isHomeStarted) -> {
+                            executor.execute(() -> callback.invoke(activity));
+                            return true;
+                        };
+                tracker.registerCallback(trackerCallback, "BaseActivityInterface.getContainerRef");
+                return () -> tracker.unregisterCallback(
+                        trackerCallback, "BaseActivityInterface.getContainerRef");
+            }
+        };
+    }
 
     @Override
     @Nullable
@@ -114,10 +155,11 @@ public abstract class BaseActivityInterface<STATE_TYPE extends BaseState<STATE_T
         private boolean mIsAttachedToWindow;
         private boolean mHasEverAttachedToWindow;
 
-        DefaultAnimationFactory(Consumer<AnimatorControllerWithResistance> callback) {
+        DefaultAnimationFactory(@NonNull ACTIVITY_TYPE activity,
+                Consumer<AnimatorControllerWithResistance> callback) {
+            mActivity = activity;
             mCallback = callback;
 
-            mActivity = getCreatedContainer();
             mStartState = mActivity.getStateManager().getState();
         }
 

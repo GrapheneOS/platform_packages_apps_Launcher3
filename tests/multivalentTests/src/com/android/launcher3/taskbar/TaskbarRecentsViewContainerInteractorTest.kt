@@ -22,6 +22,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags.FLAG_ENABLE_ENFORCE_MAIN_THREAD_RECENTS
 import com.android.launcher3.statemanager.StateManager
+import com.android.launcher3.util.ListenableRef
+import com.android.launcher3.util.MutableListenableRef
 import com.android.quickstep.BaseContainerInterface
 import com.android.quickstep.OverviewComponentObserver
 import com.android.quickstep.TopTaskTracker
@@ -103,9 +105,6 @@ class TaskbarRecentsViewContainerInteractorTest {
 
         val interactor = createInteractor(displayId = displayId)
 
-        // Resolve container hasn't run yet.
-        verify(overviewComponentObserver, never()).getContainerInterface(any())
-
         interactor.setTaskbarInteractor(mockTaskbarInteractor)
 
         // Resolve container and callback task shouldn't run yet.
@@ -122,24 +121,26 @@ class TaskbarRecentsViewContainerInteractorTest {
         val displayId = 456
         val mockStateManager = mock<StateManager<RecentsState, RecentsSurfaceManager>>()
         val mockContainer = createMockContainer(displayId, mockStateManager)
-        val mockContainerInterface = createMockContainerInterface(mockContainer)
+        val containerRef = MutableListenableRef<RecentsSurfaceManager?>(null)
+        val mockContainerInterface = createMockContainerInterface(mockContainer, containerRef)
+        whenever(overviewComponentObserver.getContainerInterface(displayId))
+            .thenReturn(mockContainerInterface)
+
         val interactor = createInteractor(displayId = displayId)
         val mockTaskbarInteractor = mock<TaskbarInteractor>()
-        whenever(overviewComponentObserver.getContainerInterface(displayId)).thenReturn(null)
         interactor.setTaskbarInteractor(mockTaskbarInteractor)
 
         testMainExecutor.runNext()
         verify(mockContainer, never()).setTaskbarInteractor(any())
 
-        whenever(overviewComponentObserver.getContainerInterface(displayId))
-            .thenReturn(mockContainerInterface)
         val mockStateListener = mock<StateManager.StateListener<RecentsState>>()
         interactor.addRecentsStateListener(mockStateListener)
 
-        // Tasks still shouldn't run until we execute them.
+        // Tasks still shouldn't run until containerRef is dispatched.
         verify(mockContainer, never()).setTaskbarInteractor(mockTaskbarInteractor)
         verify(mockStateManager, never()).addStateListener(any())
 
+        containerRef.dispatchValue(mockContainer)
         testMainExecutor.runAll()
 
         verify(mockContainer).setTaskbarInteractor(mockTaskbarInteractor)
@@ -147,20 +148,52 @@ class TaskbarRecentsViewContainerInteractorTest {
     }
 
     @Test
+    fun onContainerResolved_closesContainerCloseableOnFirstResolution() {
+        val displayId = 456
+        val mockStateManager = mock<StateManager<RecentsState, RecentsSurfaceManager>>()
+        val mockContainer = createMockContainer(displayId, mockStateManager)
+        val containerRef = MutableListenableRef<RecentsSurfaceManager?>(null)
+        val mockContainerInterface = createMockContainerInterface(mockContainer, containerRef)
+        whenever(overviewComponentObserver.getContainerInterface(displayId))
+            .thenReturn(mockContainerInterface)
+
+        val interactor = createInteractor(displayId = displayId)
+        val mockTaskbarInteractor = mock<TaskbarInteractor>()
+        interactor.setTaskbarInteractor(mockTaskbarInteractor)
+
+        // Dispatch initial container.
+        containerRef.dispatchValue(mockContainer)
+        testMainExecutor.runAll()
+
+        verify(mockContainer).setTaskbarInteractor(mockTaskbarInteractor)
+        verify(mockStateManager).addStateListener(any())
+
+        // Dispatch another container afterwards.
+        val newContainer = createMockContainer(displayId)
+        containerRef.dispatchValue(newContainer)
+        testMainExecutor.runAll()
+
+        // Because containerCloseable was closed on first resolution, newContainer is ignored.
+        verify(newContainer, never()).setTaskbarInteractor(any())
+    }
+
+    @Test
     fun onDestroy_clearsContainerAndQueuedTasks() {
         val displayId = 789
         val mockStateManager = mock<StateManager<RecentsState, RecentsSurfaceManager>>()
         val mockContainer = createMockContainer(displayId, mockStateManager)
-        val mockContainerInterface = createMockContainerInterface(mockContainer)
-        val interactor = createInteractor(displayId = displayId)
-        val mockTaskbarInteractor = mock<TaskbarInteractor>()
-        whenever(overviewComponentObserver.getContainerInterface(displayId)).thenReturn(null)
-        interactor.setTaskbarInteractor(mockTaskbarInteractor)
-        testMainExecutor.runAll()
-
-        interactor.onDestroy()
+        val containerRef = MutableListenableRef<RecentsSurfaceManager?>(null)
+        val mockContainerInterface = createMockContainerInterface(mockContainer, containerRef)
         whenever(overviewComponentObserver.getContainerInterface(displayId))
             .thenReturn(mockContainerInterface)
+
+        val interactor = createInteractor(displayId = displayId)
+        val mockTaskbarInteractor = mock<TaskbarInteractor>()
+        interactor.setTaskbarInteractor(mockTaskbarInteractor)
+
+        interactor.onDestroy()
+
+        containerRef.dispatchValue(mockContainer)
         val mockStateListener = mock<StateManager.StateListener<RecentsState>>()
         interactor.addRecentsStateListener(mockStateListener)
 
@@ -219,10 +252,15 @@ class TaskbarRecentsViewContainerInteractorTest {
     }
 
     private fun createMockContainerInterface(
-        container: RecentsViewContainer
+        container: RecentsViewContainer?,
+        containerRef: ListenableRef<*>? = null,
     ): BaseContainerInterface<*, *> {
         val mockInterface = mock<BaseContainerInterface<*, *>>()
-        doReturn(container).whenever(mockInterface).createdContainer
+        doReturn(if (containerRef != null) null else container)
+            .whenever(mockInterface)
+            .createdContainer
+        val ref = containerRef ?: MutableListenableRef(container)
+        doReturn(ref).whenever(mockInterface).containerRef
         return mockInterface
     }
 

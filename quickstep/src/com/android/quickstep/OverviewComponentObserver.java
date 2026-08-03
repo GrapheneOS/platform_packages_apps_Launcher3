@@ -38,14 +38,16 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
-import android.os.Looper;
 import android.util.Log;
 import android.util.SparseIntArray;
 
+import androidx.annotation.AnyThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
 
+import com.android.app.displaylib.DisplayDecorationListener;
+import com.android.app.displaylib.DisplaysWithDecorationsRepositoryCompat;
 import com.android.app.displaylib.PerDisplayRepository;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.R;
@@ -62,6 +64,8 @@ import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.shared.system.PackageManagerWrapper;
+
+import kotlinx.coroutines.Dispatchers;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -88,6 +92,7 @@ public final class OverviewComponentObserver {
 
     private final PerDisplayRepository<RecentsSurfaceManager> mRecentsSurfaceManagerRepository;
     private final PerDisplayRepository<RecentsSurfaceInterface> mRecentsSurfaceInterfaceRepository;
+    private final DisplaysWithDecorationsRepositoryCompat mDisplaysWithDecorationsRepositoryCompat;
     private final LauncherActivityInterface mLauncherActivityInterface;
     private final FallbackActivityInterface mFallbackActivityInterface;
     private final LooperExecutor mMainExecutor;
@@ -115,6 +120,7 @@ public final class OverviewComponentObserver {
             @ApplicationContext Context context,
             PerDisplayRepository<RecentsSurfaceManager> recentsSurfaceManagerRepository,
             PerDisplayRepository<RecentsSurfaceInterface> recentsSurfaceInterfaceRepository,
+            DisplaysWithDecorationsRepositoryCompat displaysWithDecorationsRepositoryCompat,
             LauncherActivityInterface launcherActivityInterface,
             FallbackActivityInterface fallbackActivityInterface,
             DaggerSingletonTracker lifecycleTracker,
@@ -127,6 +133,7 @@ public final class OverviewComponentObserver {
                 new SimpleBroadcastReceiver(context, mMainExecutor, this::updateOverviewTargets);
         mRecentsSurfaceManagerRepository = recentsSurfaceManagerRepository;
         mRecentsSurfaceInterfaceRepository = recentsSurfaceInterfaceRepository;
+        mDisplaysWithDecorationsRepositoryCompat = displaysWithDecorationsRepositoryCompat;
         mLauncherActivityInterface = launcherActivityInterface;
         mFallbackActivityInterface = fallbackActivityInterface;
         // Set up primary intents
@@ -157,6 +164,45 @@ public final class OverviewComponentObserver {
         updateOverviewTargets();
 
         lifecycleTracker.addCloseable(this::onDestroy);
+        initPerDisplayRecentsSurfaceManagers(lifecycleTracker);
+    }
+
+    /**
+     * Eagerly initializes {@link RecentsSurfaceManager} for displays with system decorations
+     * on the main thread when flag {@link #enableEnforceMainThreadRecents()} is enabled.
+     *
+     * 1. Uses {@link DisplaysWithDecorationsRepositoryCompat} to only listen for displays with
+     * system decorations, excluding mirrored displays and avoiding race conditions with
+     * DisplayListener.
+     * 2. Calling mRecentsSurfaceManagerRepository.get(displayId) loads RecentsSurfaceManager on
+     * the main thread, and triggers RecentsSurfaceInterface.setRecentsSurfaceManager(this),
+     * which updates its ListenableRef and wakes up TaskbarRecentsViewContainerInteractor.
+     */
+    private void initPerDisplayRecentsSurfaceManagers(DaggerSingletonTracker lifecycleTracker) {
+        if (!enableEnforceMainThreadRecents()) {
+            return;
+        }
+
+        DisplayDecorationListener listener = new DisplayDecorationListener() {
+            @Override
+            public void onDisplayAddSystemDecorations(int displayId) {
+                if (displayId != DEFAULT_DISPLAY) {
+                    mRecentsSurfaceManagerRepository.get(displayId);
+                }
+            }
+
+            @Override
+            public void onDisplayRemoved(int displayId) {}
+
+            @Override
+            public void onDisplayRemoveSystemDecorations(int displayId) {}
+        };
+
+        mDisplaysWithDecorationsRepositoryCompat.registerDisplayDecorationListener(
+                listener, Dispatchers.getMain());
+        lifecycleTracker.addCloseable(
+                () -> mDisplaysWithDecorationsRepositoryCompat.unregisterDisplayDecorationListener(
+                        listener));
     }
 
     private Intent getSecondaryHomeIntent() {
@@ -368,32 +414,28 @@ public final class OverviewComponentObserver {
      * Get the current control helper for managing interactions to the overview container for
      * the given displayId.
      *
+     * This method is thread safe if flag enableEnforceMainThreadRecents() is true.
+     *
      * @param displayId The display id
      * @return the control helper for the given display
      */
     @Nullable
+    @AnyThread
     public BaseContainerInterface<?, ?> getContainerInterface(int displayId) {
         if (displayId != DEFAULT_DISPLAY) {
-            RecentsSurfaceManager recentsSurfaceManager;
             if (enableEnforceMainThreadRecents()) {
-                if (Looper.myLooper() == Looper.getMainLooper()) {
-                    recentsSurfaceManager = mRecentsSurfaceManagerRepository.get(displayId);
-                } else {
-                    // If we are on a background thread, we must not trigger creation of
-                    // RecentsSurfaceManager as it must be created on the main thread.
-                    // We use RecentsSurfaceInterface to get the created container without
-                    // triggering creation.
-                    RecentsSurfaceInterface recentsSurfaceInterface =
-                            mRecentsSurfaceInterfaceRepository.get(displayId);
-                    recentsSurfaceManager = recentsSurfaceInterface != null
-                            ? recentsSurfaceInterface.getCreatedContainer() : null;
-                }
+                // Getting RecentsSurfaceInterface doesn't create RecentsSurfaceManager, which
+                // inflates views and creates window contexts. Thus it can be queried from any
+                // thread.
+                return mRecentsSurfaceInterfaceRepository.get(displayId);
             } else {
-                recentsSurfaceManager = mMainExecutor.executeSynchronously(() ->
-                        mRecentsSurfaceManagerRepository.get(displayId));
+                // Synchronously create RecentsSurfaceManager on the main thread and obtain
+                // recentsSurfaceManager from it.
+                RecentsSurfaceManager recentsSurfaceManager = mMainExecutor.executeSynchronously(
+                        () -> mRecentsSurfaceManagerRepository.get(displayId));
+                return recentsSurfaceManager != null
+                        ? recentsSurfaceManager.getContainerInterface() : null;
             }
-            return recentsSurfaceManager != null ? recentsSurfaceManager.getContainerInterface()
-                    : null;
         } else {
             return mDefaultDisplayContainerInterface;
         }
