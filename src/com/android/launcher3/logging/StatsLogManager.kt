@@ -810,6 +810,10 @@ constructor(
         LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_RESULT(2918),
         @UiEvent(doc = "Contextual Search invocation was attempted over the biometric prompt")
         LAUNCHER_LAUNCH_OMNI_ATTEMPTED_OVER_BIOMETRIC_PROMPT(2919),
+        @UiEvent(doc = "Organizer AiCore warmup succeeded")
+        LAUNCHER_ORGANIZER_AICORE_WARMUP_SUCCESS(2929),
+        @UiEvent(doc = "Organizer AiCore warmup failed completely")
+        LAUNCHER_ORGANIZER_AICORE_WARMUP_FAILURE(2930),
         // ADD MORE
     }
 
