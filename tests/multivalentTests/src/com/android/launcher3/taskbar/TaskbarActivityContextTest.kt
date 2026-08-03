@@ -1092,4 +1092,22 @@ class TaskbarActivityContextTest {
 
         assertThat(stashController.isStashed).isTrue()
     }
+
+    @Test
+    fun onDragStart_shouldExcludeStatusBarFromFullscreenTouchableRegion_returnsFalse() {
+        runOnTaskbarUiThreadSync {
+            activityContext.onDragStart()
+            assertThat(activityContext.shouldExcludeStatusBarFromFullscreenTouchableRegion())
+                .isFalse()
+        }
+    }
+
+    @Test
+    fun onPopupVisibilityChanged_shouldExcludeStatusBarFromFullscreenTouchableRegion_returnsTrue() {
+        runOnTaskbarUiThreadSync {
+            activityContext.onPopupVisibilityChanged(/* isVisible= */ true)
+            assertThat(activityContext.shouldExcludeStatusBarFromFullscreenTouchableRegion())
+                .isTrue()
+        }
+    }
 }

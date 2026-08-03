@@ -28,6 +28,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.cuebar.ui.viewmodel.AmbientCueViewModel
 import com.android.launcher3.R
 import com.android.launcher3.icons.BitmapInfo
+import com.android.launcher3.taskbar.TaskbarActivityContext.TASKBAR_WINDOW_FULLSCREEN_DRAG
+import com.android.launcher3.taskbar.TaskbarActivityContext.TASKBAR_WINDOW_ICON_POPUP_MENU
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
 import com.android.launcher3.taskbar.TaskbarInsetsController.CachedTouchableRegion.Companion.CUEBAR_IN_WINDOW
@@ -77,14 +79,17 @@ class TaskbarInsetsControllerTest {
     @get:Rule(order = 4) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
     @get:Rule(order = 5) val testStabilityRule = TestStabilityRule()
 
-    private val taskbarInsetsController by
-        taskbarUnitTestRule.delegate { it.taskbarInsetsController }
+    private val taskbarInsetsController by taskbarUnitTestRule.delegate {
+        it.taskbarInsetsController
+    }
     private val taskbarStashController by taskbarUnitTestRule.delegate { it.taskbarStashController }
 
-    private val bubbleBarViewController by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.get().bubbleBarViewController }
-    private val bubbleStashController by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.get().bubbleStashController }
+    private val bubbleBarViewController by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.get().bubbleBarViewController
+    }
+    private val bubbleStashController by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.get().bubbleStashController
+    }
     private val cueBarController by taskbarUnitTestRule.delegate { it.cueBarController }
 
     private val taskbarContext by taskbarUnitTestRule::activityContext
@@ -146,7 +151,9 @@ class TaskbarInsetsControllerTest {
     @Test
     @TaskbarMode(TRANSIENT)
     fun windowFullscreen_entireTaskbarWindowTouchable() {
-        runOnTaskbarUiThreadSync { taskbarContext.setTaskbarWindowFullscreen(true, 1) }
+        runOnTaskbarUiThreadSync {
+            taskbarContext.setTaskbarWindowFullscreen(true, TASKBAR_WINDOW_FULLSCREEN_DRAG)
+        }
         runOnTaskbarUiThreadSync {
             assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
                 .isEqualTo(FULLSCREEN_TASKBAR_WINDOW)
@@ -156,9 +163,23 @@ class TaskbarInsetsControllerTest {
     }
 
     @Test
+    @TaskbarMode(TRANSIENT)
+    fun windowFullscreen_popupWindowOpen_entireTaskbarWindowExceptStatusBarTouchable() {
+        runOnTaskbarUiThreadSync {
+            taskbarContext.setTaskbarWindowFullscreen(true, TASKBAR_WINDOW_ICON_POPUP_MENU)
+        }
+        runOnTaskbarUiThreadSync {
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableReason)
+                .isEqualTo(FULLSCREEN_TASKBAR_WINDOW)
+            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableInsets)
+                .isEqualTo(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
+        }
+    }
+
+    @Test
     fun windowFullscreen_imeShowing_entireTaskbarWindowTouchable() {
         runOnTaskbarUiThreadSync {
-            taskbarContext.setTaskbarWindowFullscreen(true, 1)
+            taskbarContext.setTaskbarWindowFullscreen(true, TASKBAR_WINDOW_FULLSCREEN_DRAG)
             taskbarContext.updateSysuiStateFlags(SYSUI_STATE_IME_VISIBLE, false)
         }
         runOnTaskbarUiThreadSync {

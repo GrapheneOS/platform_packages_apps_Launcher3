@@ -599,6 +599,24 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     }
 
     /**
+     * Returns true if the taskbar is fullscreen due to a temporary UI element
+     * (like a folder or menu) that should allow status bar touches to pass through.
+     */
+    public boolean shouldExcludeStatusBarFromFullscreenTouchableRegion() {
+        // Drag gestures must capture all touches, so they should NOT exclude the status bar.
+        int dragFlags = TASKBAR_WINDOW_FULLSCREEN_DRAG | TASKBAR_WINDOW_FULLSCREEN_BUBBLE_DRAG;
+        if ((mTaskbarFullscreenFlags & dragFlags) != 0) {
+            return false;
+        }
+
+        int flagsThatShouldExclude = TASKBAR_WINDOW_ICON_POPUP_MENU
+                | TASKBAR_WINDOW_FULLSCREEN_FOLDER
+                | TASKBAR_WINDOW_ICON_TASKBAR_OVERFLOW;
+
+        return (mTaskbarFullscreenFlags & flagsThatShouldExclude) != 0;
+    }
+
+    /**
      * @return the taskbar pinning preference key based on the current UI state.
      */
     public ConstantItem<Boolean> getPinningPrefsForDesktopTaskbar() {
@@ -1510,6 +1528,11 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                 }
             });
         }
+
+        anim.addListener(AnimatorListeners.forEndCallback(
+                mControllers.taskbarInsetsController::
+                        onTaskbarOrBubblebarWindowHeightOrInsetsChanged));
+
         anim.start();
         if (skipAnim) {
             anim.end();
