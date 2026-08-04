@@ -34,7 +34,7 @@ import com.android.launcher3.util.Themes
  * <p>
  * Overlays have their own window and need a window context.
  */
-abstract class RecentsWindowContext(
+abstract class RecentsSurfaceContext(
     windowContext: Context,
     wallpaperColorHints: Int,
     private val invariantDeviceProfile: InvariantDeviceProfile,
