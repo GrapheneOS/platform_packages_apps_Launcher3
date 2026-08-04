@@ -22,7 +22,6 @@ import com.android.launcher3.R
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.logging.FileLog
-import com.android.launcher3.logging.KnownIssuesLogger
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.util.PackageManagerHelper
 import javax.inject.Inject
@@ -58,7 +57,6 @@ constructor(
                 } else if (
                     PackageManagerHelper.isComponentDisabled(context, item.providerName, item.user)
                 ) {
-                    KnownIssuesLogger.logDisabledWidget(item)
                     removalReason =
                         RemovalReason(
                             "Widget provider component is disabled.",
@@ -90,19 +88,17 @@ constructor(
                 } else if (
                     PackageManagerHelper.isComponentDisabled(context, item.providerName, item.user)
                 ) {
-                    KnownIssuesLogger.logDisabledWidget(item)
                     removalReason =
                         RemovalReason(
                             "Widget provider component is disabled.",
                             RestoreError.DISABLED_WIDGET,
                         )
                 } else if (
-                    !item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY) &&
-                        PackageManagerHelper.isPackageEnabled(
-                            context,
-                            item.providerName?.packageName,
-                            item.user,
-                        )
+                    PackageManagerHelper.isPackageEnabled(
+                        context,
+                        item.providerName?.packageName,
+                        item.user,
+                    )
                 ) {
                     removalReason =
                         RemovalReason(
@@ -233,7 +229,14 @@ constructor(
             item.minSpanY = appWidgetInfo.minSpanY
             return InflationResult(TYPE_REAL, isUpdate = update, widgetInfo = appWidgetInfo)
         } else {
-            return InflationResult(TYPE_PENDING, isUpdate = update, widgetInfo = appWidgetInfo)
+            return InflationResult(
+                TYPE_PENDING,
+                reason = removalReason?.reason,
+                restoreErrorType =
+                    removalReason?.errorType ?: RestoreError.UNSPECIFIED_WIDGET_INFLATION_RESULT,
+                isUpdate = update,
+                widgetInfo = appWidgetInfo,
+            )
         }
     }
 

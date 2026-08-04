@@ -95,4 +95,20 @@ class WidgetInflaterTest {
         assertThat(result.restoreErrorType).isEqualTo(RestoreError.INVALID_WIDGET_ID)
         assertThat(result.reason).contains("AppWidgetManager cannot find provider")
     }
+
+    @Test
+    fun inflateAppWidget_whenInstalledPackageAndProviderNull_returnsZombieWidgetError() {
+        val widgetInflater = WidgetInflater(context, isSafeModeEnabled = false)
+        val info =
+            LauncherAppWidgetInfo().apply {
+                appWidgetId = 99999
+                providerName =
+                    ComponentName(context.packageName, "com.example.NonExistentWidgetProvider")
+            }
+
+        val result = widgetInflater.inflateAppWidget(info)
+
+        assertThat(result.restoreErrorType).isEqualTo(RestoreError.ZOMBIE_WIDGET)
+        assertThat(result.reason).contains("Zombie Widget")
+    }
 }
