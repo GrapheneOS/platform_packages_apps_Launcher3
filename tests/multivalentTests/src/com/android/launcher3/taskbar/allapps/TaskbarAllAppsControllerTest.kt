@@ -173,7 +173,7 @@ class TaskbarAllAppsControllerTest {
                 overlayController.requestWindow()
             }
 
-        assertThat(overlayContext.appsView.appsStore.apps).isEqualTo(TEST_APPS)
+        assertThat(overlayContext.appsView!!.appsStore.apps).isEqualTo(TEST_APPS)
     }
 
     @Test
@@ -186,7 +186,7 @@ class TaskbarAllAppsControllerTest {
                 overlayController.requestWindow()
             }
 
-        assertThat(overlayContext.appsView.appsStore.apps).isEqualTo(TEST_APPS)
+        assertThat(overlayContext.appsView!!.appsStore.apps).isEqualTo(TEST_APPS)
     }
 
     @Test
@@ -198,7 +198,7 @@ class TaskbarAllAppsControllerTest {
 
                 overlayController
                     .requestWindow()
-                    .appsView
+                    .appsView!!
                     .floatingHeaderView
                     .findFixedRowByType(PredictionRowView::class.java)
                     .predictedApps
@@ -216,7 +216,7 @@ class TaskbarAllAppsControllerTest {
 
                 overlayController
                     .requestWindow()
-                    .appsView
+                    .appsView!!
                     .floatingHeaderView
                     .findFixedRowByType(PredictionRowView::class.java)
                     .predictedApps
@@ -249,7 +249,7 @@ class TaskbarAllAppsControllerTest {
             TestUtil.getOnTaskbarUiThread {
                 overlayController
                     .requestWindow()
-                    .appsView
+                    .appsView!!
                     .activeRecyclerView
                     .findViewHolderForAdapterPosition(0)
                     ?.itemView as? BubbleTextView
@@ -277,7 +277,7 @@ class TaskbarAllAppsControllerTest {
             TestUtil.getOnTaskbarUiThread {
                 overlayController
                     .requestWindow()
-                    .appsView
+                    .appsView!!
                     .floatingHeaderView
                     .findFixedRowByType(PredictionRowView::class.java)
                     .getChildAt(0) as BubbleTextView
@@ -298,7 +298,7 @@ class TaskbarAllAppsControllerTest {
         }
         val hasFocus =
             TestUtil.getOnTaskbarUiThread {
-                overlayController.requestWindow().appsView.searchUiManager.editText?.hasFocus()
+                overlayController.requestWindow().appsView!!.searchUiManager.editText?.hasFocus()
             }
         assertThat(hasFocus).isTrue()
     }
@@ -314,7 +314,7 @@ class TaskbarAllAppsControllerTest {
         val appsView = overlayContext.appsView
         assertThat(appsView).isNotNull()
 
-        val slideInView = appsView.parent as TaskbarAllAppsSlideInView
+        val slideInView = appsView!!.parent as TaskbarAllAppsSlideInView
         val lp = slideInView.layoutParams as com.android.launcher3.views.BaseDragLayer.LayoutParams
 
         assertThat(lp.height).isEqualTo(android.view.ViewGroup.LayoutParams.MATCH_PARENT)
