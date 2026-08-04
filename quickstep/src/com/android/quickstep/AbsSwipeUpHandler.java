@@ -73,7 +73,6 @@ import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent
 import static com.android.quickstep.util.ActiveGestureErrorDetector.GestureEvent.ON_INVALID_STATE_REACHED;
 import static com.android.quickstep.views.RecentsView.UPDATE_SYSUI_FLAGS_THRESHOLD;
 import static com.android.systemui.shared.system.ActivityManagerWrapper.CLOSE_SYSTEM_WINDOWS_REASON_RECENTS;
-import static com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition;
 import static com.android.window.flags.Flags.gestureNavFlingToRecents;
 import static com.android.window.flags.Flags.navbarRecentsHandleFade;
 import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
@@ -2808,9 +2807,6 @@ public abstract class AbsSwipeUpHandler<
         });
         mTaskAnimationManager.enableLiveTileRestartListener();
 
-        if (!betterDeskDeactivationInRecentsTransition()) {
-            SystemUiProxy.INSTANCE.get(mContext).onOverviewShown(false, TAG);
-        }
         doLogGesture(RECENTS, mRecentsView.getCurrentPageTaskView());
         reset();
     }
