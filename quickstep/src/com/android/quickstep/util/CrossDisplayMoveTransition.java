@@ -35,6 +35,7 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.launcher3.R;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.systemui.shared.system.QuickStepContract;
 
@@ -99,10 +100,10 @@ public final class CrossDisplayMoveTransition {
 
         ActivityManager.RunningTaskInfo taskInfo = moveInfo.taskMovingBetweenDisplays.getTaskInfo();
         DisplayController displayController = DisplayController.INSTANCE.get(launcher);
-        float dstCornerRadius =
-                getCornerRadiusForDisplay(
-                        displayController.getInfoForDisplay(moveInfo.dstDisplayId).context,
-                        taskInfo);
+        LauncherDisplayInfo displayInfo = displayController.getInfoForDisplay(
+                moveInfo.dstDisplayId);
+        Context displayContext = displayInfo != null ? displayInfo.context : launcher;
+        float dstCornerRadius = getCornerRadiusForDisplay(displayContext, taskInfo);
 
         setupInitialAnimationState(info, moveInfo, t, dstCornerRadius);
 
