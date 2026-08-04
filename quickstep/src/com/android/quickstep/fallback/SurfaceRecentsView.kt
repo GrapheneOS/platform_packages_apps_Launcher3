@@ -23,7 +23,7 @@ import androidx.core.view.isVisible
 import com.android.launcher3.statehandlers.DepthController
 import com.android.quickstep.window.RecentsSurfaceManager
 
-class FallbackWindowRecentsView
+class SurfaceRecentsView
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int = 0) :
     FallbackRecentsView<RecentsSurfaceManager>(context, attrs, defStyleAttr) {

@@ -79,7 +79,7 @@ import com.android.quickstep.RecentsAnimationTargets;
 import com.android.quickstep.RotationTouchHelper;
 import com.android.quickstep.TaskAnimationManager;
 import com.android.quickstep.TaskViewUtils;
-import com.android.quickstep.fallback.FallbackWindowRecentsView;
+import com.android.quickstep.fallback.SurfaceRecentsView;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.RectFSpringAnim;
@@ -100,8 +100,8 @@ import java.util.function.Consumer;
  *
  * Bugs: b/365775417
  */
-public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<RecentsSurfaceManager,
-        FallbackWindowRecentsView, RecentsState> {
+public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
+        RecentsSurfaceManager, SurfaceRecentsView, RecentsState> {
 
     private static final String TAG = "RecentsSurfaceSwipeHandler";
 
