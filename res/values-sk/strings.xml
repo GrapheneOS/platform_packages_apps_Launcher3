@@ -309,6 +309,8 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"Niečo sa pokazilo"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Vytvoriť obrazovku"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Vyberte kategóriu, do ktorej chcete pridať aplikácie\na miniaplikácie z telefónu"</string>
+    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
+    <skip />
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"Ojoj"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"Ak chcete generovať rozloženia, skúste si stiahnuť ďalšie aplikácie"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"Získať aplikácie"</string>

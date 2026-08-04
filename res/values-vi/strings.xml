@@ -309,6 +309,8 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"Đã xảy ra lỗi"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Tạo màn hình"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Chọn một danh mục để thêm các ứng dụng\nvà tiện ích trên điện thoại của bạn"</string>
+    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
+    <skip />
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"Rất tiếc"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"Hãy thử tải thêm ứng dụng xuống để tạo bố cục"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"Tải ứng dụng"</string>
