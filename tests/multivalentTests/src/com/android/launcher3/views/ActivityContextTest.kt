@@ -16,12 +16,17 @@
 
 package com.android.launcher3.views
 
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.util.TestUtil
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +45,67 @@ class ActivityContextTest {
         assertFalse(closed)
         TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) { ctx.onViewDestroyed() }
 
+        assertTrue(closed)
+    }
+
+    /**
+     * Verifies that lookupContextNoThrow returns the ActivityContext directly when
+     * passed an instance.
+     */
+    @Test
+    fun lookupContextNoThrow_withActivityContext_returnsInstance() {
+        val result = ActivityContext.lookupContextNoThrow<TestActivityContext>(ctx)
+        assertSame(ctx, result)
+    }
+
+    /**
+     * Verifies that lookupContextNoThrow recursively unwraps ContextWrapper instances.
+     */
+    @Test
+    fun lookupContextNoThrow_withContextWrapper_unwrapsAndReturnsActivityContext() {
+        val wrappedContext = ContextWrapper(ctx)
+        val doubleWrappedContext = ContextWrapper(wrappedContext)
+
+        val result = ActivityContext.lookupContextNoThrow<TestActivityContext>(doubleWrappedContext)
+        assertSame(ctx, result)
+    }
+
+    /**
+     * Verifies that lookupContextNoThrow returns null when passed a context not
+     * wrapping an ActivityContext.
+     */
+    @Test
+    fun lookupContextNoThrow_withUnrelatedContext_returnsNull() {
+        val unrelatedContext = ctx.applicationContext
+
+        val result = ActivityContext.lookupContextNoThrow<TestActivityContext>(unrelatedContext)
+        assertNull(result)
+    }
+
+    /**
+     * Verifies that lookupContext throws IllegalArgumentException for an unrelated context.
+     */
+    @Test
+    fun lookupContext_withUnrelatedContext_throwsIllegalArgumentException() {
+        val unrelatedContext = ctx.applicationContext
+
+        assertThrows(IllegalArgumentException::class.java) {
+            ActivityContext.lookupContext<TestActivityContext>(unrelatedContext)
+        }
+    }
+
+    /**
+    * Verifies that closeOnDestroy closes the resource immediately if the
+    * context is already destroyed.
+     */
+    @Test
+    fun closeOnDestroy_whenAlreadyDestroyed_closesImmediately() {
+        TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) { ctx.onViewDestroyed() }
+
+        var closed = false
+        ctx.closeOnDestroy { closed = true }
+
+        TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) { }
         assertTrue(closed)
     }
 }
