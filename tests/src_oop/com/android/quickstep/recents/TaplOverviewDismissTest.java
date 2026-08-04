@@ -30,7 +30,7 @@ import androidx.test.filters.LargeTest;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewTask;
-import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
+import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 import com.android.quickstep.AbstractQuickStepTest;
 
@@ -42,7 +42,7 @@ import java.util.Comparator;
 import java.util.Optional;
 
 @LargeTest
-@AllowInRecentsWindowTests
+@AllowInRecentsSurfaceTests
 @RunWith(AndroidJUnit4.class)
 public class TaplOverviewDismissTest extends AbstractQuickStepTest {
 

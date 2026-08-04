@@ -29,7 +29,7 @@ fun RecentsState.toLauncherState(): LauncherState {
         RecentsState.HOME_STATE_ORDINAL,
         RecentsState.BG_LAUNCHER_ORDINAL,
         RecentsState.HIDDEN_ORDINAL,
-        RecentsState.WINDOW_VISIBLE_ORDINAL -> LauncherState.NORMAL
+        RecentsState.RECENTS_SURFACE_VISIBLE_ORDINAL -> LauncherState.NORMAL
         else -> LauncherState.NORMAL
     }
 }

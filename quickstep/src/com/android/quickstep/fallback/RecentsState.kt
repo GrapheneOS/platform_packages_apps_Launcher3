@@ -56,7 +56,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
             BG_LAUNCHER_ORDINAL -> "RECENTS_BG_LAUNCHER"
             OVERVIEW_SPLIT_SELECT_ORDINAL -> "RECENTS_SPLIT_SELECT"
             HIDDEN_ORDINAL -> "RECENTS_HIDDEN"
-            WINDOW_VISIBLE_ORDINAL -> "WINDOW_VISIBLE"
+            RECENTS_SURFACE_VISIBLE_ORDINAL -> "RECENTS_SURFACE_VISIBLE"
             else -> "RECENTS Unknown Ordinal-$ordinal"
         }
 
@@ -108,8 +108,9 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
     /** True if the state has overview panel visible. */
     fun isRecentsViewVisible() = hasFlag(FLAG_RECENTS_VIEW_VISIBLE)
 
-    /** True if the state has the recents window's root view visible. */
-    fun isRecentsWindowVisible() = hasFlag(FLAG_RECENTS_WINDOW_VISIBLE or FLAG_RECENTS_VIEW_VISIBLE)
+    /** True if the state has the recents surface's root view visible. */
+    fun isRecentsSurfaceVisible() =
+        hasFlag(FLAG_RECENTS_SURFACE_VISIBLE or FLAG_RECENTS_VIEW_VISIBLE)
 
     /** True if task borders should be drawn in this state. */
     override fun isTaskBorderEnabled() = hasFlag(FLAG_TASK_BORDER_ENABLED)
@@ -253,7 +254,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
         private val FLAG_SCRIM = BaseState.getFlag(5)
         private val FLAG_LIVE_TILE = BaseState.getFlag(6)
         private val FLAG_RECENTS_VIEW_VISIBLE = BaseState.getFlag(7)
-        private val FLAG_RECENTS_WINDOW_VISIBLE = BaseState.getFlag(8)
+        private val FLAG_RECENTS_SURFACE_VISIBLE = BaseState.getFlag(8)
         private val FLAG_TASK_THUMBNAIL_SPLASH = BaseState.getFlag(9)
         private val FLAG_ADD_DESK_BUTTON = BaseState.getFlag(10)
         private val FLAG_IS_IN_OVERVIEW = BaseState.getFlag(11)
@@ -274,7 +275,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
         const val BG_LAUNCHER_ORDINAL = 4
         const val OVERVIEW_SPLIT_SELECT_ORDINAL = 5
         const val HIDDEN_ORDINAL = 6
-        const val WINDOW_VISIBLE_ORDINAL = 7
+        const val RECENTS_SURFACE_VISIBLE_ORDINAL = 7
 
         private val sAllStates = arrayOfNulls<RecentsState>(8)
 
@@ -288,7 +289,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
                     FLAG_SHOW_AS_GRID or
                     FLAG_SCRIM or
                     FLAG_LIVE_TILE or
-                    FLAG_RECENTS_WINDOW_VISIBLE or
+                    FLAG_RECENTS_SURFACE_VISIBLE or
                     FLAG_RECENTS_VIEW_VISIBLE or
                     FLAG_ADD_DESK_BUTTON or
                     FLAG_IS_IN_OVERVIEW or
@@ -306,7 +307,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
                     FLAG_SHOW_AS_GRID or
                     FLAG_SCRIM or
                     FLAG_LIVE_TILE or
-                    FLAG_RECENTS_WINDOW_VISIBLE or
+                    FLAG_RECENTS_SURFACE_VISIBLE or
                     FLAG_RECENTS_VIEW_VISIBLE or
                     FLAG_IS_IN_OVERVIEW),
             )
@@ -317,7 +318,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
                 (FLAG_DISABLE_RESTORE_ABSOLUTE or
                     BaseState.FLAG_NON_INTERACTIVE or
                     FLAG_FULL_SCREEN or
-                    FLAG_RECENTS_WINDOW_VISIBLE or
+                    FLAG_RECENTS_SURFACE_VISIBLE or
                     FLAG_RECENTS_VIEW_VISIBLE or
                     FLAG_TASK_THUMBNAIL_SPLASH),
             )
@@ -333,7 +334,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
                 OVERVIEW_SPLIT_SELECT_ORDINAL,
                 (FLAG_SHOW_AS_GRID or
                     FLAG_SCRIM or
-                    FLAG_RECENTS_WINDOW_VISIBLE or
+                    FLAG_RECENTS_SURFACE_VISIBLE or
                     FLAG_RECENTS_VIEW_VISIBLE or
                     FLAG_CLOSE_POPUPS or
                     FLAG_DISABLE_RESTORE_EXCEPT_UI_MODE_CHANGE or
@@ -343,10 +344,10 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
         @JvmField val HIDDEN: RecentsState = HiddenState(HIDDEN_ORDINAL, flags = 0)
 
         @JvmField
-        val WINDOW_VISIBLE: RecentsState =
+        val RECENTS_SURFACE_VISIBLE: RecentsState =
             RecentsState(
-                WINDOW_VISIBLE_ORDINAL,
-                (FLAG_RECENTS_WINDOW_VISIBLE or FLAG_DISABLE_RESTORE_EXCEPT_UI_MODE_CHANGE),
+                RECENTS_SURFACE_VISIBLE_ORDINAL,
+                (FLAG_RECENTS_SURFACE_VISIBLE or FLAG_DISABLE_RESTORE_EXCEPT_UI_MODE_CHANGE),
             )
 
         private val SYSTEM_OVERVIEW_BLUR_ENABLED =

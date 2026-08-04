@@ -166,7 +166,7 @@ public abstract class BaseLauncherTaplTest {
     //  successfully blocking presubmit.
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.TYPE)
-    public @interface AllowInRecentsWindowTests {}
+    public @interface AllowInRecentsSurfaceTests {}
 
     protected void performInitialization() {
         reinitializeLauncherData();
@@ -257,10 +257,10 @@ public abstract class BaseLauncherTaplTest {
 
     @Before
     public void checkTestInAllowlist() {
-        Annotation annotation = getClass().getDeclaredAnnotation(AllowInRecentsWindowTests.class);
+        Annotation annotation = getClass().getDeclaredAnnotation(AllowInRecentsSurfaceTests.class);
 
         assumeTrue("Skipping unannotated test because a recents window flag is enabled",
-                !mLauncher.getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())
+                !mLauncher.getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher())
                         || annotation != null);
     }
 

@@ -24,14 +24,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 
 import com.android.launcher3.tapl.Overview;
-import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
+import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-@AllowInRecentsWindowTests
+@AllowInRecentsSurfaceTests
 @LargeTest
 @RunWith(AndroidJUnit4.class)
 public class TaplOverviewFocusTest extends AbstractQuickStepTest {

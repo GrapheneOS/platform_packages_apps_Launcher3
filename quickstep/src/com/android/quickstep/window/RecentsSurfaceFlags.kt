@@ -20,7 +20,7 @@ import android.window.DesktopExperienceFlags.DesktopExperienceFlag
 import com.android.launcher3.Flags
 import com.android.launcher3.OverviewFlags
 
-object RecentsWindowFlags {
+object RecentsSurfaceFlags {
     @JvmField
     val enableLauncherOverviewInWindow: DesktopExperienceFlag =
         DesktopExperienceFlag(

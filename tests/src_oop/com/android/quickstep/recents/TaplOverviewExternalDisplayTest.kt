@@ -20,7 +20,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.platform.test.annotations.LargeTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord
-import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests
+import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests
 import com.android.quickstep.AbstractQuickStepTest
 import com.android.quickstep.util.ExternalDisplayTest
 import com.google.common.truth.Truth.assertThat
@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 
 @LargeTest
 @RunWith(AndroidJUnit4::class)
-@AllowInRecentsWindowTests
+@AllowInRecentsSurfaceTests
 class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
 
     @Before

@@ -18,13 +18,13 @@ package com.android.quickstep
 import android.platform.test.rule.AllowedDevices
 import android.platform.test.rule.DeviceProduct
 import com.android.launcher3.util.rule.ScreenRecordRule
-import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests
+import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests
 import com.android.quickstep.TaskbarModeSwitchRule.TaskbarModeSwitch
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 
-@AllowInRecentsWindowTests
+@AllowInRecentsSurfaceTests
 @AllowedDevices(allowed = [DeviceProduct.TANGORPRO, DeviceProduct.CF_TABLET])
 class TaplTaskbarPinningTest : AbstractTaplTestsTaskbar() {
 
