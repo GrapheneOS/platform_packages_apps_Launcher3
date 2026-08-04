@@ -134,7 +134,7 @@ class TaskbarAllAppsViewControllerTest {
         runOnTaskbarUiThreadSync { viewController.show(false) }
 
         val dividerType = getOnTaskbarUiThread {
-            val appsView = overlayController.requestWindow().appsView!!
+            val appsView = overlayController.requestWindow().appsView
             appsView.floatingHeaderView
                 .findFixedRowByType(PredictionRowView::class.java)
                 .setPredictedApps(TEST_PREDICTED_APPS)

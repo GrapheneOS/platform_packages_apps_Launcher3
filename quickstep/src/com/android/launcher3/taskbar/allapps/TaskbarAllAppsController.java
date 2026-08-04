@@ -288,8 +288,8 @@ public final class TaskbarAllAppsController {
         // removed here as this is a special case that we remove the all apps panel.
         if (mAppsView != null && mOverlayContext != null
                 && mAppsView.getSearchUiDelegate().isSearchBarFloating()) {
-            mAppsView.getSearchUiDelegate().onDestroySearchBar();
             mOverlayContext.getDragLayer().removeView(mAppsView.getSearchView());
+            mAppsView.getSearchUiDelegate().onDestroySearchBar();
         }
         if (mSearchSessionController != null) {
             mSearchSessionController.onDestroy();
