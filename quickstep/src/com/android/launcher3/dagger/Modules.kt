@@ -185,7 +185,7 @@ abstract class ApiWrapperModule {
     companion object {
         @Provides
         @LauncherAppSingleton
-        fun provideRecentsWindowContextRepo(
+        fun provideRecentsSurfaceContextRepo(
             repositoryFactory: PerDisplayComponentRepository.Factory<Context>
         ): PerDisplayRepository<Context> =
             repositoryFactory.create("WindowContext", PerDisplayComponent::getWindowContext)

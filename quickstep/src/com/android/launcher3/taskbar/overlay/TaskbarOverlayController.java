@@ -192,7 +192,7 @@ public final class TaskbarOverlayController
     public void init(TaskbarControllers controllers) {
         mControllers = controllers;
 
-        if (supportsTaskbarBehindShade()) {
+        if (shouldPersistWindow()) {
             // To avoid jank caused by creating the window, we request it early but keep it hidden.
             requestWindow();
             mOverlayContext.getDragLayer().setVisibility(View.GONE);
@@ -263,7 +263,7 @@ public final class TaskbarOverlayController
     void maybeCloseWindow() {
         if (!canCloseWindow()) return;
         mProxyView.close(false);
-        if (supportsTaskbarBehindShade()) {
+        if (shouldPersistWindow()) {
             reset();
         } else {
             onDestroy();
@@ -482,7 +482,7 @@ public final class TaskbarOverlayController
             mTaskbarContext.getDragLayer().removeView(this);
             Optional.ofNullable(mOverlayContext).ifPresent(c -> {
                 if (canCloseWindow()) {
-                    if (supportsTaskbarBehindShade()) {
+                    if (shouldPersistWindow()) {
                         reset(); // Window is already ready to be reset.
                     } else {
                         onDestroy(); // Window is already ready to be destroyed.
@@ -574,8 +574,16 @@ public final class TaskbarOverlayController
         mDebugTouchableBounds.set(insetsInfo.touchableRegion.getBounds());
     }
 
-    private boolean supportsTaskbarBehindShade() {
-        return Flags.enableTaskbarBehindShade()
+    /**
+     * Returns whether the overlay {@link WindowManager} window should be retained and kept alive
+     * (hidden via {@link View#GONE}) when no overlay views are visible, rather than being
+     * destroyed and detached from {@link WindowManager}.
+     * <p>
+     * When {@code true}, the window is pre-warmed during {@link #init} and recycled when overlay
+     * views close to eliminate window-creation jank.
+     */
+    private boolean shouldPersistWindow() {
+        return (Flags.enableTaskbarBehindShade() || Flags.allAppsSurface())
                 && !(mTaskbarContext.getApplicationContext() instanceof TaskbarBootAppContext);
     }
 }

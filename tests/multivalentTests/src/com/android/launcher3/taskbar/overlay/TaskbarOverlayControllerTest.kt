@@ -194,14 +194,14 @@ class TaskbarOverlayControllerTest {
 
         runOnTaskbarUiThreadSync {
             allAppsController.toggle()
-            context.appsView.searchUiManager.editText?.setText("test")
+            context.appsView!!.searchUiManager.editText?.setText("test")
         }
 
         val (isKeyEventHandled, searchText) =
             getOnTaskbarUiThread {
                 Pair(
                     dragLayer.dispatchKeyEvent(downEscapeKeyEvent),
-                    context.appsView.searchUiManager.editText?.getText(),
+                    context.appsView!!.searchUiManager.editText?.getText(),
                 )
             }
         assertThat(isKeyEventHandled).isTrue()

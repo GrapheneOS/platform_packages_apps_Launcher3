@@ -76,7 +76,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
         scrollToAppIcon(APP_NAME)
         val btv =
             launcherActivity.getFromLauncher { l: Launcher ->
-                verifyIconTheme(APP_NAME, l.appsView, false)
+                verifyIconTheme(APP_NAME, l.appsView!!, false)
             }
         launcherTestInteractions.addToWorkspace(btv!!)
         launcherActivity.executeOnLauncher { l: Launcher ->
@@ -96,7 +96,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
 
         scrollToAppIcon(TEST_APP_NAME)
         val btv =
-            launcherActivity.getFromLauncher { l: Launcher -> findBtv(TEST_APP_NAME, l.appsView) }
+            launcherActivity.getFromLauncher { l: Launcher -> findBtv(TEST_APP_NAME, l.appsView!!) }
         TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) { btv!!.performLongClick() }
         addAppShortcut()
 
@@ -116,7 +116,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
 
         scrollToAppIcon(TEST_APP_NAME)
         val btv =
-            launcherActivity.getFromLauncher { l: Launcher -> findBtv(TEST_APP_NAME, l.appsView) }
+            launcherActivity.getFromLauncher { l: Launcher -> findBtv(TEST_APP_NAME, l.appsView!!) }
         TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) { btv!!.performLongClick() }
 
         val menuItem =
@@ -148,7 +148,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
         scrollToAppIcon(APP_NAME)
         val btv =
             launcherActivity.getFromLauncher { l: Launcher ->
-                verifyIconTheme(APP_NAME, l.appsView, false)
+                verifyIconTheme(APP_NAME, l.appsView!!, false)
             }
 
         launcherTestInteractions.addToWorkspace(btv!!)
@@ -168,7 +168,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
 
         scrollToAppIcon(TEST_APP_NAME)
         val btv =
-            launcherActivity.getFromLauncher { l: Launcher -> findBtv(TEST_APP_NAME, l.appsView) }
+            launcherActivity.getFromLauncher { l: Launcher -> findBtv(TEST_APP_NAME, l.appsView!!) }
         TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) { btv!!.performLongClick() }
         addAppShortcut()
 
@@ -188,7 +188,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
 
         scrollToAppIcon(TEST_APP_NAME)
         val btv =
-            launcherActivity.getFromLauncher { l: Launcher -> findBtv(TEST_APP_NAME, l.appsView) }
+            launcherActivity.getFromLauncher { l: Launcher -> findBtv(TEST_APP_NAME, l.appsView!!) }
         TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) { btv!!.performLongClick() }
 
         val menuItem =

@@ -95,7 +95,7 @@ object PerDisplayObjectsModule {
     ): Context {
         if (enableEnforceMainThreadRecents()) {
             check(Looper.myLooper() == Looper.getMainLooper()) {
-                "RecentsWindowContext must be created on the main thread"
+                "RecentsSurfaceContext must be created on the main thread"
             }
             return context.createWindowContext(
                 display,
