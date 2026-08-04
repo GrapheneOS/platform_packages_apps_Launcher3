@@ -18,6 +18,7 @@ package com.android.launcher3.taskbar
 
 import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.display.DisplayController
 import com.android.launcher3.taskbar.TaskbarBackgroundRenderer.Companion.MAX_ROUNDNESS
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
@@ -35,9 +36,13 @@ class TaskbarDesktopModeControllerTest {
     @get:Rule(order = 0) val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 1) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
-    private val taskbarDesktopModeController by
-        taskbarUnitTestRule.delegate { it.taskbarDesktopModeController }
+    private val taskbarDesktopModeController by taskbarUnitTestRule.delegate {
+        it.taskbarDesktopModeController
+    }
     private val taskbarCornerRoundness by taskbarUnitTestRule.delegate { it.taskbarCornerRoundness }
+    private val sharedState by taskbarUnitTestRule.delegate { it.sharedState!! }
+    private val taskbarUiState: TaskbarUiState
+        get() = taskbarUnitTestRule.activityContext.taskbarUiState
 
     @Test
     fun whenTaskbarRequiresCornerRoundness_shouldReturnDefaultCornerRoundness() {
@@ -73,5 +78,35 @@ class TaskbarDesktopModeControllerTest {
         }
 
         assertFalse(taskbarCornerRoundness.isAnimating)
+    }
+
+    @Test
+    fun updateTaskbarUiState_whenShowDesktopTaskbarChanged_notifiesInsetsController() {
+        val expectedState =
+            DisplayController.getInfo(taskbarUnitTestRule.activityContext)
+                .showDesktopTaskbarForFreeformDisplay
+        taskbarUiState.showDesktopTaskbarForFreeformDisplay = !expectedState
+
+        runOnTaskbarUiThreadSync {
+            sharedState.lastTappableHeightReportedToApps = -1000
+            taskbarDesktopModeController.updateTaskbarUiState()
+        }
+        assertThat(taskbarUiState.showDesktopTaskbarForFreeformDisplay).isEqualTo(expectedState)
+        assertThat(sharedState.lastTappableHeightReportedToApps).isNotEqualTo(-1000)
+    }
+
+    @Test
+    fun updateTaskbarUiState_whenShowDesktopTaskbarUnchanged_doesNotNotifyInsetsController() {
+        val expectedState =
+            DisplayController.getInfo(taskbarUnitTestRule.activityContext)
+                .showDesktopTaskbarForFreeformDisplay
+        taskbarUiState.showDesktopTaskbarForFreeformDisplay = expectedState
+
+        runOnTaskbarUiThreadSync {
+            sharedState.lastTappableHeightReportedToApps = -1000
+            taskbarDesktopModeController.updateTaskbarUiState()
+        }
+        assertThat(taskbarUiState.showDesktopTaskbarForFreeformDisplay).isEqualTo(expectedState)
+        assertThat(sharedState.lastTappableHeightReportedToApps).isEqualTo(-1000)
     }
 }
