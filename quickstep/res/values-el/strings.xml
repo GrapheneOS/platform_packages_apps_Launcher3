@@ -111,6 +111,10 @@
     <string name="toast_split_select_cont_desc" msgid="2119685056059607602">"Έξοδος από την επιλογή διαχωρισμού οθόνης"</string>
     <string name="toast_split_app_unsupported" msgid="2360229567007828914">"Επιλέξτε άλλη εφαρμογή για διαχωρισμό οθόνης"</string>
     <string name="blocked_by_policy" msgid="2071401072261365546">"Αυτή η ενέργεια δεν επιτρέπεται από την εφαρμογή ή τον οργανισμό σας."</string>
+    <!-- no translation found for blocked_by_app_lock (8123990905378474461) -->
+    <skip />
+    <!-- no translation found for app_screenshot_unavailable (8508161790303378800) -->
+    <skip />
     <string name="split_widgets_not_supported" msgid="1355743038053053866">"Προς το παρόν, τα γραφικά στοιχεία δεν υποστηρίζονται. Επιλέξτε άλλη εφαρμογή"</string>
     <string name="action_image_copy" msgid="6877540054727709339">"Αντιγραφή"</string>
     <string name="action_image_save" msgid="6205538612408306742">"Αποθήκευση"</string>

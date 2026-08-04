@@ -111,6 +111,8 @@
     <string name="toast_split_select_cont_desc" msgid="2119685056059607602">"स्प्लिट स्क्रिन मोडबाट बाहिरिनुहोस्"</string>
     <string name="toast_split_app_unsupported" msgid="2360229567007828914">"स्प्लिट स्क्रिन प्रयोग गर्न अर्को एप रोज्नुहोस्"</string>
     <string name="blocked_by_policy" msgid="2071401072261365546">"यो एप वा तपाईंको सङ्गठनले यो कारबाही गर्ने अनुमति दिँदैन"</string>
+    <string name="blocked_by_app_lock" msgid="8123990905378474461">"एप लकले अफ गरेको छ"</string>
+    <string name="app_screenshot_unavailable" msgid="8508161790303378800">"एपको स्क्रिनसट उपलब्ध छैन"</string>
     <string name="split_widgets_not_supported" msgid="1355743038053053866">"हाल विजेटहरू प्रयोग गर्न मिल्दैनन् कृपया अर्को एप चयन गर्नुहोस्"</string>
     <string name="action_image_copy" msgid="6877540054727709339">"कपी गर्नुहोस्"</string>
     <string name="action_image_save" msgid="6205538612408306742">"सेभ गर्नुहोस्"</string>
