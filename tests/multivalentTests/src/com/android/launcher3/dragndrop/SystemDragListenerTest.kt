@@ -94,19 +94,21 @@ import platform.test.runner.parameterized.Parameters
 @SmallTest
 @EnableFlags(FLAG_ENABLE_SYSTEM_DRAG)
 @RunWith(ParameterizedAndroidJunit4::class)
-class SystemDragListenerTest(val name: String, private val params: SystemDragParams?) {
+class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragParams?) {
+
+    private val params: SystemDragParams? = paramsFactory()
 
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams() =
             listOf(
-                arrayOf("WithItemInfoParams", createParams(mock<ItemInfo>(), false)),
-                arrayOf("WithNullParams", createParams(null)),
-                arrayOf("WithSystemDragItemInfoParams", createParams(mock<SystemDragItemInfo>())),
+                arrayOf("WithItemInfoParams", { createParams(mock<ItemInfo>(), false) }),
+                arrayOf("WithNullParams", { createParams(null) }),
+                arrayOf("WithSystemDragItemInfoParams", { createParams(mock<SystemDragItemInfo>()) }),
             )
 
-        private fun createParams(itemInfo: ItemInfo?, closeAllOpenViews: Boolean = true) =
+        private fun createParams(itemInfo: ItemInfo?, closeAllOpenViews: Boolean = true): SystemDragParams? =
             itemInfo?.let { dragInfo ->
                 SystemDragParams(
                     clipData = mock(),
