@@ -153,7 +153,6 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     @NavigationModeSwitch
     @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForFullscreenApp() {
-        clearAllRecentTasks()
         uiDevice.pressHome()
         launcherActivity.waitForResumed()
 
@@ -186,7 +185,6 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     @NavigationModeSwitch(mode = IntegrationNavigationModeSwitchRule.Mode.ZERO_BUTTON)
     @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarForDesktopMode() {
-        clearAllRecentTasks()
         uiDevice.pressHome()
         launcherActivity.waitForResumed()
 
@@ -229,7 +227,6 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     @NavigationModeSwitch
     @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarPinnedIconClickMinimizesSingleInstanceApp() {
-        clearAllRecentTasks()
         uiDevice.pressHome()
         launcherActivity.waitForResumed()
 
@@ -254,7 +251,6 @@ class TestsDesktopFirstTaskbar : BaseTaskbarIntegrationTest() {
     @NavigationModeSwitch
     @DesktopStability(flavors = LOCAL, bug = 503859745)
     fun testTaskbarUnpinnedIconClickMinimizesSingleInstanceApp() {
-        clearAllRecentTasks()
         uiDevice.pressHome()
         launcherActivity.waitForResumed()
 
