@@ -100,10 +100,10 @@ import java.util.function.Consumer;
  *
  * Bugs: b/365775417
  */
-public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsSurfaceManager,
+public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<RecentsSurfaceManager,
         FallbackWindowRecentsView, RecentsState> {
 
-    private static final String TAG = "RecentsWindowSwipeHandler";
+    private static final String TAG = "RecentsSurfaceSwipeHandler";
 
     private static final float HOME_SWIPE_UP_SCALE = 0.9f;
     private static final float HOME_SWIPE_UP_ALPHA = 0.75f;
@@ -125,7 +125,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsSurfaceM
 
     private boolean mAppCanEnterPip;
 
-    public RecentsWindowSwipeHandler(Context context,
+    public RecentsSurfaceSwipeHandler(Context context,
              TaskAnimationManager taskAnimationManager,
              RecentsAnimationDeviceState deviceState,
              RotationTouchHelper rotationTouchHelper,
@@ -170,7 +170,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsSurfaceM
         }
         runActionOnRemoteHandles(remoteTargetHandle ->
                 remoteTargetHandle.getTransformParams().setHomeBuilderProxy(
-                        RecentsWindowSwipeHandler.this::updateHomeActivityTransformDuringSwipeUp));
+                        RecentsSurfaceSwipeHandler.this::updateHomeActivityTransformDuringSwipeUp));
     }
 
     private float getHomeSwipeUpAlpha(float verticalShift) {
@@ -246,7 +246,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsSurfaceM
                                         ObjectWrapper.<StableViewInfo>unwrap(launchCookie) != null)
                                 .findFirst()
                                 .orElse(null),
-                "RecentsWindowSwipeHandler-home");
+                "RecentsSurfaceSwipeHandler-home");
         return mActiveAnimationFactory;
     }
 
@@ -296,7 +296,7 @@ public class RecentsWindowSwipeHandler extends AbsSwipeUpHandler<RecentsSurfaceM
                 recentsCallback,
                 /* sendUserLeaveHint= */ true,
                 /* reason= */ new ActiveGestureLog.CompoundString(
-                        "RecentsWindowSwipeHandler.finishRecentsControllerToHome"));
+                        "RecentsSurfaceSwipeHandler.finishRecentsControllerToHome"));
     }
 
     @Override

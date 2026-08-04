@@ -36,8 +36,8 @@ import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.quickstep.util.ExternalDisplayTestRule;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.window.RecentsSurfaceManager;
+import com.android.quickstep.window.RecentsSurfaceTracker;
 import com.android.quickstep.window.RecentsWindowFlags;
-import com.android.quickstep.window.RecentsWindowTracker;
 
 import org.junit.Rule;
 import org.junit.rules.RuleChain;
@@ -79,9 +79,9 @@ public abstract class AbstractQuickStepTest
 
     @Nullable
     private RecentsSurfaceManager getRecentsSurfaceManager() {
-        RecentsWindowTracker recentsWindowTracker =
-                RecentsWindowTracker.REPOSITORY_INSTANCE.get(mTargetContext).get(mDisplayId);
-        return recentsWindowTracker == null ? null : recentsWindowTracker.getCreatedContext();
+        RecentsSurfaceTracker recentsSurfaceTracker =
+                RecentsSurfaceTracker.REPOSITORY_INSTANCE.get(mTargetContext).get(mDisplayId);
+        return recentsSurfaceTracker == null ? null : recentsSurfaceTracker.getCreatedContext();
     }
 
     // Cannot be used in TaplTests after injecting any gesture using Tapl because this can hide

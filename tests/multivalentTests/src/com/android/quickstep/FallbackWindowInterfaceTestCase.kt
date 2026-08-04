@@ -32,7 +32,7 @@ import com.android.quickstep.fallback.RecentsState
 import com.android.quickstep.fallback.RecentsState.Companion.DEFAULT
 import com.android.quickstep.fallback.RecentsState.Companion.HIDDEN
 import com.android.quickstep.window.RecentsSurfaceManager
-import com.android.quickstep.window.RecentsWindowTracker
+import com.android.quickstep.window.RecentsSurfaceTracker
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,10 +49,10 @@ class RecentsSurfaceInterfaceTestCase :
         RecentsState,
         RecentsSurfaceManager,
         RecentsSurfaceInterface,
-        RecentsWindowTracker,
+        RecentsSurfaceTracker,
     >() {
 
-    private val mockRecentsWindowTracker = mock<RecentsWindowTracker>()
+    private val mockRecentsSurfaceTracker = mock<RecentsSurfaceTracker>()
     private val mockWindowManager = mock<RecentsSurfaceManager>()
     private val mockLauncher = mock<Launcher>()
     private val mockStateManager = mock<StateManager<RecentsState, RecentsSurfaceManager>>()
@@ -64,7 +64,7 @@ class RecentsSurfaceInterfaceTestCase :
 
     override fun createContainerInterface(displayId: Int) =
         RecentsSurfaceInterface(
-            mockRecentsWindowTracker,
+            mockRecentsSurfaceTracker,
             mockTaskAnimationManager,
             launcherActivityTracker,
             secondaryDisplayLauncherTracker,
@@ -76,7 +76,7 @@ class RecentsSurfaceInterfaceTestCase :
 
     override fun getContainerStateManager() = mockStateManager
 
-    override fun getContextTracker(displayId: Int) = mockRecentsWindowTracker
+    override fun getContextTracker(displayId: Int) = mockRecentsSurfaceTracker
 
     override fun getOverviewState() = DEFAULT
 

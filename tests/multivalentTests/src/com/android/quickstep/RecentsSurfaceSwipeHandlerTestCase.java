@@ -24,18 +24,18 @@ import com.android.launcher3.util.LauncherMultivalentJUnit;
 import com.android.quickstep.fallback.FallbackWindowRecentsView;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.window.RecentsSurfaceManager;
-import com.android.quickstep.window.RecentsWindowSwipeHandler;
+import com.android.quickstep.window.RecentsSurfaceSwipeHandler;
 
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 
 @SmallTest
 @RunWith(LauncherMultivalentJUnit.class)
-public class RecentsWindowSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase<
+public class RecentsSurfaceSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase<
         RecentsState,
         RecentsSurfaceManager,
         FallbackWindowRecentsView,
-        RecentsWindowSwipeHandler,
+        RecentsSurfaceSwipeHandler,
         RecentsSurfaceInterface> {
 
     @Mock private FallbackWindowRecentsView mRecentsView;
@@ -44,8 +44,8 @@ public class RecentsWindowSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase
 
     @NonNull
     @Override
-    protected RecentsWindowSwipeHandler createSwipeHandlerInternal(boolean continuingLastGesture) {
-        return new RecentsWindowSwipeHandler(
+    protected RecentsSurfaceSwipeHandler createSwipeHandlerInternal(boolean continuingLastGesture) {
+        return new RecentsSurfaceSwipeHandler(
                 mContext,
                 mTaskAnimationManager,
                 mDeviceState,

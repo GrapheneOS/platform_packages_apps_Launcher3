@@ -24,7 +24,7 @@ import com.android.quickstep.dagger.QuickstepBaseAppComponent
 import javax.inject.Inject
 
 @PerDisplaySingleton
-class RecentsWindowTracker @Inject constructor() : ContextTracker<RecentsSurfaceManager?>() {
+class RecentsSurfaceTracker @Inject constructor() : ContextTracker<RecentsSurfaceManager?>() {
 
     // Always return true since the recents window is meant to be agnostic of the launcher and
     // will not receive start callbacks.
@@ -34,8 +34,8 @@ class RecentsWindowTracker @Inject constructor() : ContextTracker<RecentsSurface
 
         @JvmField
         val REPOSITORY_INSTANCE =
-            DaggerSingletonObject<PerDisplayRepository<RecentsWindowTracker>>(
-                QuickstepBaseAppComponent::getRecentsWindowTrackerRepository
+            DaggerSingletonObject<PerDisplayRepository<RecentsSurfaceTracker>>(
+                QuickstepBaseAppComponent::getRecentsSurfaceTrackerRepository
             )
     }
 }
