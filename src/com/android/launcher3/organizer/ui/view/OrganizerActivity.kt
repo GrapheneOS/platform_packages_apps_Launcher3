@@ -99,8 +99,8 @@ class OrganizerActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         enterTransition = { sharedAxisTransitions.enter },
                         exitTransition = { sharedAxisTransitions.exit },
-                        popEnterTransition = { sharedAxisTransitions.popEnter },
-                        popExitTransition = { sharedAxisTransitions.popExit },
+                        predictivePopEnterTransition = { sharedAxisTransitions.popEnter },
+                        predictivePopExitTransition = { sharedAxisTransitions.popExit },
                     ) {
                         composable(route = MODE_WORKSPACE) {
                             val workspaceViewModel: WorkspaceOrganizerViewModel =
