@@ -74,7 +74,7 @@ class TaskbarOverlayControllerTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE)
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE, Flags.FLAG_ALL_APPS_SURFACE)
     fun testRequestWindow_afterHidingExistingWindow_createsNewWindow() {
         val context1 = getOnTaskbarUiThread { overlayController.requestWindow() }
         runOnTaskbarUiThreadSync { overlayController.hideWindow() }
@@ -86,6 +86,16 @@ class TaskbarOverlayControllerTest {
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE)
     fun testRequestWindow_afterHidingExistingWindow_reusesWindow() {
+        verifyRequestWindow_afterHidingExistingWindow_reusesWindow()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ALL_APPS_SURFACE)
+    fun testRequestWindow_afterHidingExistingWindow_reusesWindow_allAppsSurface() {
+        verifyRequestWindow_afterHidingExistingWindow_reusesWindow()
+    }
+
+    private fun verifyRequestWindow_afterHidingExistingWindow_reusesWindow() {
         val context1 = getOnTaskbarUiThread { overlayController.requestWindow() }
         runOnTaskbarUiThreadSync { overlayController.hideWindow() }
 
@@ -94,7 +104,7 @@ class TaskbarOverlayControllerTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE)
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE, Flags.FLAG_ALL_APPS_SURFACE)
     fun testRequestWindow_afterHidingOverlay_createsNewWindow() {
         val context1 = getOnTaskbarUiThread { overlayController.requestWindow() }
         runOnTaskbarUiThreadSync {
@@ -109,6 +119,16 @@ class TaskbarOverlayControllerTest {
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE)
     fun testRequestWindow_afterHidingOverlay_reusesWindow() {
+        verifyRequestWindow_afterHidingOverlay_reusesWindow()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ALL_APPS_SURFACE)
+    fun testRequestWindow_afterHidingOverlay_reusesWindow_allAppsSurface() {
+        verifyRequestWindow_afterHidingOverlay_reusesWindow()
+    }
+
+    private fun verifyRequestWindow_afterHidingOverlay_reusesWindow() {
         val context1 = getOnTaskbarUiThread { overlayController.requestWindow() }
         runOnTaskbarUiThreadSync {
             TestOverlayView.show(context1)
@@ -128,6 +148,16 @@ class TaskbarOverlayControllerTest {
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE)
     fun testWindowExistsAtStart() {
+        verifyWindowExistsAtStart()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ALL_APPS_SURFACE)
+    fun testWindowExistsAtStart_allAppsSurface() {
+        verifyWindowExistsAtStart()
+    }
+
+    private fun verifyWindowExistsAtStart() {
         // When the flag is enabled, the window is requested during init.
         runOnTaskbarUiThreadSync {
             val dragLayer = overlayController.requestWindow().dragLayer
@@ -163,7 +193,7 @@ class TaskbarOverlayControllerTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE)
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE, Flags.FLAG_ALL_APPS_SURFACE)
     fun testHideWindow_detachesDragLayer() {
         val dragLayer = getOnTaskbarUiThread { overlayController.requestWindow().dragLayer }
 
@@ -177,6 +207,16 @@ class TaskbarOverlayControllerTest {
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE)
     fun testHideWindow_keepsDragLayer() {
+        verifyHideWindow_keepsDragLayer()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ALL_APPS_SURFACE)
+    fun testHideWindow_keepsDragLayer_allAppsSurface() {
+        verifyHideWindow_keepsDragLayer()
+    }
+
+    private fun verifyHideWindow_keepsDragLayer() {
         val dragLayer = getOnTaskbarUiThread { overlayController.requestWindow().dragLayer }
 
         // Wait for drag layer to be attached to window before hiding.
@@ -194,14 +234,14 @@ class TaskbarOverlayControllerTest {
 
         runOnTaskbarUiThreadSync {
             allAppsController.toggle()
-            context.appsView.searchUiManager.editText?.setText("test")
+            context.appsView!!.searchUiManager.editText?.setText("test")
         }
 
         val (isKeyEventHandled, searchText) =
             getOnTaskbarUiThread {
                 Pair(
                     dragLayer.dispatchKeyEvent(downEscapeKeyEvent),
-                    context.appsView.searchUiManager.editText?.getText(),
+                    context.appsView!!.searchUiManager.editText?.getText(),
                 )
             }
         assertThat(isKeyEventHandled).isTrue()
@@ -253,7 +293,7 @@ class TaskbarOverlayControllerTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE)
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_TASKBAR_BEHIND_SHADE, Flags.FLAG_ALL_APPS_SURFACE)
     fun testRecreateTaskbar_closesWindow() {
         runOnTaskbarUiThreadSync { TestOverlayView.show(overlayController.requestWindow()) }
         taskbarUnitTestRule.recreateTaskbar()
