@@ -250,7 +250,7 @@ public interface ActivityContext extends SavedStateRegistryOwner {
     /**
      * The all apps container, if it exists in this context.
      */
-    default @Nullable ActivityAllAppsContainerView<?> getAppsView() {
+    default ActivityAllAppsContainerView<?> getAppsView() {
         return null;
     }
 
