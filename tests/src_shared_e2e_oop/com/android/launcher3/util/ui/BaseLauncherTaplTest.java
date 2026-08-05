@@ -53,6 +53,7 @@ import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.HomeAppIcon;
 import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.tapl.TestHelpers;
+import com.android.launcher3.util.LauncherLeakTracker;
 import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.rule.FailureWatcher;
 import com.android.launcher3.util.rule.SamplerRule;
@@ -211,6 +212,7 @@ public abstract class BaseLauncherTaplTest {
 
     @Before
     public void setUp() throws Exception {
+        LauncherLeakTracker.verifyNoLeak();
         mLauncher.onTestStart();
 
         mLauncherPid = 0;
