@@ -30,9 +30,9 @@ class TaskbarRemoteAppsController(private val packageProvider: RemoteAppsPackage
     fun init(taskbarControllers: TaskbarControllers) {
         taskbarViewController = taskbarControllers.taskbarViewController
         packageAvailabilityListener =
-            packageProvider.workspaceItem.forEach(getTaskbarUiThread()) { item ->
-                Log.d(TAG, "Package available: ${item != null}")
-                taskbarViewController.updateRemoteAppsButton(item)
+            packageProvider.packageInfo.forEach(getTaskbarUiThread()) { packageInfo ->
+                Log.d(TAG, "Package available: ${packageInfo != null}")
+                taskbarViewController.updateRemoteAppsButton(packageInfo)
             }
     }
 

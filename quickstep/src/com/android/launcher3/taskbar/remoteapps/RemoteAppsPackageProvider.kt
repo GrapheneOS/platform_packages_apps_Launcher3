@@ -20,18 +20,18 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
+import android.content.pm.PackageManager.MATCH_SYSTEM_ONLY
 import android.content.pm.ResolveInfo
-import com.android.launcher3.InvariantDeviceProfile
-import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_VIEW
+import android.graphics.drawable.Drawable
+import android.util.Log
+import androidx.annotation.VisibleForTesting
+import androidx.annotation.WorkerThread
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.LightweightBackground
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.icons.LauncherIconProvider
-import com.android.launcher3.icons.LauncherIcons.IconPool
-import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.LooperExecutor
@@ -46,8 +46,6 @@ class RemoteAppsPackageProvider(
     simpleBroadcastReceiverFactory: SimpleBroadcastReceiver.Factory,
     daggerSingletonTracker: DaggerSingletonTracker,
     private val iconProvider: LauncherIconProvider,
-    private val iconPool: IconPool,
-    idp: InvariantDeviceProfile,
     private val packageName: String?,
 ) {
     @Inject
@@ -57,40 +55,37 @@ class RemoteAppsPackageProvider(
         simpleBroadcastReceiverFactory: SimpleBroadcastReceiver.Factory,
         daggerSingletonTracker: DaggerSingletonTracker,
         iconProvider: LauncherIconProvider,
-        iconPool: IconPool,
-        idp: InvariantDeviceProfile,
     ) : this(
         context,
         backgroundExecutor,
         simpleBroadcastReceiverFactory,
         daggerSingletonTracker,
         iconProvider,
-        iconPool,
-        idp,
         context.getString(R.string.remote_apps_package_name).takeIf { it.isNotEmpty() },
     )
 
-    private val mutableWorkspaceItem = MutableListenableRef<WorkspaceItemInfo?>(null)
-
-    val workspaceItem: ListenableRef<WorkspaceItemInfo?> = mutableWorkspaceItem.asListenable()
+    private val mutablePackageInfo = MutableListenableRef<RemoteAppsPackageInfo?>(null)
+    val packageInfo: ListenableRef<RemoteAppsPackageInfo?> = mutablePackageInfo.asListenable()
 
     init {
-        if (packageName != null) {
-            initBroadcastReceiver(daggerSingletonTracker, simpleBroadcastReceiverFactory)
-            initInvariantDeviceProfileChangeListener(daggerSingletonTracker, idp)
-            updateResources()
-        }
+        initBroadcastReceiver(daggerSingletonTracker, simpleBroadcastReceiverFactory)
+        update()
     }
 
     private fun initBroadcastReceiver(
         daggerSingletonTracker: DaggerSingletonTracker,
         simpleBroadcastReceiverFactory: SimpleBroadcastReceiver.Factory,
     ) {
+        if (packageName == null) {
+            return
+        }
+
         val receiver =
             simpleBroadcastReceiverFactory.create(
                 executor = backgroundExecutor,
-                intentConsumer = { updateResources() },
+                intentConsumer = { update() },
             )
+
         receiver.register(
             SimpleBroadcastReceiver.packageFilter(
                 packageName,
@@ -100,45 +95,43 @@ class RemoteAppsPackageProvider(
                 Intent.ACTION_PACKAGE_REPLACED,
             )
         )
+
         daggerSingletonTracker.addCloseable(receiver)
     }
 
-    private fun initInvariantDeviceProfileChangeListener(
-        daggerSingletonTracker: DaggerSingletonTracker,
-        idp: InvariantDeviceProfile,
-    ) {
-        val listener = InvariantDeviceProfile.OnIDPChangeListener { updateResources() }
-        idp.addOnChangeListener(listener)
-        daggerSingletonTracker.addCloseable { idp.removeOnChangeListener(listener) }
-    }
-
-    fun updateResources() =
-        backgroundExecutor.execute {
-            val pkgName = packageName ?: return@execute
-            val resolveInfo = findResolveInfo(pkgName)
-            val workspaceItemInfo = createWorkspaceItem(resolveInfo)
-            mutableWorkspaceItem.dispatchValue(workspaceItemInfo)
+    @VisibleForTesting
+    fun update() = backgroundExecutor.execute {
+        if (packageName == null) {
+            Log.e(TAG, "Failed to update due to missing package name")
+            setPackageInfo(null)
+            return@execute
         }
 
+        val resolveInfo = findResolveInfo(packageName)
+        if (resolveInfo == null) {
+            Log.e(TAG, "Failed to update due to missing resolve info")
+            setPackageInfo(null)
+            return@execute
+        }
+
+        val icon = createIcon(resolveInfo)
+        if (icon == null) {
+            Log.e(TAG, "Failed to update due to missing icon")
+            setPackageInfo(null)
+            return@execute
+        }
+
+        val intent = createLaunchIntent(resolveInfo.activityInfo)
+        val label = resolveInfo.loadLabel(context.packageManager)
+        val packageInfo = RemoteAppsPackageInfo(icon = icon, intent = intent, label = label)
+        setPackageInfo(packageInfo)
+    }
+
+    @WorkerThread
     private fun findResolveInfo(packageName: String): ResolveInfo? {
         val intent = Intent(REMOTE_APPS_INTENT_ACTION).apply { setPackage(packageName) }
-        val activities =
-            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_SYSTEM_ONLY)
+        val activities = context.packageManager.queryIntentActivities(intent, MATCH_SYSTEM_ONLY)
         return activities.firstOrNull()
-    }
-
-    private fun createWorkspaceItem(resolveInfo: ResolveInfo?): WorkspaceItemInfo? {
-        if (resolveInfo == null) return null
-        val drawable = iconProvider.getIcon(resolveInfo.activityInfo) ?: return null
-        val label = resolveInfo.loadLabel(context.packageManager)
-
-        return WorkspaceItemInfo().apply {
-            bitmap = iconPool.obtain().use { it.createBadgedIconBitmap(drawable) }
-            title = label
-            contentDescription = label
-            itemType = ITEM_TYPE_CUSTOM_VIEW
-            intent = createLaunchIntent(resolveInfo.activityInfo)
-        }
     }
 
     private fun createLaunchIntent(activityInfo: ActivityInfo) =
@@ -146,6 +139,16 @@ class RemoteAppsPackageProvider(
             component = ComponentName(activityInfo.packageName, activityInfo.name)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
+
+    @WorkerThread
+    private fun createIcon(resolveInfo: ResolveInfo): Drawable.ConstantState? =
+        iconProvider.getIcon(resolveInfo.activityInfo)?.constantState
+
+    private fun setPackageInfo(packageInfo: RemoteAppsPackageInfo?) {
+        if (packageInfo != mutablePackageInfo.value) {
+            mutablePackageInfo.dispatchValue(packageInfo)
+        }
+    }
 
     companion object {
         private const val TAG = "RemoteAppsPackageProvider"

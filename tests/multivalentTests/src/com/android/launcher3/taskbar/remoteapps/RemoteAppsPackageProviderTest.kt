@@ -23,13 +23,10 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
+import androidx.core.graphics.drawable.toDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.launcher3.InvariantDeviceProfile
-import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.LauncherIconProvider
-import com.android.launcher3.icons.LauncherIcons
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.SimpleBroadcastReceiver
@@ -38,11 +35,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -52,10 +46,6 @@ class RemoteAppsPackageProviderTest {
     @get:Rule val context = SandboxApplication()
 
     private val mockIconProvider = mock<LauncherIconProvider>()
-    private val mockLauncherIcons = mock<LauncherIcons>()
-    private val mockIconPool =
-        mock<LauncherIcons.IconPool> { on { obtain() } doReturn mockLauncherIcons }
-    private val mockIdp = mock<InvariantDeviceProfile>()
     private val mockReceiver = mock<SimpleBroadcastReceiver>()
     private val mockSimpleBroadcastReceiverFactory =
         mock<SimpleBroadcastReceiver.Factory> {
@@ -77,60 +67,27 @@ class RemoteAppsPackageProviderTest {
     }
 
     @Test
-    fun updateCacheAndNotify_noActivities_keepsItemNull() {
+    fun updateCacheAndNotify_noActivities_keepsPackageInfoNull() {
         val provider = createRemoteAppsPackageProvider()
 
-        assertThat(provider.workspaceItem.value).isNull()
+        assertThat(provider.packageInfo.value).isNull()
     }
 
     @Test
-    fun updateCacheAndNotify_withActivities_updatesResolveInfo() {
+    fun updateCacheAndNotify_withActivities_updatesPackageInfo() {
+        val icon = Color.RED.toDrawable()
         val resolveInfo = createResolveInfo()
         whenever(mockPackageManager.queryIntentActivities(any<Intent>(), any<Int>()))
             .thenReturn(listOf(resolveInfo))
-        whenever(mockIconProvider.getIcon(any<ActivityInfo>())).thenReturn(ColorDrawable(Color.RED))
+        whenever(mockIconProvider.getIcon(any<ActivityInfo>())).thenReturn(icon)
 
         val localProvider = createRemoteAppsPackageProvider()
         UI_HELPER_EXECUTOR.submit {}.get()
 
-        val item = localProvider.workspaceItem.value
-        assertThat(item).isNotNull()
-        assertThat(item?.intent?.component?.packageName).isEqualTo(TEST_PACKAGE)
-    }
-
-    @Test
-    fun updateInvariantDeviceProfileAndNotify_updatesBitmap() {
-        val icon = ColorDrawable(Color.RED)
-        val resolveInfo = createResolveInfo()
-
-        // Set up mocks.
-        whenever(mockIconProvider.getIcon(any<ActivityInfo>())).thenReturn(icon)
-        whenever(mockLauncherIcons.createBadgedIconBitmap(eq(icon), any()))
-            .thenAnswer { mock<BitmapInfo>() }
-        whenever(mockPackageManager.queryIntentActivities(any<Intent>(), any<Int>()))
-            .thenReturn(listOf(resolveInfo))
-
-        // Set up provider.
-        val provider = createRemoteAppsPackageProvider()
-        UI_HELPER_EXECUTOR.submit {}.get()
-
-        // Verify initial item bitmap.
-        val initialItem = provider.workspaceItem.value
-        assertThat(initialItem).isNotNull()
-        assertThat(initialItem?.bitmap).isNotNull()
-
-        // Simulate invariant device profile change.
-        val listener = argumentCaptor<InvariantDeviceProfile.OnIDPChangeListener>()
-        verify(mockIdp).addOnChangeListener(listener.capture())
-        assertThat(listener.firstValue).isNotNull()
-        listener.firstValue.onIdpChanged(true)
-        UI_HELPER_EXECUTOR.submit {}.get()
-
-        // Verify updated item bitmap.
-        val updatedItem = provider.workspaceItem.value
-        assertThat(updatedItem).isNotNull()
-        assertThat(updatedItem?.bitmap).isNotNull()
-        assertThat(updatedItem?.bitmap).isNotSameInstanceAs(initialItem?.bitmap)
+        val packageInfo = localProvider.packageInfo.value
+        assertThat(packageInfo).isNotNull()
+        assertThat(packageInfo?.icon).isEqualTo(icon.constantState)
+        assertThat(packageInfo?.intent?.component?.packageName).isEqualTo(TEST_PACKAGE)
     }
 
     private fun createRemoteAppsPackageProvider() =
@@ -140,8 +97,6 @@ class RemoteAppsPackageProviderTest {
             simpleBroadcastReceiverFactory = mockSimpleBroadcastReceiverFactory,
             daggerSingletonTracker = context.appComponent.daggerSingletonTracker,
             iconProvider = mockIconProvider,
-            iconPool = mockIconPool,
-            idp = mockIdp,
             packageName = TEST_PACKAGE,
         )
 
