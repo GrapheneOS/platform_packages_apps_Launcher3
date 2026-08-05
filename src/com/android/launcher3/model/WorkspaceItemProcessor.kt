@@ -431,8 +431,8 @@ class WorkspaceItemProcessor(
             }
             if (
                 (c.restoreFlag != 0 ||
-                        activityInfo != null &&
-                        activityInfo.applicationInfo.isArchived) && !TextUtils.isEmpty(targetPkg)
+                    activityInfo != null && activityInfo.applicationInfo.isArchived) &&
+                    !TextUtils.isEmpty(targetPkg)
             ) {
                 tempPackageKey.update(targetPkg, c.user)
                 val si = installingPkgs[tempPackageKey]
@@ -440,10 +440,7 @@ class WorkspaceItemProcessor(
                     info.runtimeStatusFlags =
                         info.runtimeStatusFlags and
                             ItemInfoWithIcon.FLAG_INSTALL_SESSION_ACTIVE.inv()
-                } else if (
-                    activityInfo == null ||
-                        activityInfo.applicationInfo.isArchived
-                ) {
+                } else if (activityInfo == null || activityInfo.applicationInfo.isArchived) {
                     // For archived apps, include progress info in case there is
                     // a pending install session post restart of device.
                     val installProgress = (si.getProgress() * 100).toInt()
@@ -576,11 +573,16 @@ class WorkspaceItemProcessor(
                 ", appWidgetId=${c.appWidgetId}" +
                 ", inflationResult=$inflationResult",
         )
+        fun logKnownIssues(restoreErrorType: String) {
+            when (restoreErrorType) {
+                RestoreError.ZOMBIE_WIDGET -> KnownIssuesLogger.logZombieWidget(appWidgetInfo)
+                RestoreError.DISABLED_WIDGET -> KnownIssuesLogger.logDisabledWidget(appWidgetInfo)
+            }
+        }
+
         when (inflationResult.type) {
             WidgetInflater.TYPE_DELETE -> {
-                if (inflationResult.restoreErrorType == RestoreError.ZOMBIE_WIDGET) {
-                    KnownIssuesLogger.logZombieWidget(appWidgetInfo)
-                }
+                logKnownIssues(inflationResult.restoreErrorType)
                 c.markDeleted(
                     inflationResult.reason,
                     inflationResult.restoreErrorType,
@@ -598,6 +600,16 @@ class WorkspaceItemProcessor(
                         (lapi == null) &&
                         !isArchived
                 ) {
+                    val errorType =
+                        if (
+                            inflationResult.restoreErrorType !=
+                                RestoreError.UNSPECIFIED_WIDGET_INFLATION_RESULT
+                        ) {
+                            inflationResult.restoreErrorType
+                        } else {
+                            RestoreError.UNRESTORED_PENDING_WIDGET
+                        }
+                    logKnownIssues(errorType)
                     // Restore never started
                     c.markDeleted(
                         "processWidget: Unrestored Pending widget removed:" +
@@ -605,7 +617,7 @@ class WorkspaceItemProcessor(
                             ", appWidgetId=${c.appWidgetId}" +
                             ", component=${component}" +
                             ", restoreFlag:=${c.restoreFlag}",
-                        RestoreError.UNRESTORED_PENDING_WIDGET,
+                        errorType,
                         isArchived = isArchived,
                     )
                     return
