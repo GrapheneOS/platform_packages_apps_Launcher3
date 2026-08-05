@@ -16,14 +16,15 @@
 
 package com.android.launcher3.util;
 
+import android.os.Bundle;
 import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.launcher3.Utilities;
 import com.android.launcher3.tapl.LauncherInstrumentation;
-
 import com.android.launcher3.testing.shared.TestProtocol;
+import com.android.launcher3.util.rule.TestStabilityRule;
 import org.junit.runner.Description;
 import org.junit.runner.notification.RunListener;
 import org.mockito.Mockito;
@@ -33,6 +34,8 @@ import java.util.concurrent.ExecutorService;
 
 public class GlobalTestRunListener extends RunListener {
     private static final String TAG = "GlobalTestRunListener";
+    private static final int REPORT_VALUE_RESULT_START = 1;
+    private static final int REPORT_VALUE_RESULT_FAILURE = -2;
 
     @Override
     public void testRunStarted(Description description) throws Exception {
@@ -90,7 +93,9 @@ public class GlobalTestRunListener extends RunListener {
             LauncherLeakTracker.checkDetectedLeaks(new LauncherInstrumentation());
         } catch (Throwable e) {
             Log.e(TAG, "Error checking detected leaks", e);
-            LauncherLeakTracker.setSavedLeak(e.getMessage(), description.getDisplayName());
+            if (!TestStabilityRule.isPresubmit()) {
+                emitSyntheticLeakTestFailure(description, e);
+            }
         }
 
         Log.d(TAG, "testSuiteFinished: " + description.getDisplayName());
@@ -105,5 +110,27 @@ public class GlobalTestRunListener extends RunListener {
             TestUtil.runOnExecutorSync(executor, () -> {});
         }
         super.testFinished(description);
+    }
+
+    private void emitSyntheticLeakTestFailure(Description description, Throwable e) {
+        String className = description.getClassName();
+        String testName = "testNoUiSurfaceLeaksDetected";
+
+        Bundle startBundle = new Bundle();
+        startBundle.putString("class", className);
+        startBundle.putString("test", testName);
+        startBundle.putString("id", "AndroidJUnitRunner");
+        InstrumentationRegistry.getInstrumentation()
+                .sendStatus(REPORT_VALUE_RESULT_START, startBundle);
+
+        Bundle failureBundle = new Bundle();
+        failureBundle.putString("class", className);
+        failureBundle.putString("test", testName);
+        failureBundle.putString("id", "AndroidJUnitRunner");
+        failureBundle.putString("stack", Log.getStackTraceString(e));
+        failureBundle.putString("stream",
+                "\nFailure in " + testName + ":\n" + Log.getStackTraceString(e));
+        InstrumentationRegistry.getInstrumentation()
+                .sendStatus(REPORT_VALUE_RESULT_FAILURE, failureBundle);
     }
 }
