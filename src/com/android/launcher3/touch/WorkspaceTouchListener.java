@@ -106,6 +106,9 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
         mPowerManager = workspace.getContext().getSystemService(PowerManager.class);
         mSupportDoubleTapSleep = workspace.getContext().getResources().getBoolean(
                 R.bool.config_supportDoubleTapSleep);
+        if (mSupportDoubleTapSleep) {
+            mSettingsCache.getListenableRef(DOUBLE_TAP_TO_SLEEP_URI);
+        }
     }
 
     @Override
@@ -252,10 +255,11 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
 
     @Override
     public boolean onDoubleTapEvent(MotionEvent event) {
-        if (event.getActionMasked() == ACTION_UP
+        if (mSupportDoubleTapSleep
+                && event.getActionMasked() == ACTION_UP
                 && mLongPressState != STATE_PENDING_PARENT_INFORM
                 && mLongPressState != STATE_COMPLETED
-                && mPowerManager != null && doubleTapToSleep() && mSupportDoubleTapSleep
+                && mPowerManager != null && doubleTapToSleep()
                 && mSettingsCache.getValue(DOUBLE_TAP_TO_SLEEP_URI)) {
             mPowerManager.goToSleep(SystemClock.uptimeMillis(),
                     PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP, 0);
