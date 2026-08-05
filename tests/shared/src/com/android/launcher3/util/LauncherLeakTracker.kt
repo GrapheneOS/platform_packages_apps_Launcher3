@@ -59,6 +59,32 @@ object LauncherLeakTracker {
     private var sDumpWasGenerated: Boolean = false
     private var sUiSurfaceLeakReported: Boolean = false
 
+    private var sSavedLeakError: String? = null
+    private var sSavedLeakSuite: String? = null
+
+    /** Saves a leak error from a unit or E2E test to be thrown in the next E2E test. */
+    @JvmStatic
+    fun setSavedLeak(error: String?, suite: String?) {
+        if (sSavedLeakError == null) {
+            sSavedLeakError = error
+            sSavedLeakSuite = suite
+        } else {
+            sSavedLeakError += "\n\n-----------------------------\n\n$error"
+            sSavedLeakSuite += ", $suite"
+        }
+    }
+
+    @JvmStatic
+    fun verifyNoLeak() {
+        if (sSavedLeakError != null) {
+            val error = sSavedLeakError
+            val suite = sSavedLeakSuite
+            sSavedLeakError = null
+            sSavedLeakSuite = null
+            throw AssertionError("Leak(s) detected in test suite(s) [$suite]:\n$error ")
+        }
+    }
+
     /** Detects UI surface leaks and throws an exception if a leak is found. */
     @JvmStatic
     fun checkDetectedLeaks(launcher: LauncherInstrumentation) {
