@@ -58,7 +58,6 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.ObjectWrapper
-import com.android.launcher3.util.PostUnlockObject
 import com.android.launcher3.util.RoboApiWrapper
 import com.android.launcher3.views.ActivityContext
 import java.util.concurrent.atomic.AtomicReference
@@ -160,15 +159,11 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
             initMock(params.dragInfo as SystemDragItemInfo)
         }
 
-        val mockPostUnlockIdp =
-            mock<PostUnlockObject<InvariantDeviceProfile>> {
-                whenever(it.get()).thenReturn(mockIdp)
-            }
         listener =
             SystemDragListener(
                 mockContext,
                 mockApiWrapper,
-                mockPostUnlockIdp,
+                mockIdp,
                 { mock<ImageView>().apply(::initMock) },
                 params,
             )
