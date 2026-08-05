@@ -836,12 +836,10 @@ public class BubbleBarViewController {
                             mBarView.animateExpanded(false);
                             adjustTaskbarToBubbleBarState(/* isBubbleBarExpanded= */ false);
                             mActivity.bubbleBarVisibilityChanged(/* isVisible= */ false);
-                            mActivity.setTaskbarWindowSize(mActivity.getDefaultTaskbarWindowSize());
                         });
             } else {
                 updateVisibilityForStateChange();
                 mActivity.bubbleBarVisibilityChanged(/* isVisible= */ true);
-                mActivity.setTaskbarWindowSize(mActivity.getDefaultTaskbarWindowSize());
             }
         }
     }
