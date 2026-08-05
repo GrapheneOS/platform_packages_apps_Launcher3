@@ -391,7 +391,7 @@ public final class LauncherProcessInfo {
         return getTestInfoBoolean(TestProtocol.REQUEST_IS_LAUNCHER_LAUNCHER_ACTIVITY_STARTED);
     }
 
-    public boolean isRecentsWindowEnabled(boolean is3P) {
+    public boolean isRecentsSurfaceEnabled(boolean is3P) {
         if (mDisplayId != DEFAULT_DISPLAY) {
             // The recents window is always enabled on connected displays
             return true;
@@ -399,8 +399,8 @@ public final class LauncherProcessInfo {
 
         String req =
                 is3P
-                        ? TestProtocol.REQUEST_IS_FALLBACK_RECENTS_WINDOW_ENABLED
-                        : TestProtocol.REQUEST_IS_LAUNCHER_RECENTS_WINDOW_ENABLED;
+                        ? TestProtocol.REQUEST_IS_FALLBACK_RECENTS_SURFACE_ENABLED
+                        : TestProtocol.REQUEST_IS_LAUNCHER_RECENTS_SURFACE_ENABLED;
         return getTestInfoBoolean(req);
     }
 

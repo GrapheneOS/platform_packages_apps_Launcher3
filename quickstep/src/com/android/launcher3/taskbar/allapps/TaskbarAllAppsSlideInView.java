@@ -101,21 +101,13 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         }
         mIsOpen = true;
         mTaskbarUiState.setTaskbarAllAppsOpen(true);
-        final boolean isStateTransition = mAllAppsCallbacks.isStateTransitionToAllAppsInProgress();
-
-        if (animate || isStateTransition) {
-            setUpOpenAnimation(mAllAppsCallbacks.getOpenDuration());
-        } else {
-            setTranslationShift(TRANSLATION_SHIFT_OPENED);
-        }
 
         addOnAttachStateChangeListener(new OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
                 removeOnAttachStateChangeListener(this);
                 // Wait for view and its descendants to be fully attached before starting open.
-                mShowOnFullyAttachedToWindowRunnable =
-                        () -> showOnFullyAttachedToWindow(animate, isStateTransition);
+                mShowOnFullyAttachedToWindowRunnable = () -> showOnFullyAttachedToWindow(animate);
                 mHandler.post(mShowOnFullyAttachedToWindowRunnable);
             }
 
@@ -127,7 +119,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         attachToContainer();
     }
 
-    private void showOnFullyAttachedToWindow(boolean animate, boolean isStateTransition) {
+    private void showOnFullyAttachedToWindow(boolean animate) {
         if (mActivityContext.isAllAppsBackgroundBlurEnabled()) {
             ViewRootImpl overlayVri = mActivityContext.getRootView().getViewRootImpl();
             if (overlayVri == null) {
@@ -142,8 +134,15 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
                 mActivityContext.getRootView(), Cuj.CUJ_LAUNCHER_OPEN_ALL_APPS);
         mAllAppsCallbacks.onAllAppsTransitionStart(true);
 
-        if (!animate && !isStateTransition) {
+        boolean isAnimatingToAllApps = mAllAppsCallbacks.isStateTransitionToAllAppsInProgress();
+        if (animate || isAnimatingToAllApps) {
+            // For any animation (potentially user-controlled), ensure the listeners are registered.
+            setUpOpenAnimation(mAllAppsCallbacks.getOpenDuration());
+        } else {
+            // If we are not animating, we can jump to the end state.
             mAllAppsCallbacks.onAllAppsTransitionEnd(true);
+            setTranslationShift(TRANSLATION_SHIFT_OPENED);
+            mBlurRadius = mMaxBlurRadius;
             return;
         }
 

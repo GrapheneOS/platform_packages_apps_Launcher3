@@ -36,8 +36,8 @@ import com.android.launcher3.util.ui.AbstractLauncherUiTest;
 import com.android.quickstep.util.ExternalDisplayTestRule;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.window.RecentsSurfaceManager;
-import com.android.quickstep.window.RecentsWindowFlags;
-import com.android.quickstep.window.RecentsWindowTracker;
+import com.android.quickstep.window.RecentsSurfaceTracker;
+import com.android.quickstep.window.RecentsSurfaceFlags;
 
 import org.junit.Rule;
 import org.junit.rules.RuleChain;
@@ -67,9 +67,9 @@ public abstract class AbstractQuickStepTest
     @Override
     protected void onLauncherActivityClose(QuickstepLauncher launcher) {
         super.onLauncherActivityClose(launcher);
-        if (RecentsWindowFlags.enableLauncherOverviewInWindow.isTrue()) {
-            executeOnRecentsWindowIfPresent(
-                    recentsWindow -> recentsWindow.getStateManager().moveToRestState());
+        if (RecentsSurfaceFlags.enableLauncherOverviewInWindow.isTrue()) {
+            executeOnRecentsSurfaceIfPresent(
+                    recentsSurface -> recentsSurface.getStateManager().moveToRestState());
         }
         RecentsView recentsView = launcher.getOverviewPanel();
         if (recentsView != null) {
@@ -79,41 +79,41 @@ public abstract class AbstractQuickStepTest
 
     @Nullable
     private RecentsSurfaceManager getRecentsSurfaceManager() {
-        RecentsWindowTracker recentsWindowTracker =
-                RecentsWindowTracker.REPOSITORY_INSTANCE.get(mTargetContext).get(mDisplayId);
-        return recentsWindowTracker == null ? null : recentsWindowTracker.getCreatedContext();
+        RecentsSurfaceTracker recentsSurfaceTracker =
+                RecentsSurfaceTracker.REPOSITORY_INSTANCE.get(mTargetContext).get(mDisplayId);
+        return recentsSurfaceTracker == null ? null : recentsSurfaceTracker.getCreatedContext();
     }
 
     // Cannot be used in TaplTests after injecting any gesture using Tapl because this can hide
     // flakiness.
-    protected void waitForRecentsWindowCondition(String
+    protected void waitForRecentsSurfaceCondition(String
             message, Function<RecentsSurfaceManager, Boolean> condition) {
-        waitForRecentsWindowCondition(message, condition, TestConstants.DEFAULT_UI_TIMEOUT);
+        waitForRecentsSurfaceCondition(message, condition, TestConstants.DEFAULT_UI_TIMEOUT);
     }
 
     // Cannot be used in TaplTests after injecting any gesture using Tapl because this can hide
     // flakiness.
-    protected void waitForRecentsWindowCondition(
+    protected void waitForRecentsSurfaceCondition(
             String message, Function<RecentsSurfaceManager, Boolean> condition, long timeout) {
         verifyKeyguardInvisible();
         if (!TestHelpers.isInLauncherProcess()) return;
-        mLauncher.waitForCondition(message, timeout, () -> getFromRecentsWindow(condition));
+        mLauncher.waitForCondition(message, timeout, () -> getFromRecentsSurface(condition));
     }
 
-    protected <T> T getFromRecentsWindowIfPresent(Function<RecentsSurfaceManager, T> f) {
+    protected <T> T getFromRecentsSurfaceIfPresent(Function<RecentsSurfaceManager, T> f) {
         if (!TestHelpers.isInLauncherProcess()) return null;
-        return getFromRecentsWindow(recentsSurfaceManager ->
+        return getFromRecentsSurface(recentsSurfaceManager ->
                 recentsSurfaceManager == null ? null : f.apply(recentsSurfaceManager));
     }
 
-    protected <T> T getFromRecentsWindow(Function<RecentsSurfaceManager, T> f) {
+    protected <T> T getFromRecentsSurface(Function<RecentsSurfaceManager, T> f) {
         if (!TestHelpers.isInLauncherProcess()) return null;
         return getOnUiThread(() -> f.apply(getRecentsSurfaceManager()));
     }
 
-    protected void executeOnRecentsWindowIfPresent(Consumer<RecentsSurfaceManager> f) {
+    protected void executeOnRecentsSurfaceIfPresent(Consumer<RecentsSurfaceManager> f) {
         if (!TestHelpers.isInLauncherProcess()) return;
-        getFromRecentsWindowIfPresent(recentsSurfaceManager -> {
+        getFromRecentsSurfaceIfPresent(recentsSurfaceManager -> {
             f.accept(recentsSurfaceManager);
             return null;
         });
@@ -122,11 +122,11 @@ public abstract class AbstractQuickStepTest
     @Override
     protected boolean isInState(Supplier<LauncherState> state) {
         if (!TestHelpers.isInLauncherProcess()) return true;
-        if (!RecentsWindowFlags.enableLauncherOverviewInWindow.isTrue()
+        if (!RecentsSurfaceFlags.enableLauncherOverviewInWindow.isTrue()
                 || !hasEquivalentRecentsState(state.get())) {
             return super.isInState(state);
         }
-        return getFromRecentsWindow(recentsSurfaceManager ->
+        return getFromRecentsSurface(recentsSurfaceManager ->
                 recentsSurfaceManager != null && toLauncherState(
                         recentsSurfaceManager.getStateManager().getState()) == state.get());
     }
@@ -135,14 +135,14 @@ public abstract class AbstractQuickStepTest
     protected void waitForState(
             boolean forInitialization, String message, Supplier<LauncherState> state) {
         if (!TestHelpers.isInLauncherProcess()) return;
-        if (!RecentsWindowFlags.enableLauncherOverviewInWindow.isTrue()
+        if (!RecentsSurfaceFlags.enableLauncherOverviewInWindow.isTrue()
                 || !hasEquivalentRecentsState(state.get())
                 || (forInitialization
                 && getRecentsSurfaceManager() == null)) {
             super.waitForState(forInitialization, message, state);
             return;
         }
-        waitForRecentsWindowCondition(message, recentsSurfaceManager ->
+        waitForRecentsSurfaceCondition(message, recentsSurfaceManager ->
                 recentsSurfaceManager != null && toLauncherState(
                         recentsSurfaceManager.getStateManager().getState()) == state.get());
     }
@@ -150,7 +150,7 @@ public abstract class AbstractQuickStepTest
     @Override
     protected boolean useNullOverview() {
         return super.useNullOverview()
-                && !RecentsWindowFlags.enableLauncherOverviewInWindow.isTrue();
+                && !RecentsSurfaceFlags.enableLauncherOverviewInWindow.isTrue();
     }
 
     protected void assertTestActivityIsRunning(int activityNumber, String message) {

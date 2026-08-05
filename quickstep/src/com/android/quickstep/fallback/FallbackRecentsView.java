@@ -23,7 +23,7 @@ import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.fallback.RecentsState.DEFAULT;
 import static com.android.quickstep.fallback.RecentsState.MODAL_TASK;
 import static com.android.quickstep.fallback.RecentsState.OVERVIEW_SPLIT_SELECT;
-import static com.android.quickstep.fallback.RecentsState.WINDOW_VISIBLE;
+import static com.android.quickstep.fallback.RecentsState.RECENTS_SURFACE_VISIBLE;
 
 import android.animation.AnimatorSet;
 import android.content.Context;
@@ -309,7 +309,7 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
         if (splitSelectStateController != null
                 && splitSelectStateController.isSplitSelectActive()
                 && finalState != OVERVIEW_SPLIT_SELECT
-                && finalState != WINDOW_VISIBLE) {
+                && finalState != RECENTS_SURFACE_VISIBLE) {
             splitSelectStateController.resetState();
         }
     }

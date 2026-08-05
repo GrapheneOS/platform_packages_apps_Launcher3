@@ -37,7 +37,7 @@ import com.android.launcher3.tapl.BaseOverview;
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewActions;
 import com.android.launcher3.util.TestConstants;
-import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsWindowTests;
+import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests;
 import com.android.launcher3.util.ui.PortraitLandscapeRunner.PortraitLandscape;
 import com.android.quickstep.AbstractQuickStepTest;
 import com.android.quickstep.NavigationModeSwitchRule;
@@ -51,7 +51,7 @@ import org.junit.runner.RunWith;
 import java.io.IOException;
 
 @LargeTest
-@AllowInRecentsWindowTests
+@AllowInRecentsSurfaceTests
 @RunWith(AndroidJUnit4.class)
 public class TaplOverviewTest extends AbstractQuickStepTest {
     private static final String EXCLUDED_ACTIVITY_NAME = "ExcludeFromRecentsTestActivity";

@@ -242,11 +242,11 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
     ) {
         if (useModelRepositoryBinding()) return
         Preconditions.assertUIThread()
-        val hadWorkApps = launcher.appsView?.shouldShowTabs() ?: false
+        val hadWorkApps = launcher.appsView.shouldShowTabs()
         launcher.activityComponent.appsStore.setApps(apps, flags, packageUserKeytoUidMap)
         PopupContainer.dismissInvalidPopup(launcher)
         if (
-            hadWorkApps != (launcher.appsView?.shouldShowTabs() ?: false) &&
+            hadWorkApps != launcher.appsView.shouldShowTabs() &&
                 launcher.stateManager.state == LauncherState.ALL_APPS
         ) {
             launcher.stateManager.goToState(LauncherState.NORMAL)
@@ -453,7 +453,7 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
     override fun bindStringCache(cache: StringCache) {
         if (LauncherModel.useModelRepositoryBinding()) return
         stringCache = cache
-        launcher.appsView?.updateWorkUI()
+        launcher.appsView.updateWorkUI()
     }
 
     /** Bind the items start-end from the list. */

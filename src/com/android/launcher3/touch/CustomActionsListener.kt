@@ -240,7 +240,6 @@ object AllAppsItemCustomActionsListener : BaseItemCustomActionsListener() {
         )
 
         val dragOptions = DragOptions().apply { isMouseDrag = true }
-        val appsView = launcher.appsView ?: return
-        launcher.workspace.beginDragShared(btv, appsView, dragOptions)
+        launcher.workspace.beginDragShared(btv, launcher.appsView, dragOptions)
     }
 }

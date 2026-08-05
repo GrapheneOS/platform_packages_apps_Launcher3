@@ -229,7 +229,7 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                 // LAUNCHER_ACTIVITY_STOPPED_MESSAGE in the 3P launcher case.
                 if (is3PLauncher()
                         && !mLauncher.getLauncherProcessInfo()
-                                .isRecentsWindowEnabled(is3PLauncher())) {
+                                .isRecentsSurfaceEnabled(is3PLauncher())) {
                     mLauncher.executeAndWaitForLauncherStop(
                             clickClearAll,
                             "clicking 'Clear All'");

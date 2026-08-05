@@ -461,7 +461,7 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
             MAIN_EXECUTOR.execute(() -> {
                 if (enableRecentsWindowVisibleState()) {
                     recentsSurfaceManager.goToRecentsState(
-                            RecentsState.WINDOW_VISIBLE,
+                            RecentsState.RECENTS_SURFACE_VISIBLE,
                             /* animated= */ false,
                             /* listener= */ null);
                 } else {

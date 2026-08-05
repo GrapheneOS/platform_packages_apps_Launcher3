@@ -98,7 +98,7 @@ import com.android.quickstep.util.ContextualSearchStateManager;
 import com.android.quickstep.util.WidgetPickerTracker;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.window.RecentsSurfaceManager;
-import com.android.quickstep.window.RecentsWindowSwipeHandler;
+import com.android.quickstep.window.RecentsSurfaceSwipeHandler;
 import com.android.systemui.shared.system.InputChannelCompat.InputEventReceiver;
 import com.android.systemui.shared.system.InputConsumerController;
 import com.android.systemui.shared.system.InputMonitorCompat;
@@ -131,8 +131,8 @@ public class TouchInteractionHandler extends ContextWrapper {
             this::createLauncherSwipeHandler;
     private final AbsSwipeUpHandler.Factory mFallbackSwipeHandlerFactory =
             this::createFallbackSwipeHandler;
-    private final AbsSwipeUpHandler.Factory mRecentsWindowSwipeHandlerFactory =
-            this::createRecentsWindowSwipeHandler;
+    private final AbsSwipeUpHandler.Factory mRecentsSurfaceSwipeHandlerFactory =
+            this::createRecentsSurfaceSwipeHandler;
 
     private final OverviewChangeListener mOverviewChangeListener = this::onOverviewTargetChanged;
 
@@ -787,7 +787,7 @@ public class TouchInteractionHandler extends ContextWrapper {
         BaseContainerInterface<?, ?> containerInterface =
                 mOverviewComponentObserver.get().getContainerInterface(displayId);
         if (containerInterface instanceof RecentsSurfaceInterface) {
-            return mRecentsWindowSwipeHandlerFactory;
+            return mRecentsSurfaceSwipeHandlerFactory;
         } else if (containerInterface instanceof LauncherActivityInterface) {
             return mLauncherSwipeHandlerFactory;
         } else {
@@ -964,7 +964,7 @@ public class TouchInteractionHandler extends ContextWrapper {
                 mTaskViewUtils);
     }
 
-    private @Nullable AbsSwipeUpHandler<?, ?, ?> createRecentsWindowSwipeHandler(
+    private @Nullable AbsSwipeUpHandler<?, ?, ?> createRecentsSurfaceSwipeHandler(
             GestureState gestureState, long touchTimeMs) {
         int displayId = gestureState.getDisplayId();
         TaskAnimationManager taskAnimationManager = mTaskAnimationManagerRepository.get(displayId);
@@ -977,7 +977,7 @@ public class TouchInteractionHandler extends ContextWrapper {
             Log.d(TAG, "displayId " + displayId + " not valid");
             return null;
         }
-        return new RecentsWindowSwipeHandler(recentsSurfaceManager,
+        return new RecentsSurfaceSwipeHandler(recentsSurfaceManager,
                 taskAnimationManager,
                 deviceState,
                 rotationTouchHelper,

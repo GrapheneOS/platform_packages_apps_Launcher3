@@ -904,7 +904,7 @@ public final class LauncherInstrumentation {
                 }
                 case OVERVIEW:
                 case FALLBACK_OVERVIEW: {
-                    if (!getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())) {
+                    if (!getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher())) {
                         // The workspace is visible on the accessibility hierarchy under the recents
                         // window
                         waitUntilLauncherObjectGone(APPS_RES_ID);
@@ -923,7 +923,7 @@ public final class LauncherInstrumentation {
                     return waitForSystemLauncherObject(OVERVIEW_RES_ID);
                 }
                 case SPLIT_SCREEN_SELECT: {
-                    if (!getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())) {
+                    if (!getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher())) {
                         // The workspace is visible on the accessibility hierarchy under the recents
                         // window
                         waitUntilLauncherObjectGone(APPS_RES_ID);
@@ -1185,7 +1185,7 @@ public final class LauncherInstrumentation {
             boolean onHomeFor3PLauncher = is3PLauncher()
                     && UI_DEVICE.getCurrentPackageName().equals(getLauncherPackageName());
             boolean onHomeFor1PLauncher = hasLauncherObject(WORKSPACE_RES_ID)
-                    && !(getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())
+                    && !(getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher())
                         && hasSystemLauncherObject(OVERVIEW_RES_ID))
                     && !enableTaskbarUiThread();
             boolean isHomeBehindDesktopAndOverviewActive =

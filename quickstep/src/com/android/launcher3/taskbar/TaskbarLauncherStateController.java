@@ -264,6 +264,10 @@ public class TaskbarLauncherStateController {
                     if (mTransitionEndList == null) {
                         mTransitionEndList = new RunnableList();
                     }
+                    if (Flags.allAppsSurface() && toState == LauncherState.ALL_APPS) {
+                        mControllers.taskbarAllAppsController.show(
+                                /* animate = */ false, /* showKeyboard = */ true);
+                    }
                     if (toState != mLauncherState) {
                         // Treat FLAG_LAUNCHER_IN_STATE_TRANSITION as a changed flag even if a
                         // previous state transition was already running, so we update the new
@@ -275,12 +279,6 @@ public class TaskbarLauncherStateController {
                         mLauncherState = toState;
                     }
                     updateStateForFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION, true);
-                    if (Flags.allAppsSurface()
-                            && toState == LauncherState.ALL_APPS
-                            && !mControllers.taskbarAllAppsController.isOpen()) {
-                        mControllers.taskbarAllAppsController.show(
-                                /* animate = */ false, /* showKeyboard = */ false);
-                    }
                     if (!mShouldDelayLauncherStateAnim) {
                         if (toState == LauncherState.NORMAL) {
                             TaskbarActivityContext activity = mControllers.taskbarActivityContext;
@@ -301,13 +299,6 @@ public class TaskbarLauncherStateController {
                     mLauncherState = finalState;
                     mLaunchingTaskFromRecents = false;
                     updateStateForFlag(FLAG_LAUNCHER_IN_STATE_TRANSITION, false);
-                    // Ensure the All Apps slide-in view is fully closed if we complete the
-                    // transition to a non-AllApps state.
-                    if (Flags.allAppsSurface()
-                            && finalState != LauncherState.ALL_APPS
-                            && mControllers.taskbarAllAppsController.isOpen()) {
-                        mControllers.taskbarAllAppsController.close(/* animate = */ false);
-                    }
                     applyState();
                     updateOverviewDragState(finalState);
                     if (mTransitionEndList != null) {
@@ -318,6 +309,14 @@ public class TaskbarLauncherStateController {
                     // taskbar insets even if the transition completed synchronously
                     // without running animations.
                     mControllers.taskbarActivityContext.getDragLayer().requestLayout();
+
+                    // Ensure the All Apps slide-in view is fully closed if we complete the
+                    // transition to a non-AllApps state.
+                    if (Flags.allAppsSurface()
+                            && finalState != LauncherState.ALL_APPS
+                            && mControllers.taskbarAllAppsController.isOpen()) {
+                        mControllers.taskbarAllAppsController.close(/* animate= */ false);
+                    }
                 }
             };
     private @Nullable SafeCloseable mStateListenerClosable;

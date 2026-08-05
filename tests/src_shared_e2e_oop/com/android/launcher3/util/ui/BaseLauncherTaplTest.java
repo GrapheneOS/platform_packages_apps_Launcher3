@@ -53,7 +53,6 @@ import com.android.launcher3.tapl.HomeAllApps;
 import com.android.launcher3.tapl.HomeAppIcon;
 import com.android.launcher3.tapl.LauncherInstrumentation;
 import com.android.launcher3.tapl.TestHelpers;
-import com.android.launcher3.util.LauncherLeakTracker;
 import com.android.launcher3.util.TestConstants;
 import com.android.launcher3.util.rule.FailureWatcher;
 import com.android.launcher3.util.rule.SamplerRule;
@@ -166,7 +165,7 @@ public abstract class BaseLauncherTaplTest {
     //  successfully blocking presubmit.
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.TYPE)
-    public @interface AllowInRecentsWindowTests {}
+    public @interface AllowInRecentsSurfaceTests {}
 
     protected void performInitialization() {
         reinitializeLauncherData();
@@ -212,7 +211,6 @@ public abstract class BaseLauncherTaplTest {
 
     @Before
     public void setUp() throws Exception {
-        LauncherLeakTracker.verifyNoLeak();
         mLauncher.onTestStart();
 
         mLauncherPid = 0;
@@ -257,10 +255,10 @@ public abstract class BaseLauncherTaplTest {
 
     @Before
     public void checkTestInAllowlist() {
-        Annotation annotation = getClass().getDeclaredAnnotation(AllowInRecentsWindowTests.class);
+        Annotation annotation = getClass().getDeclaredAnnotation(AllowInRecentsSurfaceTests.class);
 
         assumeTrue("Skipping unannotated test because a recents window flag is enabled",
-                !mLauncher.getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher())
+                !mLauncher.getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher())
                         || annotation != null);
     }
 

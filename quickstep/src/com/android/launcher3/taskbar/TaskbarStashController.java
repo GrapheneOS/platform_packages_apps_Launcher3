@@ -1566,9 +1566,10 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             return null;
         }
 
-        if ((mTaskbarUiState.isPrimaryDisplay() || hide3buttonNavOnExternalDisplay())
+        if (hasAnyFlag(FLAG_STASHED_IN_APP_AUTO)
+                && (mTaskbarUiState.isPrimaryDisplay() || hide3buttonNavOnExternalDisplay())
                 && !shouldAllowTaskbarToAutoStash() && mActivity.isTaskbarShowingDesktopTasks()) {
-            Log.e(TAG, "Attempt to auto-stash desktop taskbar that doesn't support auto-stashing");
+            Log.e(TAG, "Attempt to auto-stash desktop taskbar that does not support auto-stashing");
             updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, false);
         }
 

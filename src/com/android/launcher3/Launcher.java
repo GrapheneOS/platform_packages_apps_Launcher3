@@ -2684,7 +2684,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     @Override
-    public @Nullable ActivityAllAppsContainerView<Launcher> getAppsView() {
+    public ActivityAllAppsContainerView<Launcher> getAppsView() {
         return mAppsView;
     }
 

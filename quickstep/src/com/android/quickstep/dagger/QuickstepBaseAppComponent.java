@@ -58,7 +58,7 @@ import com.android.quickstep.util.AsyncClockEventDelegate;
 import com.android.quickstep.util.ContextualSearchHapticManager;
 import com.android.quickstep.util.ContextualSearchStateManager;
 import com.android.quickstep.window.RecentsSurfaceManager;
-import com.android.quickstep.window.RecentsWindowTracker;
+import com.android.quickstep.window.RecentsSurfaceTracker;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 
 import java.util.Set;
@@ -102,7 +102,7 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
 
     PerDisplayRepository<RecentsSurfaceManager> getRecentsSurfaceManagerRepository();
 
-    PerDisplayRepository<RecentsWindowTracker> getRecentsWindowTrackerRepository();
+    PerDisplayRepository<RecentsSurfaceTracker> getRecentsSurfaceTrackerRepository();
 
     PerDisplayRepository<TaskbarFeatureEvaluator> getTaskbarFeatureEvaluatorRepository();
 

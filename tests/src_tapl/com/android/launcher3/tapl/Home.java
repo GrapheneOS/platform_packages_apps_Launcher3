@@ -76,7 +76,7 @@ public abstract class Home extends Background {
     @Override
     protected boolean zeroButtonToOverviewGestureStateTransitionWhileHolding() {
         return !isOnDeskAndShowHomeBehindDesk()
-                && !mLauncher.getLauncherProcessInfo().isRecentsWindowEnabled(is3PLauncher());
+                && !mLauncher.getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher());
     }
 
     private boolean isOnDeskAndShowHomeBehindDesk() {
