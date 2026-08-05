@@ -28,7 +28,6 @@ import android.view.View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON
 import android.view.View.DRAG_FLAG_OPAQUE
 import android.view.View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION
 import android.widget.ImageView
-import com.android.internal.annotations.VisibleForTesting
 import com.android.launcher3.Flags.enableSystemDragOfWrappedItemInfo
 import com.android.launcher3.dragndrop.BaseItemDragListener.hasInternalMimeTypeForItem
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
@@ -116,8 +115,7 @@ constructor(
 
     private fun continueDrag(event: DragEvent): Boolean? = systemDragListener?.onDrag(event)
 
-    @VisibleForTesting
-    fun createSystemDragListener(params: SystemDragParams? = null): SystemDragListener =
+    private fun createSystemDragListener(params: SystemDragParams? = null): SystemDragListener =
         systemDragListenerFactory.create(::ImageView, params).also { listener ->
             systemDragListener = listener
             listener.setCleanupCallback {

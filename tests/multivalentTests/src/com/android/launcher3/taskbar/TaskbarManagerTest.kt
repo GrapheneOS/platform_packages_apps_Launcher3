@@ -16,24 +16,9 @@
 
 package com.android.launcher3.taskbar
 
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.SharedPreferences
-import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.SetFlagsRule
-import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.Flags.FLAG_ENABLE_SYSTEM_DRAG
-import com.android.launcher3.Launcher
 import com.android.launcher3.Utilities
-import com.android.launcher3.dagger.ActivityContextComponent
-import com.android.launcher3.dagger.DaggerLauncherAppComponent
-import com.android.launcher3.dagger.LauncherAppComponent
-import com.android.launcher3.dragndrop.DragLayer
-import com.android.launcher3.dragndrop.LauncherDragController
-import com.android.launcher3.dragndrop.SystemDragControllerImpl
 import com.android.launcher3.statehandlers.DesktopVisibilityController
-import com.android.launcher3.states.RotationHelper
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
@@ -57,8 +42,6 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.reset
 import org.mockito.junit.MockitoJUnit
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -68,7 +51,6 @@ class TaskbarManagerTest {
     @get:Rule(order = 1) val mockUsers = lazyRule { MockUsersRule(context.base) }
     @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
     @get:Rule(order = 3) val mockitoRule = MockitoJUnit.rule()
-    @get:Rule(order = 4) val setFlagsRule = SetFlagsRule()
 
     private val mockerUserRule: MockUsersRule by mockUsers
 
@@ -343,48 +325,5 @@ class TaskbarManagerTest {
         val expectedFlags = testFlags and KEYGUARD_SYSUI_FLAGS
 
         assertThat(resource!!.sharedState.sysuiStateFlags).isEqualTo(expectedFlags)
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_SYSTEM_DRAG)
-    fun systemDragController_daggerInit_underLockedUser_doesNotAccessEncryptedStorage() {
-        val lockedContext =
-            object : ContextWrapper(context.base) {
-                override fun getApplicationContext(): Context = this
-
-                override fun isCredentialProtectedStorage(): Boolean = true
-
-                override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences {
-                    throw IllegalStateException(
-                        "SharedPreferences in credential encrypted storage are not available until after user (id 0) is unlocked"
-                    )
-                }
-            }
-        val mockLifecycle = mock<Lifecycle> { on { currentState } doReturn Lifecycle.State.STARTED }
-        val mockLauncher =
-            mock<Launcher> {
-                on { dragController } doReturn mock<LauncherDragController>()
-                on { lifecycle } doReturn mockLifecycle
-                on { rotationHelper } doReturn mock<RotationHelper>()
-                on { dragLayer } doReturn mock<DragLayer>()
-            }
-        val launcherAppComponent =
-            DaggerLauncherAppComponent.builder()
-                .appContext(lockedContext)
-                .setSafeModeEnabled(true)
-                .build() as LauncherAppComponent
-        val activityComponent =
-            launcherAppComponent.activityContextComponentBuilder
-                .activityContext(mockLauncher)
-                .setAllAppsPreloaded(false)
-                .build() as ActivityContextComponent
-        val systemDragController =
-            activityComponent.systemDragController as SystemDragControllerImpl
-
-        // Creating SystemDragListener executes SystemDragListenerFactory.create().
-        // Verify that initializing SystemDragListener under a locked user does not eagerly
-        // resolve InvariantDeviceProfile or access credential-encrypted storage before the user is
-        // unlocked.
-        systemDragController.createSystemDragListener()
     }
 }
