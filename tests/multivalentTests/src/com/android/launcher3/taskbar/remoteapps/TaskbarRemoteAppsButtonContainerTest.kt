@@ -123,13 +123,43 @@ class TaskbarRemoteAppsButtonContainerTest {
         assertThat(interceptedIntent?.getBooleanExtra(EXTRA_IS_FULL_SCREEN, true)).isFalse()
     }
 
+    @Test
+    @TaskbarMode(Mode.PINNED)
+    fun testUpdateTheme() {
+        assertThat(buttonContainer.background).isNull()
+        assertThat(buttonContainer.backgroundTintList).isNull()
+        assertThat(buttonContainer.foregroundTintList).isNull()
+
+        var isMonochrome = true
+        var icon = RemoteAppsPackageIcon(Color.RED.toDrawable().constantState!!, isMonochrome)
+        updatePackageInfo(icon)
+
+        assertThat(buttonContainer.background).isNotNull()
+        assertThat(buttonContainer.backgroundTintList).isNotNull()
+        assertThat(buttonContainer.foregroundTintList).isNotNull()
+
+        isMonochrome = false
+        icon = RemoteAppsPackageIcon(Color.RED.toDrawable().constantState!!, isMonochrome)
+        updatePackageInfo(icon)
+
+        assertThat(buttonContainer.background).isNull()
+        assertThat(buttonContainer.backgroundTintList).isNull()
+        assertThat(buttonContainer.foregroundTintList).isNull()
+    }
+
     private fun setDesktopMode(isInDesktopMode: Boolean) {
         whenever(desktopVisibilityController.isInDesktopMode(any())).thenReturn(isInDesktopMode)
     }
 
     private fun updatePackageInfo(launchIntent: Intent): RemoteAppsPackageInfo {
-        val icon = Color.RED.toDrawable().constantState!!
+        val icon = RemoteAppsPackageIcon(Color.RED.toDrawable().constantState!!, false)
         val packageInfo = RemoteAppsPackageInfo(icon, intent = launchIntent, label = TEST_LABEL)
+        runOnTaskbarUiThreadSync { buttonContainer.update(packageInfo) }
+        return packageInfo
+    }
+
+    private fun updatePackageInfo(icon: RemoteAppsPackageIcon): RemoteAppsPackageInfo {
+        val packageInfo = RemoteAppsPackageInfo(icon, intent = Intent(), label = TEST_LABEL)
         runOnTaskbarUiThreadSync { buttonContainer.update(packageInfo) }
         return packageInfo
     }

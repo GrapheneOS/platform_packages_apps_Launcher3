@@ -19,8 +19,11 @@ package com.android.launcher3.taskbar.remoteapps
 import android.content.Context
 import android.content.Intent
 import android.graphics.Insets
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.Size
+import androidx.core.content.res.ResourcesCompat
+import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.taskbar.TaskbarActivityContext
@@ -69,22 +72,88 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         setOnClickListener {
             togglePanel(fullscreen = !taskbarActivityContext.isTaskbarShowingDesktopTasks)
         }
-        setPadding(
-            taskbarIconViewPadding.left,
-            taskbarIconViewPadding.top,
-            taskbarIconViewPadding.right,
-            taskbarIconViewPadding.bottom,
-        )
+        updatePadding()
         width = spaceNeeded
         height = spaceNeeded
     }
 
     fun update(packageInfo: RemoteAppsPackageInfo) {
         this.packageInfo = packageInfo
-        setIconDrawable(packageInfo.icon.newDrawable(resources, context.theme))
+
+        updateIcon()
+        updateTheme()
+
         contentDescription = packageInfo.label
         icon?.isAnimationEnabled = false
         text = ""
+    }
+
+    private fun updateIcon() {
+        packageInfo?.run {
+            setIconDrawable(icon.constantState.newDrawable(resources, context.theme))
+        }
+    }
+
+    private fun updatePadding() {
+        val backgroundPadding = Rect().also { background?.getPadding(it) }
+        val paddingOffsetX = (backgroundPadding.left - backgroundPadding.right) / 2
+        val paddingOffsetY = (backgroundPadding.top - backgroundPadding.bottom) / 2
+
+        setPadding(
+            (taskbarIconViewPadding.left + paddingOffsetX).coerceAtLeast(0),
+            (taskbarIconViewPadding.top + paddingOffsetY).coerceAtLeast(0),
+            (taskbarIconViewPadding.right - paddingOffsetX).coerceAtLeast(0),
+            (taskbarIconViewPadding.bottom - paddingOffsetY).coerceAtLeast(0),
+        )
+    }
+
+    private fun updateTheme() {
+        val isMonochrome = packageInfo?.icon?.isMonochrome == true
+
+        if (!isMonochrome) {
+            background = null
+            backgroundTintList = null
+            foregroundTintList = null
+            updatePadding()
+            return
+        }
+
+        if (background == null) {
+            val shouldUseTransientBackground =
+                taskbarActivityContext.taskbarFeatureEvaluator.run {
+                    isTransient || supportsTransitionToTransientTaskbar
+                }
+
+            background =
+                ResourcesCompat.getDrawable(
+                    resources,
+                    when (shouldUseTransientBackground) {
+                        true -> R.drawable.transient_taskbar_remote_apps_button_background
+                        false -> R.drawable.taskbar_remote_apps_button_background
+                    },
+                    context.theme,
+                )
+
+            updatePadding()
+        }
+
+        if (backgroundTintList == null) {
+            backgroundTintList =
+                ResourcesCompat.getColorStateList(
+                    resources,
+                    R.color.taskbar_remote_apps_button_background_tint,
+                    context.theme,
+                )
+        }
+
+        if (foregroundTintList == null) {
+            foregroundTintList =
+                ResourcesCompat.getColorStateList(
+                    resources,
+                    R.color.taskbar_remote_apps_button_icon_tint,
+                    context.theme,
+                )
+        }
     }
 
     private fun togglePanel(fullscreen: Boolean) {
