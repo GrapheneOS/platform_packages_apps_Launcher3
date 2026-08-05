@@ -650,8 +650,6 @@ constructor(
         groupTasks: List<GroupTask>,
         shownHotseatItems: List<ItemInfo>,
     ): List<GroupTask> {
-        // TODO: b/393476333 - Check the behavior of the Taskbar recents section when empty desks
-        // become supported.
         return if (Flags.enableMultiInstanceMenuTaskbar()) {
             val hotseatApps = shownHotseatApps
             groupTasks.filter { groupTask ->
