@@ -19,14 +19,12 @@ package com.android.launcher3.integration.popup
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Process.myUserHandle
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
-import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
@@ -38,7 +36,7 @@ import com.android.launcher3.dagger.LauncherAppModule
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.integration.popup.PopupControllerTest.FakePopupDataModule
-import com.android.launcher3.integration.popup.PopupControllerTest.FakePopupDataModule.FIXED_POPUP_DATA_MAPPER
+import com.android.launcher3.integration.popup.PopupControllerTest.FakePopupDataModule.Companion.FIXED_POPUP_DATA_MAPPER
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
@@ -59,10 +57,10 @@ import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.views.ActivityContext
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
+import dagger.Binds
 import dagger.BindsInstance
 import dagger.Component
 import dagger.Module
-import dagger.Provides
 import dagger.multibindings.IntoSet
 import javax.inject.Named
 import org.junit.Before
@@ -302,22 +300,22 @@ class PopupControllerTest {
     }
 
     @Module
-    object FakePopupDataModule {
+    interface FakePopupDataModule {
 
-        const val FIXED_POPUP_DATA_MAPPER = "FIXED_POPUP_DATA_MAPPER"
-
-        @Provides
-        @JvmStatic
+        @Binds
         @IntoSet
         @Named(POPUP_DATA_MAPPER)
-        fun provideFilePopupDataMapper(
+        abstract fun provideFilePopupDataMapper(
             @Named(FIXED_POPUP_DATA_MAPPER) mapper: FakePopupDataMapper
-        ): PopupDataMapper = mapper
+        ): PopupDataMapper
 
-        @Provides
-        @JvmStatic
+        @Binds
         @IntoSet
         @Named(ICON_POPUP_DATA_MAPPER)
-        fun iconPopupDataSource(iconSrc: IconPopupDataSource): PopupDataMapper = iconSrc
+        abstract fun iconPopupDataSource(iconSrc: IconPopupDataSource): PopupDataMapper
+
+        companion object {
+            const val FIXED_POPUP_DATA_MAPPER = "FIXED_POPUP_DATA_MAPPER"
+        }
     }
 }
