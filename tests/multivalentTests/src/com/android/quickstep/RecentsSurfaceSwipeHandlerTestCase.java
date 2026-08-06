@@ -21,7 +21,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.util.LauncherMultivalentJUnit;
-import com.android.quickstep.fallback.FallbackWindowRecentsView;
+import com.android.quickstep.fallback.SurfaceRecentsView;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.quickstep.window.RecentsSurfaceSwipeHandler;
@@ -34,11 +34,11 @@ import org.mockito.Mock;
 public class RecentsSurfaceSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCase<
         RecentsState,
         RecentsSurfaceManager,
-        FallbackWindowRecentsView,
+        SurfaceRecentsView,
         RecentsSurfaceSwipeHandler,
         RecentsSurfaceInterface> {
 
-    @Mock private FallbackWindowRecentsView mRecentsView;
+    @Mock private SurfaceRecentsView mRecentsView;
     @Mock private RecentsSurfaceManager mRecentsSurfaceManager;
     @Mock private DesktopVisibilityController mDesktopVisibilityController;
 
@@ -69,7 +69,7 @@ public class RecentsSurfaceSwipeHandlerTestCase extends AbsSwipeUpHandlerTestCas
 
     @NonNull
     @Override
-    protected FallbackWindowRecentsView getRecentsView() {
+    protected SurfaceRecentsView getRecentsView() {
         return mRecentsView;
     }
 

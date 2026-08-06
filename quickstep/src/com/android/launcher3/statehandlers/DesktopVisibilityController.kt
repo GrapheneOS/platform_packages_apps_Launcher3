@@ -46,7 +46,7 @@ import javax.inject.Inject
  * enabled.
  */
 @LauncherAppSingleton
-class DesktopVisibilityController
+open class DesktopVisibilityController
 @Inject
 constructor(
     @ApplicationContext private val context: Context,
@@ -109,7 +109,8 @@ constructor(
 
     /** Returns whether a desk is currently active on the display with the given [displayId]. */
     @AnyThread
-    fun isInDesktopMode(displayId: Int): Boolean = getActiveDeskId(displayId) != INACTIVE_DESK_ID
+    // Open for testing to allow Mockito bridging on devices.
+    open fun isInDesktopMode(displayId: Int): Boolean = getActiveDeskId(displayId) != INACTIVE_DESK_ID
 
     /**
      * Returns whether a desk is currently active on the display with the given [displayId] and

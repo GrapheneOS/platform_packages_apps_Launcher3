@@ -16,25 +16,22 @@
 
 package com.android.launcher3.taskbar.remoteapps
 
+import android.content.Intent
+import android.graphics.Color
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import androidx.core.graphics.drawable.toDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags
-import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
-import com.android.launcher3.util.SimpleBroadcastReceiver
-import com.android.tools.dagger.mutation.annotations.BindValue
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -44,12 +41,6 @@ class TaskbarRemoteAppsControllerTest {
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
     @get:Rule(order = 1) val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
-
-    @BindValue
-    val mockSimpleBroadcastReceiverFactory =
-        mock<SimpleBroadcastReceiver.Factory> {
-            on { create(any(), any(), any()) } doReturn mock<SimpleBroadcastReceiver>()
-        }
 
     private lateinit var packageProvider: RemoteAppsPackageProvider
 
@@ -69,11 +60,17 @@ class TaskbarRemoteAppsControllerTest {
     fun packageAvailabilityChanged_updatesVisibility() {
         val controllers = taskbarUnitTestRule.activityContext.controllers
         runOnTaskbarUiThreadSync {
-            controllers.taskbarViewController.updateRemoteAppsButton(WorkspaceItemInfo())
+            val icon = RemoteAppsPackageIcon(Color.RED.toDrawable().constantState!!, false)
+            val packageInfo = RemoteAppsPackageInfo(icon, intent = Intent(), label = TEST_LABEL)
+            controllers.taskbarViewController.updateRemoteAppsButton(packageInfo)
         }
 
         val container = controllers.taskbarViewController.remoteAppsButtonContainer
         assertThat(container).isNotNull()
         assertThat(container?.parent).isNotNull()
+    }
+
+    private companion object {
+        const val TEST_LABEL = "Remote App"
     }
 }

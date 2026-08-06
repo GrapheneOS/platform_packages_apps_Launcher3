@@ -919,3 +919,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_individual_hw_layers_on_swipe"
+  namespace: "launcher"
+  description: "Gates the performance experiment that disables full-page hardware layer caching and moves it to individual shortcuts and widgets during swipes."
+  bug: "539409226"
+}

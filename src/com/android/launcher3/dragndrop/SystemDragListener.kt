@@ -43,7 +43,6 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.ObjectWrapper
-import com.android.launcher3.util.PostUnlockObject
 import com.android.launcher3.views.ActivityContext
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -63,7 +62,7 @@ class SystemDragListener
 constructor(
     context: ActivityContext,
     private val apiWrapper: ApiWrapper,
-    private val idp: PostUnlockObject<InvariantDeviceProfile>,
+    private val idp: InvariantDeviceProfile,
     @Assisted private val imageViewFactory: (Context) -> ImageView,
     @Assisted private var params: SystemDragParams?,
 ) :
@@ -118,16 +117,17 @@ constructor(
      * @param screenPos The start position for the sequence.
      * @return The drag view for the sequence if started successfully.
      */
-    fun startDrag(screenPos: Point): DragView? = params?.run {
-        startDrag(
-            /*previewRect=*/ Rect(),
-            /*previewBitmapWidth=*/ 0,
-            /*previewViewWidth=*/ 0,
-            screenPos,
-            dragOptions,
-        )
-        dragView
-    }
+    fun startDrag(screenPos: Point): DragView? =
+        params?.run {
+            startDrag(
+                /*previewRect=*/ Rect(),
+                /*previewBitmapWidth=*/ 0,
+                /*previewViewWidth=*/ 0,
+                screenPos,
+                dragOptions,
+            )
+            dragView
+        }
 
     override fun onDrag(event: DragEvent): Boolean {
         val systemDragItemInfo = params?.dragInfo as? SystemDragItemInfo
@@ -262,9 +262,9 @@ constructor(
 
     private fun createDragImage(): Drawable =
         object : DrawableWrapper(BitmapInfo.LOW_RES_INFO.newIcon(mContext.asContext())) {
-            override fun getIntrinsicHeight(): Int = idp.get().iconBitmapSize
+            override fun getIntrinsicHeight(): Int = idp.iconBitmapSize
 
-            override fun getIntrinsicWidth(): Int = idp.get().iconBitmapSize
+            override fun getIntrinsicWidth(): Int = idp.iconBitmapSize
         }
 
     private fun extractPayload(event: DragEvent): Payload =

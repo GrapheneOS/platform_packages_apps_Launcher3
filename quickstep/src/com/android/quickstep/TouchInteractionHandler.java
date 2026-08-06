@@ -525,6 +525,8 @@ public class TouchInteractionHandler extends ContextWrapper {
         }
         if (inputResource.shouldIgnoreTrackpadInterrupt) {
             if (action == ACTION_DOWN || isHoverActionWithoutConsumer) {
+                TestLogging.recordEvent(TestProtocol.SEQUENCE_PILFER, "pilferPointers");
+                inputResource.inputMonitorCompat.pilferPointers();
                 ActiveGestureProtoLogProxy.logOnInputIgnoringTrackpadGestureInterrupt(displayId);
             }
             return;

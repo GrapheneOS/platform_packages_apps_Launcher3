@@ -19,6 +19,7 @@ package com.android.quickstep;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.launcher3.BaseActivity.EVENT_DESTROYED;
+import static com.android.launcher3.PagedView.INVALID_PAGE;
 import static com.android.launcher3.statehandlers.DesktopVisibilityController.INACTIVE_DESK_ID;
 import static com.android.launcher3.util.rule.TestStabilityRule.LOCAL;
 import static com.android.quickstep.AbsSwipeUpHandler.STATE_GESTURE_CANCELLED;
@@ -1133,6 +1134,116 @@ public abstract class AbsSwipeUpHandlerTestCase<
                 /* horizontalTouchSlopPassed= */ false));
 
         verify(mGestureState, never()).setHandlingAtomicEvent(any());
+    }
+
+    @Test
+    public void testIsScrollingToNewTask_withoutRecentsView_returnsFalse() {
+        assertThat(createSwipeHandler().isScrollingToNewTask(
+                new PointF(), ActiveGestureLog.CompoundString.NO_OP)).isFalse();
+    }
+
+    @Test
+    public void testIsScrollingToNewTask_withoutRecentsAnimationTargets_returnsTrue() {
+        SWIPE_HANDLER swipeHandler = createSwipeHandler();
+
+        swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
+
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(), ActiveGestureLog.CompoundString.NO_OP)).isTrue();
+    }
+
+    @Test
+    public void testIsScrollingToNewTask_withoutRunningTaskIndex_returnsFalse() {
+        SWIPE_HANDLER swipeHandler = createSwipeHandler();
+        RECENTS_VIEW recentsView = getRecentsView();
+
+        swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
+        onRecentsAnimationStart(swipeHandler);
+        when(recentsView.getRunningTaskIndex()).thenReturn(INVALID_PAGE);
+        when(recentsView.getNextPage()).thenReturn(1);
+        when(recentsView.getHomeTaskIndex()).thenReturn(INVALID_PAGE);
+
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(), ActiveGestureLog.CompoundString.NO_OP)).isFalse();
+    }
+
+    @Test
+    public void testIsScrollingToNewTask_withMatchingNextPageIndex_returnsFalse() {
+        SWIPE_HANDLER swipeHandler = createSwipeHandler();
+        RECENTS_VIEW recentsView = getRecentsView();
+
+        swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
+        onRecentsAnimationStart(swipeHandler);
+        when(recentsView.getRunningTaskIndex()).thenReturn(0);
+        when(recentsView.getNextPage()).thenReturn(0);
+        when(recentsView.getHomeTaskIndex()).thenReturn(INVALID_PAGE);
+
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(), ActiveGestureLog.CompoundString.NO_OP)).isFalse();
+    }
+
+    @Test
+    public void testIsScrollingToNewTask_withoutHomeTaskIndex_returnsTrue() {
+        SWIPE_HANDLER swipeHandler = createSwipeHandler();
+        RECENTS_VIEW recentsView = getRecentsView();
+
+        swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
+        onRecentsAnimationStart(swipeHandler);
+        when(recentsView.getRunningTaskIndex()).thenReturn(0);
+        when(recentsView.getNextPage()).thenReturn(1);
+        when(recentsView.getHomeTaskIndex()).thenReturn(INVALID_PAGE);
+
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(), ActiveGestureLog.CompoundString.NO_OP)).isTrue();
+    }
+
+    @Test
+    public void testIsScrollingToNewTask_withHomeTaskCentered_validSwipe_returnsTrue() {
+        SWIPE_HANDLER swipeHandler = createSwipeHandler();
+        RECENTS_VIEW recentsView = getRecentsView();
+
+        swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
+        onRecentsAnimationStart(swipeHandler);
+        when(recentsView.getRunningTaskIndex()).thenReturn(0);
+        when(recentsView.getNextPage()).thenReturn(1);
+        when(recentsView.getHomeTaskIndex()).thenReturn(0);
+        when(recentsView.getPageNearestToCenterOfScreen()).thenReturn(0);
+
+        // Right and left-ward swipes while RecentsView is RTL
+        when(recentsView.isRtl()).thenReturn(true);
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(100f, 0f), ActiveGestureLog.CompoundString.NO_OP)).isTrue();
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(-100f, 0f), ActiveGestureLog.CompoundString.NO_OP)).isFalse();
+
+        // Right and left-ward swipes while RecentsView is LTR
+        when(recentsView.isRtl()).thenReturn(false);
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(100f, 0f), ActiveGestureLog.CompoundString.NO_OP)).isFalse();
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(-100f, 0f), ActiveGestureLog.CompoundString.NO_OP)).isTrue();
+    }
+
+    @Test
+    public void testIsScrollingToNewTask_withHomeTaskIndex_nextPageCentered_returnsTrue() {
+        SWIPE_HANDLER swipeHandler = createSwipeHandler();
+        RECENTS_VIEW recentsView = getRecentsView();
+
+        swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
+        onRecentsAnimationStart(swipeHandler);
+        when(recentsView.getRunningTaskIndex()).thenReturn(0);
+        when(recentsView.getNextPage()).thenReturn(1);
+        when(recentsView.getHomeTaskIndex()).thenReturn(0);
+
+        // Next page centered
+        when(recentsView.getPageNearestToCenterOfScreen()).thenReturn(1);
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(), ActiveGestureLog.CompoundString.NO_OP)).isTrue();
+
+        // Home task centered
+        when(recentsView.getPageNearestToCenterOfScreen()).thenReturn(0);
+        assertThat(swipeHandler.isScrollingToNewTask(
+                new PointF(), ActiveGestureLog.CompoundString.NO_OP)).isFalse();
     }
 
     private void startNewTaskWithLaunchResult(

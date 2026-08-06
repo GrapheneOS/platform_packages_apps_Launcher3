@@ -19,22 +19,26 @@ package com.android.launcher3.taskbar.remoteapps
 import android.content.Context
 import android.content.Intent
 import android.graphics.Insets
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.Size
-import com.android.launcher3.BubbleTextView
+import androidx.core.content.res.ResourcesCompat
+import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.dpToPx
-import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.customization.TaskbarContainer
 import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageProvider.Companion.EXTRA_IS_FULL_SCREEN
 import com.android.launcher3.views.ActivityContext
+import com.android.launcher3.views.IconButtonView
 
 /** Taskbar remote apps button container for customizable taskbar. */
 class TaskbarRemoteAppsButtonContainer
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
-    BubbleTextView(context, attrs, defStyleAttr), TaskbarContainer {
+    IconButtonView(context, attrs, defStyleAttr), TaskbarContainer {
+
+    private var packageInfo: RemoteAppsPackageInfo? = null
 
     private val taskbarActivityContext: TaskbarActivityContext =
         ActivityContext.lookupContext(context)
@@ -68,26 +72,94 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         setOnClickListener {
             togglePanel(fullscreen = !taskbarActivityContext.isTaskbarShowingDesktopTasks)
         }
-        setPadding(
-            taskbarIconViewPadding.left,
-            taskbarIconViewPadding.top,
-            taskbarIconViewPadding.right,
-            taskbarIconViewPadding.bottom,
-        )
+        updatePadding()
         width = spaceNeeded
         height = spaceNeeded
     }
 
-    fun updateIcon(info: WorkspaceItemInfo) {
-        applyFromWorkspaceItem(info)
-        setText("")
+    fun update(packageInfo: RemoteAppsPackageInfo) {
+        this.packageInfo = packageInfo
+
+        updateIcon()
+        updateTheme()
+
+        contentDescription = packageInfo.label
         icon?.isAnimationEnabled = false
+        text = ""
+    }
+
+    private fun updateIcon() {
+        packageInfo?.run {
+            setIconDrawable(icon.constantState.newDrawable(resources, context.theme))
+        }
+    }
+
+    private fun updatePadding() {
+        val backgroundPadding = Rect().also { background?.getPadding(it) }
+        val paddingOffsetX = (backgroundPadding.left - backgroundPadding.right) / 2
+        val paddingOffsetY = (backgroundPadding.top - backgroundPadding.bottom) / 2
+
+        setPadding(
+            (taskbarIconViewPadding.left + paddingOffsetX).coerceAtLeast(0),
+            (taskbarIconViewPadding.top + paddingOffsetY).coerceAtLeast(0),
+            (taskbarIconViewPadding.right - paddingOffsetX).coerceAtLeast(0),
+            (taskbarIconViewPadding.bottom - paddingOffsetY).coerceAtLeast(0),
+        )
+    }
+
+    private fun updateTheme() {
+        val isMonochrome = packageInfo?.icon?.isMonochrome == true
+
+        if (!isMonochrome) {
+            background = null
+            backgroundTintList = null
+            foregroundTintList = null
+            updatePadding()
+            return
+        }
+
+        if (background == null) {
+            val shouldUseTransientBackground =
+                taskbarActivityContext.taskbarFeatureEvaluator.run {
+                    isTransient || supportsTransitionToTransientTaskbar
+                }
+
+            background =
+                ResourcesCompat.getDrawable(
+                    resources,
+                    when (shouldUseTransientBackground) {
+                        true -> R.drawable.transient_taskbar_remote_apps_button_background
+                        false -> R.drawable.taskbar_remote_apps_button_background
+                    },
+                    context.theme,
+                )
+
+            updatePadding()
+        }
+
+        if (backgroundTintList == null) {
+            backgroundTintList =
+                ResourcesCompat.getColorStateList(
+                    resources,
+                    R.color.taskbar_remote_apps_button_background_tint,
+                    context.theme,
+                )
+        }
+
+        if (foregroundTintList == null) {
+            foregroundTintList =
+                ResourcesCompat.getColorStateList(
+                    resources,
+                    R.color.taskbar_remote_apps_button_icon_tint,
+                    context.theme,
+                )
+        }
     }
 
     private fun togglePanel(fullscreen: Boolean) {
-        val item = tag as? WorkspaceItemInfo ?: return
+        val intent = packageInfo?.intent ?: return
         val launchIntent =
-            Intent(item.intent).apply {
+            Intent(intent).apply {
                 sourceBounds = Utilities.getViewBounds(this@TaskbarRemoteAppsButtonContainer)
                 putExtra(EXTRA_IS_FULL_SCREEN, fullscreen)
             }
