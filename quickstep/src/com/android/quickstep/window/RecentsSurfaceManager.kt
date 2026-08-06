@@ -117,7 +117,6 @@ import com.android.quickstep.RecentsSurfaceInterface
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskViewUtils
 import com.android.quickstep.fallback.FallbackRecentsStateController
-import com.android.quickstep.fallback.FallbackWindowRecentsView
 import com.android.quickstep.fallback.RecentsDragLayer
 import com.android.quickstep.fallback.RecentsState
 import com.android.quickstep.fallback.RecentsState.Companion.BACKGROUND_APP
@@ -125,6 +124,7 @@ import com.android.quickstep.fallback.RecentsState.Companion.DEFAULT
 import com.android.quickstep.fallback.RecentsState.Companion.HIDDEN
 import com.android.quickstep.fallback.RecentsState.Companion.MODAL_TASK
 import com.android.quickstep.fallback.RecentsState.Companion.OVERVIEW_SPLIT_SELECT
+import com.android.quickstep.fallback.SurfaceRecentsView
 import com.android.quickstep.fallback.toLauncherStateOrdinal
 import com.android.quickstep.split.SplitScreenAppResolver
 import com.android.quickstep.split.SplitSelectStateController
@@ -189,7 +189,7 @@ constructor(
         private const val TAG = "RecentsSurfaceManager"
     }
 
-    private var recentsView: FallbackWindowRecentsView? = null
+    private var recentsView: SurfaceRecentsView? = null
     private var windowlessWindowManager: WindowlessWindowManager? = null
     private var surfaceControlViewHost: SurfaceControlViewHost? = null
     private val layoutInflater: LayoutInflater = LayoutInflater.from(this).cloneInContext(this)
@@ -476,8 +476,8 @@ constructor(
                 it.findViewById<EmptyRecentsMessageView>(R.id.empty_recents_message_view)
             recentsView =
                 (it.findViewById<ViewStub>(R.id.overview_panel)
-                        .apply { layoutResource = R.layout.fallback_window_recents_view }
-                        .inflate() as? FallbackWindowRecentsView)
+                        .apply { layoutResource = R.layout.surface_recents_view }
+                        .inflate() as? SurfaceRecentsView)
                     ?.apply {
                         init(
                             actionsView,

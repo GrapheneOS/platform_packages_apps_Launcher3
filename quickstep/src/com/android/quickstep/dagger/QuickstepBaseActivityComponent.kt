@@ -22,7 +22,7 @@ import com.android.launcher3.taskbar.TaskbarEduTooltipController
 import com.android.launcher3.taskbar.allapps.TaskbarSearchSessionController
 import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator
 import com.android.quickstep.fallback.FallbackActivityRecentsView
-import com.android.quickstep.fallback.FallbackWindowRecentsView
+import com.android.quickstep.fallback.SurfaceRecentsView
 import com.android.quickstep.split.SplitFromRunningTaskController
 import com.android.quickstep.util.WidgetPickerTracker
 import com.android.quickstep.views.DesktopTaskView
@@ -55,5 +55,5 @@ interface QuickstepBaseActivityComponent : BaseActivityContextComponent {
 
     fun inject(recentsView: FallbackActivityRecentsView)
 
-    fun inject(recentsView: FallbackWindowRecentsView)
+    fun inject(recentsView: SurfaceRecentsView)
 }
