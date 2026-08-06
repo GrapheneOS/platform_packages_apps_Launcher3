@@ -761,16 +761,6 @@ flag {
 }
 
 flag {
-  name: "enable_close_all_apps_panel_on_status_bar_tap"
-  namespace: "launcher"
-  description: "Dismisses the All Apps panel when tapping the status bar area in Desktop Mode."
-  bug: "507974479"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
     name: "force_reload_stale_thumbnails"
     namespace: "launcher"
     description: "Enables forcing the system to take fresh snapshots for stale tasks in the multi-instance picker."
