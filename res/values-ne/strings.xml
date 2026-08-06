@@ -309,6 +309,8 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"कुनै समस्या आयो"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"स्क्रिन बनाउनुहोस्"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"आफ्नो फोनबाट एप\nतथा विजेटहरू हाल्न कुनै कोटी छनौट गर्नुहोस्"</string>
+    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
+    <skip />
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"हत्तेरिका"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"लेआउटहरू जेनेरेट गर्न थप एपहरू डाउनलोड गरी हेर्नुहोस्"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"एपहरू प्राप्त गर्नुहोस्"</string>

@@ -309,6 +309,8 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"出了点问题"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"创建屏幕"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"选择一个类别，\n以便从手机添加应用和微件"</string>
+    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
+    <skip />
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"糟糕"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"如要生成布局，请尝试下载更多应用"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"获取应用"</string>

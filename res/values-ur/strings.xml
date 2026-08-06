@@ -309,6 +309,8 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"کچھ غلط ہو گیا"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"اسکرین تخلیق کریں"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"اپنے فون سے ایپس\nاور ویجیٹس شامل کرنے کے لیے کسی زمرے کا انتخاب کریں"</string>
+    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
+    <skip />
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"افوہ"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"لے آؤٹس تخلیق کرنے کے لیے مزید ایپس ڈاؤن لوڈ کرنے کی کوشش کریں"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"ایپس حاصل کریں"</string>

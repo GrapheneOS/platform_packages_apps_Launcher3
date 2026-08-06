@@ -309,6 +309,8 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"ಏನೋ ತಪ್ಪಾಗಿದೆ"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"ಸ್ಕ್ರೀನ್‌ ಅನ್ನು ರಚಿಸಿ"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ಆ್ಯಪ್‌ಗಳು\nಮತ್ತು ವಿಜೆಟ್‌ಗಳನ್ನು ಸೇರಿಸಲು ಒಂದು ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ"</string>
+    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
+    <skip />
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"ಓಹ್"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"ಲೇಔಟ್‌ಗಳನ್ನು ರಚಿಸಲು ಇನ್ನಷ್ಟು ಆ್ಯಪ್‌ಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಪ್ರಯತ್ನಿಸಿ"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"ಆ್ಯಪ್‌ಗಳನ್ನು ಪಡೆದುಕೊಳ್ಳಿ"</string>
