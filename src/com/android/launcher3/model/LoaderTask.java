@@ -642,7 +642,14 @@ public class LoaderTask implements Runnable {
                 Log.e(TAG, "Failed to get launcher activity list for user " + user, e);
             }
             if (apps == null || apps.isEmpty()) {
-                return allActivityList;
+                if (user.equals(Process.myUserHandle())) {
+                    // If the main user has no apps or fails to load, it is a fatal error
+                    // for the Launcher, so abort the entire load.
+                    return allActivityList;
+                }
+                // Skip profiles that fail to load or have no apps, instead of aborting the
+                // entire load which would prevent setting the cached permission flags.
+                continue;
             }
             boolean quietMode = cachedUserInfo.isQuietModeEnabled();
 
