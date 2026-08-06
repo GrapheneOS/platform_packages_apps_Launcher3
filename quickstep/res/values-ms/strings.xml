@@ -111,6 +111,8 @@
     <string name="toast_split_select_cont_desc" msgid="2119685056059607602">"Keluar daripada pilihan skrin pisah"</string>
     <string name="toast_split_app_unsupported" msgid="2360229567007828914">"Pilih apl lain untuk menggunakan skrin pisah"</string>
     <string name="blocked_by_policy" msgid="2071401072261365546">"Tindakan ini tidak dibenarkan oleh apl atau organisasi anda"</string>
+    <string name="blocked_by_app_lock" msgid="8123990905378474461">"Dilumpuhkan oleh kunci apl"</string>
+    <string name="app_screenshot_unavailable" msgid="8508161790303378800">"Tangkapan skrin apl tidak tersedia"</string>
     <string name="split_widgets_not_supported" msgid="1355743038053053866">"Widget tidak disokong pada masa ini, sila pilih apl lain"</string>
     <string name="action_image_copy" msgid="6877540054727709339">"Salin"</string>
     <string name="action_image_save" msgid="6205538612408306742">"Simpan"</string>

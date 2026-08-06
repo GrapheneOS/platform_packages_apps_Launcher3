@@ -111,6 +111,8 @@
     <string name="toast_split_select_cont_desc" msgid="2119685056059607602">"分割画面の選択を終了します"</string>
     <string name="toast_split_app_unsupported" msgid="2360229567007828914">"分割画面にするには、別のアプリを選択してください"</string>
     <string name="blocked_by_policy" msgid="2071401072261365546">"この操作はアプリまたは組織で許可されていません"</string>
+    <string name="blocked_by_app_lock" msgid="8123990905378474461">"アプリのロックにより無効にされています"</string>
+    <string name="app_screenshot_unavailable" msgid="8508161790303378800">"アプリのスクリーンショットは利用できません"</string>
     <string name="split_widgets_not_supported" msgid="1355743038053053866">"ウィジェットは現在サポートされていません。他のアプリを選択してください。"</string>
     <string name="action_image_copy" msgid="6877540054727709339">"コピー"</string>
     <string name="action_image_save" msgid="6205538612408306742">"保存"</string>

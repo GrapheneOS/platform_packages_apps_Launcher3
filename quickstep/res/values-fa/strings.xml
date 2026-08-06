@@ -111,9 +111,11 @@
     <string name="toast_split_select_cont_desc" msgid="2119685056059607602">"خروج از انتخاب صفحهٔ دونیمه"</string>
     <string name="toast_split_app_unsupported" msgid="2360229567007828914">"انتخاب برنامه‌ای دیگر برای استفاده از صفحه دونیمه"</string>
     <string name="blocked_by_policy" msgid="2071401072261365546">"برنامه یا سازمان شما اجازه نمی‌دهد این کنش انجام شود."</string>
+    <string name="blocked_by_app_lock" msgid="8123990905378474461">"به‌دلیل قفل برنامه غیرفعال شد"</string>
+    <string name="app_screenshot_unavailable" msgid="8508161790303378800">"نماگرفت برنامه دردسترس نیست"</string>
     <string name="split_widgets_not_supported" msgid="1355743038053053866">"درحال‌حاضر از ابزاره‌ها پشتیبانی نمی‌شود، لطفاً برنامه دیگری را انتخاب کنید"</string>
     <string name="action_image_copy" msgid="6877540054727709339">"کپی کردن"</string>
-    <string name="action_image_save" msgid="6205538612408306742">"ذخیره کردن"</string>
+    <string name="action_image_save" msgid="6205538612408306742">"ذخیره"</string>
     <string name="accessibility_rotate_button" msgid="4771825231336502943">"چرخاندن صفحه"</string>
     <string name="taskbar_edu_swipe_animation_description" msgid="1690727240826006218">"پویانمایی‌ای که نحوه نمایان شدن نوار وظیفه از پایین صفحه و پنهان شدن خودکار آن را وقتی استفاده نمی‌شود نشان می‌دهد"</string>
     <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"پویانمایی‌ای که نحوه سنجاق کردن نوار وظیفه را بااستفاده از کلید نشان می‌دهد تا نوار وظیفه همیشه در پایین صفحه نمایان باشد"</string>
