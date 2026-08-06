@@ -86,6 +86,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         contentDescription = packageInfo.label
         icon?.isAnimationEnabled = false
         text = ""
+
+        isActivated =
+            display != null &&
+                packageInfo.taskList
+                    .map(RemoteAppsPackageTask::displayId)
+                    .contains(display.displayId)
     }
 
     private fun updateIcon() {
