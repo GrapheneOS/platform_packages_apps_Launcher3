@@ -5961,10 +5961,6 @@ public abstract class RecentsView<
         mBlurUtils.setDrawAboveRecents(remoteTargetHandles);
     }
 
-    protected BlurUtils getBlurUtils() {
-        return mBlurUtils;
-    }
-
     public Map<TaskView, Integer> getTaskViewsDismissPrimaryTranslations() {
         return mTaskViewsDismissPrimaryTranslations;
     }

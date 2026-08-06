@@ -40,7 +40,6 @@ import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.launcher3.views.ActivityContext
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.util.TaskGridNavHelper
-import com.android.quickstep.util.getRemoteTargetHandle
 import com.android.quickstep.views.RecentsView.RECENTS_SCALE_PROPERTY
 import com.android.quickstep.views.RecentsView.TAG
 import com.android.quickstep.views.TaskView.Companion.GRID_END_TRANSLATION_X
@@ -395,12 +394,6 @@ constructor(
                     }
 
                     if (taskView.isRunningTask) {
-                        val handleToHide =
-                            taskView.remoteTargetHandles?.getRemoteTargetHandle(taskId)
-                        val leashToKeep =
-                            blurUtils.getLowestLiveTileSurfaceBelowRecents(handleToHide)
-                        depthController?.setBaseSurfaceOverride(leashToKeep, false)
-
                         switchToScreenshot {
                             finishRecentsAnimation(
                                 /* toHome= */ true,

@@ -55,21 +55,16 @@ class BlurUtils(private val recentsView: RecentsView<*, *>) {
         updateBlurLayer(drawingAboveRecents = true)
     }
 
-    /** Returns the lowest live tile surface below Recents or null if none exist. */
-    fun getLowestLiveTileSurfaceBelowRecents(handleToExclude: RemoteTargetHandle? = null) =
-        getLiveTileRemoteTargetHandles()
-            ?.asSequence()
-            ?.filter { it != handleToExclude }
-            ?.filter { it.taskViewSimulator.drawsBelowRecents }
-            ?.flatMap { it.transformParams.targetSet.apps.asIterable() }
-            ?.map { it.leash }
-            ?.maxByOrNull { it.layerId }
-
     private fun updateBlurLayer(drawingAboveRecents: Boolean = false) {
         // Blurs behind lowest live tile surface that's below recents or Launcher if there
         // are none.
         recentsView.depthController?.setBaseSurfaceOverride(
-            getLowestLiveTileSurfaceBelowRecents(),
+            getLiveTileRemoteTargetHandles()
+                ?.asSequence()
+                ?.filter { it.taskViewSimulator.drawsBelowRecents }
+                ?.flatMap { it.transformParams.targetSet.apps.asIterable() }
+                ?.map { it.leash }
+                ?.maxByOrNull { it.layerId },
             /* applyOnDraw= */ drawingAboveRecents,
         )
     }
