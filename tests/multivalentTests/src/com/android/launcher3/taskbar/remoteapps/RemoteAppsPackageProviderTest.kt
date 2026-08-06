@@ -23,6 +23,9 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.Color
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
 import androidx.core.graphics.drawable.toDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -74,8 +77,31 @@ class RemoteAppsPackageProviderTest {
     }
 
     @Test
-    fun updateCacheAndNotify_withActivities_updatesPackageInfo() {
-        val icon = Color.RED.toDrawable()
+    fun updateCacheAndNotify_withActivities_updatesPackageInfo_withFullBleedIcon() {
+        val fullBleedIcon = Color.RED.toDrawable()
+        updateCacheAndNotify_withActivities_updatesPackageInfo(fullBleedIcon) { actualIcon ->
+            actualIcon == RemoteAppsPackageIcon(fullBleedIcon.constantState!!, false)
+        }
+    }
+
+    @Test
+    fun updateCacheAndNotify_withActivities_updatesPackageInfo_withMonochromeIcon() {
+        val adaptiveIcon = AdaptiveIconDrawable(null, null, Color.RED.toDrawable())
+        updateCacheAndNotify_withActivities_updatesPackageInfo(adaptiveIcon) { actualIcon ->
+            val extraInsetFraction = AdaptiveIconDrawable.getExtraInsetFraction()
+            val insets = extraInsetFraction / (1.0f + 2.0f * extraInsetFraction)
+            val expectedIcon = InsetDrawable(adaptiveIcon.monochrome, insets)
+            val actualDrawable = actualIcon?.constantState?.newDrawable() as? InsetDrawable
+            actualIcon?.isMonochrome == true &&
+                actualDrawable?.drawable?.constantState == expectedIcon.drawable?.constantState &&
+                actualDrawable?.opticalInsets == expectedIcon.opticalInsets
+        }
+    }
+
+    private fun updateCacheAndNotify_withActivities_updatesPackageInfo(
+        icon: Drawable,
+        expectedIconMatcher: (RemoteAppsPackageIcon?) -> Boolean,
+    ) {
         val resolveInfo = createResolveInfo()
         whenever(mockPackageManager.queryIntentActivities(any<Intent>(), any<Int>()))
             .thenReturn(listOf(resolveInfo))
@@ -86,7 +112,7 @@ class RemoteAppsPackageProviderTest {
 
         val packageInfo = localProvider.packageInfo.value
         assertThat(packageInfo).isNotNull()
-        assertThat(packageInfo?.icon).isEqualTo(icon.constantState)
+        assertThat(packageInfo?.icon.run(expectedIconMatcher)).isTrue()
         assertThat(packageInfo?.intent?.component?.packageName).isEqualTo(TEST_PACKAGE)
     }
 

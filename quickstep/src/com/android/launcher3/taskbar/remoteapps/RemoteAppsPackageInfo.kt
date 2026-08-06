@@ -19,9 +19,15 @@ package com.android.launcher3.taskbar.remoteapps
 import android.content.Intent
 import android.graphics.drawable.Drawable
 
+/** Represents the icon for the remote apps package. */
+data class RemoteAppsPackageIcon(
+    val constantState: Drawable.ConstantState,
+    val isMonochrome: Boolean,
+)
+
 /** Information regarding the remote apps package. */
 data class RemoteAppsPackageInfo(
-    val icon: Drawable.ConstantState,
+    val icon: RemoteAppsPackageIcon,
     val intent: Intent,
     val label: CharSequence,
 )

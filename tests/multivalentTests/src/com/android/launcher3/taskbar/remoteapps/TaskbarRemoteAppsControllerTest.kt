@@ -60,7 +60,7 @@ class TaskbarRemoteAppsControllerTest {
     fun packageAvailabilityChanged_updatesVisibility() {
         val controllers = taskbarUnitTestRule.activityContext.controllers
         runOnTaskbarUiThreadSync {
-            val icon = Color.RED.toDrawable().constantState!!
+            val icon = RemoteAppsPackageIcon(Color.RED.toDrawable().constantState!!, false)
             val packageInfo = RemoteAppsPackageInfo(icon, intent = Intent(), label = TEST_LABEL)
             controllers.taskbarViewController.updateRemoteAppsButton(packageInfo)
         }

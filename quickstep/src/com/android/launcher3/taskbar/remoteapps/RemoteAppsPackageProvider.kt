@@ -22,7 +22,9 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager.MATCH_SYSTEM_ONLY
 import android.content.pm.ResolveInfo
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
@@ -141,8 +143,30 @@ class RemoteAppsPackageProvider(
         }
 
     @WorkerThread
-    private fun createIcon(resolveInfo: ResolveInfo): Drawable.ConstantState? =
-        iconProvider.getIcon(resolveInfo.activityInfo)?.constantState
+    private fun createIcon(resolveInfo: ResolveInfo): RemoteAppsPackageIcon? {
+        val icon = iconProvider.getIcon(resolveInfo.activityInfo) ?: return null
+
+        val monochrome = createMonochromeIcon(icon)
+        if (monochrome != null) {
+            return monochrome
+        }
+
+        val fullBleed = icon.constantState ?: return null
+        return RemoteAppsPackageIcon(constantState = fullBleed, isMonochrome = false)
+    }
+
+    private fun createMonochromeIcon(icon: Drawable?): RemoteAppsPackageIcon? {
+        val monochrome = (icon as? AdaptiveIconDrawable)?.monochrome ?: return null
+        if (monochrome.constantState == null) {
+            return null
+        }
+
+        val extraInsetFraction = AdaptiveIconDrawable.getExtraInsetFraction()
+        val insets = extraInsetFraction / (1.0f + 2.0f * extraInsetFraction)
+        val icon = InsetDrawable(monochrome, -insets).constantState ?: return null
+
+        return RemoteAppsPackageIcon(constantState = icon, isMonochrome = true)
+    }
 
     private fun setPackageInfo(packageInfo: RemoteAppsPackageInfo?) {
         if (packageInfo != mutablePackageInfo.value) {
