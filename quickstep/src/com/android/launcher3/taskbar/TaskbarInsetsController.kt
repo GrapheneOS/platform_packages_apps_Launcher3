@@ -203,10 +203,13 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
         // reset touch bounds
         defaultTouchableRegion.setEmpty()
         // when the shade is expanded, it takes the touches
-        val validShadeState =
-            !context.isNotificationShadeExpanded ||
-                context.isTaskbarTouchableBehindNotificationShade()
-        if (bubbleControllers != null && validShadeState) {
+        if (
+            context.isNotificationShadeExpanded &&
+                !context.isTaskbarTouchableBehindNotificationShade()
+        ) {
+            return
+        }
+        if (bubbleControllers != null) {
             val bubbleBarViewController = bubbleControllers.bubbleBarViewController
             val isBubbleBarVisible =
                 if (Flags.fixBubbleInsetsWhenInvisible()) {
@@ -223,10 +226,9 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
             }
         }
         if (
-            validShadeState &&
-                (taskbarStashController.isInApp ||
-                    controllers.uiController.isInOverviewUi ||
-                    context.showDesktopTaskbarForFreeformDisplay())
+            taskbarStashController.isInApp ||
+                controllers.uiController.isInOverviewUi ||
+                context.showDesktopTaskbarForFreeformDisplay()
         ) {
             // only add the taskbar touch region if not on home, and when taskbar is not shown
             // on home
