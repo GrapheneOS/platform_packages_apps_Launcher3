@@ -1063,7 +1063,7 @@ class TaskbarActivityContextTest {
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testSuspendAutohideOnDesktopTaskbarHover() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        runOnTaskbarUiThreadSync { doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
 
         var stashController = activityContext.controllers.taskbarStashController
         stashController.updateStateForFlag(FLAG_IN_APP.toLong(), true)

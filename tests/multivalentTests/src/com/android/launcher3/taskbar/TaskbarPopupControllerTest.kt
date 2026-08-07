@@ -72,6 +72,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.doReturn
 
 @RunWith(AndroidJUnit4::class)
 @MutatedComponent(target = TaskbarWindowSandboxContext_ModifiedComponent::class)
@@ -161,7 +162,8 @@ class TaskbarPopupControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU)
     fun showForIcon_recentTask() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
+
         assertThat(hasPopupMenu()).isFalse()
         runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(recentTaskIcon) }
         assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
@@ -173,7 +175,8 @@ class TaskbarPopupControllerTest {
     @Test
     @EnableFlags(FLAG_ENABLE_PINNING_APP_WITH_CONTEXT_MENU)
     fun showForIcon_folderItem() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
+
         assertThat(hasPopupMenu()).isFalse()
         runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(folderIcon) }
         assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
@@ -185,7 +188,8 @@ class TaskbarPopupControllerTest {
     @Test
     fun showForIcon_recentTask_notInDesktopMode() {
         // Verifies popup menu is shown for recent tasks even when not in desktop mode.
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        runOnTaskbarUiThreadSync { doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
+
         assertThat(hasPopupMenu()).isFalse()
         runOnTaskbarUiThreadSync { taskbarContext.showPopupMenuForIcon(recentTaskIcon) }
         assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
@@ -265,9 +269,9 @@ class TaskbarPopupControllerTest {
     @Test
     fun showForIconUsingA11yAction_hotseatItem() {
         assertThat(hasPopupMenu()).isFalse()
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
-
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+
             hotseatIcon.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
         }
         assertThat(getOnTaskbarUiThread { hasPopupMenu() }).isTrue()
@@ -282,9 +286,9 @@ class TaskbarPopupControllerTest {
     @Test
     fun showForIconUsingA11yAction_recentTask() {
         assertThat(hasPopupMenu()).isFalse()
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
-
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+
             recentTaskIcon.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
         }
         assertThat(hasPopupMenu()).isTrue()
@@ -301,9 +305,9 @@ class TaskbarPopupControllerTest {
         // Verifies popup menu is shown for recent tasks via a11y action even when not in desktop
         // mode.
         assertThat(hasPopupMenu()).isFalse()
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
-
         runOnTaskbarUiThreadSync {
+            doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+
             recentTaskIcon.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
         }
         assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()

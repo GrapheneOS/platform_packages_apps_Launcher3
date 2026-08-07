@@ -71,6 +71,7 @@ import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.doReturn
 
 @RunWith(AndroidJUnit4::class)
 @EnableFlags(FLAG_ENABLE_TASKBAR_OVERFLOW, FLAG_ENABLE_TASKBAR_REMOTE_APPS)
@@ -536,8 +537,8 @@ class TaskbarViewTest {
 
     @Test
     fun testUpdateItems_desktopMode_hotseatItem_noRecents_hasAllAppsDivider() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(createHotseatItems(1), emptyList(), emptyList())
         }
         assertThat(taskbarView).hasIconTypes(ALL_APPS, DIVIDER, HOTSEAT)
@@ -545,8 +546,8 @@ class TaskbarViewTest {
 
     @Test
     fun testUpdateItems_desktopMode_hotseatItem_hasRecents_hasDividerForRecents() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(createHotseatItems(1), createRecents(1), emptyList())
         }
         assertThat(taskbarView).hasIconTypes(ALL_APPS, HOTSEAT, DIVIDER, RECENT)
@@ -554,13 +555,13 @@ class TaskbarViewTest {
 
     @Test
     fun testUpdateItems_desktopMode_hotseatItem_noRecents_hasAllAppsDividerAfterDesktopModeChange() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
         runOnTaskbarUiThreadSync {
+            doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(createHotseatItems(1), emptyList(), emptyList())
         }
 
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(createHotseatItems(2), emptyList(), emptyList())
         }
 
@@ -569,13 +570,13 @@ class TaskbarViewTest {
 
     @Test
     fun testUpdateItems_desktopMode_hotseatItem_hasRecents_hasDividerForRecentsAfterDesktopModeChange() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
         runOnTaskbarUiThreadSync {
+            doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(createHotseatItems(1), createRecents(1), emptyList())
         }
 
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(createHotseatItems(2), createRecents(1), emptyList())
         }
 
@@ -585,8 +586,8 @@ class TaskbarViewTest {
     @Test
     @ForceRtl
     fun testUpdateItems_rtlAndDesktopMode_hotseatItem_noRecents_hasAllAppsDivider() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(createHotseatItems(1), emptyList(), emptyList())
         }
         assertThat(taskbarView).hasIconTypes(HOTSEAT, DIVIDER, ALL_APPS)
@@ -595,8 +596,8 @@ class TaskbarViewTest {
     @Test
     @ForceRtl
     fun testUpdateItems_rtlAndDesktopMode_hotseatItem_hasRecents_hasDividerForRecents() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(createHotseatItems(1), createRecents(1), emptyList())
         }
         assertThat(taskbarView).hasIconTypes(RECENT, DIVIDER, HOTSEAT, ALL_APPS)
@@ -604,8 +605,8 @@ class TaskbarViewTest {
 
     @Test
     fun testUpdateItems_desktopMode_recentItem_hasDivider() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(emptyArray(), createRecents(1), emptyList())
         }
         assertThat(taskbarView).hasIconTypes(ALL_APPS, DIVIDER, RECENT)
@@ -614,8 +615,8 @@ class TaskbarViewTest {
     @Test
     @ForceRtl
     fun testUpdateItems_rtlAndDesktopMode_recentItem_hasDivider() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             taskbarView.updateItems(emptyArray(), createRecents(1), emptyList())
         }
         assertThat(taskbarView).hasIconTypes(RECENT, DIVIDER, ALL_APPS)
@@ -631,7 +632,7 @@ class TaskbarViewTest {
 
     @Test
     fun testUpdateItems_moreThanMaxRecents_overflowShownBeforeRecents() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         val recentsSize = maxShownRecents + 2
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(emptyArray(), createRecents(recentsSize), emptyList())
@@ -655,7 +656,7 @@ class TaskbarViewTest {
     @Test
     @ForceRtl
     fun testUpdateItems_rtl_moreThanMaxRecents_overflowShownAfterRecents() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         val recentsSize = maxShownRecents + 2
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(emptyArray(), createRecents(recentsSize), emptyList())
@@ -667,7 +668,7 @@ class TaskbarViewTest {
 
     @Test
     fun testUpdateItems_moreThanMaxRecentsWithHotseat_fewerRecentsShown() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         val hotseatSize = 4
         val recentsSize = maxShownRecents + 2
         runOnTaskbarUiThreadSync {
@@ -686,7 +687,7 @@ class TaskbarViewTest {
     @Test
     @ForceRtl
     fun testUpdateItems_rtl_moreThanMaxRecentsWithHotseat_fewerRecentsShown() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         val hotseatSize = 4
         val recentsSize = maxShownRecents + 2
         runOnTaskbarUiThreadSync {
@@ -872,7 +873,7 @@ class TaskbarViewTest {
     @Test
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     fun testUpdateItems_hotseatAndRecentsOverflow() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         val maxIconCount = taskbarView.maxNumIconViews
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
@@ -898,7 +899,7 @@ class TaskbarViewTest {
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     @ForceRtl
     fun testUpdateItems_rtl_hotseatAndRecentsOverflow() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         val maxIconCount = taskbarView.maxNumIconViews
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
@@ -923,8 +924,9 @@ class TaskbarViewTest {
 
     @Test
     fun testAnimateToOverflowOnOverlay_triggersAnimationAndResetsState() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+
             taskbarView.updateItems(emptyArray(), createRecents(maxShownRecents), emptyList())
             // Add one more recent app to trigger the overflow animation.
             taskbarView.updateItems(emptyArray(), createRecents(maxShownRecents + 1), emptyList())
@@ -953,7 +955,7 @@ class TaskbarViewTest {
 
     @Test
     fun testAnimateFromOverflowOnOverlay_withContainers_triggersAnimationAndResetsState() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         val initialRecents = createRecents(maxShownRecents + 1)
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(emptyArray(), initialRecents, emptyList())
@@ -976,7 +978,7 @@ class TaskbarViewTest {
     @Test
     @ForceRtl
     fun testAnimateFromOverflowOnOverlay_rtl_withContainers_triggersAnimationAndResetsState() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         val initialRecents = createRecents(maxShownRecents + 1)
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(emptyArray(), initialRecents, emptyList())
@@ -1343,7 +1345,7 @@ class TaskbarViewTest {
     @Test
     @DisableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     fun testUpdateItems_nonDesktopContainer_hotseatIconsAboveMax_hotseatTruncated() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        runOnTaskbarUiThreadSync { doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         limitAppIcons(4)
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(6), emptyList(), emptyList())
@@ -1354,7 +1356,7 @@ class TaskbarViewTest {
     @Test
     @DisableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     fun testUpdateItems_nonDesktopContainer_enoughSpaceForHotseatAndRecents_allIconsShown() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        runOnTaskbarUiThreadSync { doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         limitAppIcons(6)
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(4), createRecents(2), emptyList())
@@ -1365,7 +1367,7 @@ class TaskbarViewTest {
     @Test
     @DisableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     fun testUpdateItems_nonDesktopContainer_hotseatAndRecentsGreaterThanMax_hotseatTruncated() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        runOnTaskbarUiThreadSync { doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         limitAppIcons(5)
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(4), createRecents(2), emptyList())
@@ -1376,7 +1378,7 @@ class TaskbarViewTest {
     @Test
     @DisableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     fun testUpdateItems_nonDesktopContainer_hotseatGreaterThanMaxWithRecents_hotseatTruncated() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        runOnTaskbarUiThreadSync { doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         limitAppIcons(4)
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(createHotseatItems(4), createRecents(2), emptyList())

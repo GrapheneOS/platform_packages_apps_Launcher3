@@ -48,6 +48,7 @@ import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.doReturn
 
 @RunWith(AndroidJUnit4::class)
 class TaskbarAutohideSuspendControllerTest {
@@ -208,9 +209,9 @@ class TaskbarAutohideSuspendControllerTest {
     )
     @ScreenRecordRule.ScreenRecord
     fun testHoverExit_desktopTaskbarMode_hoveringIconsFlag_setsTimeoutToZero() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
-
         runOnTaskbarUiThreadSync {
+            doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+
             stashController.updateStateForFlag(FLAG_IN_APP.toLong(), true)
             stashController.applyState(0)
             animatorTestRule.advanceTimeBy(stashController.stashDuration)
@@ -245,9 +246,9 @@ class TaskbarAutohideSuspendControllerTest {
     )
     @ScreenRecordRule.ScreenRecord
     fun testHoverExit_desktopTaskbarMode_pinnedTaskbarFlag_setsTimeoutToZero() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
-
         runOnTaskbarUiThreadSync {
+            doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+
             stashController.updateStateForFlag(FLAG_IN_APP.toLong(), true)
             stashController.applyState(0)
             animatorTestRule.advanceTimeBy(stashController.stashDuration)
@@ -286,9 +287,9 @@ class TaskbarAutohideSuspendControllerTest {
         FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
     )
     fun testHoverExit_desktopTaskbarMode_pinnedTaskbarPreHoverFlag_setsTimeoutToZero() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
-
         runOnTaskbarUiThreadSync {
+            doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+
             stashController.updateStateForFlag(FLAG_IN_APP.toLong(), true)
             stashController.applyState(0)
             animatorTestRule.advanceTimeBy(stashController.stashDuration)
@@ -326,8 +327,9 @@ class TaskbarAutohideSuspendControllerTest {
         FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
     )
     fun testHoverExit_desktopTaskbarMode_overlappingPinnedTaskbarFlags_setsTimeoutToZero() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
         runOnTaskbarUiThreadSync {
+            doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+
             stashController.updateStateForFlag(FLAG_IN_APP.toLong(), true)
             stashController.applyState(0)
             animatorTestRule.advanceTimeBy(stashController.stashDuration)
