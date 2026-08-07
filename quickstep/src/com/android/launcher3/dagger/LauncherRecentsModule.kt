@@ -20,6 +20,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.pm.LauncherApps
 import android.hardware.input.InputManager
+import android.os.UserManager
 import android.view.IWindowManager
 import android.view.WindowManagerGlobal
 import androidx.core.content.getSystemService
@@ -123,6 +124,11 @@ interface LauncherRecentsModule {
         @Provides
         fun provideKeyguardManager(@ApplicationContext context: Context): KeyguardManager =
             context.getSystemService<KeyguardManager>()!!
+
+        @ActivityContextSingleton
+        @Provides
+        fun provideUserManager(@ApplicationContext context: Context): UserManager =
+            context.getSystemService<UserManager>()!!
 
         @ActivityContextSingleton
         @Provides
