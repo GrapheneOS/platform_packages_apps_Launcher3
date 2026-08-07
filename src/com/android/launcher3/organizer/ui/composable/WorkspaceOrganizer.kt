@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.ui.composable
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloat
@@ -65,6 +66,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -77,6 +79,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -100,6 +103,8 @@ import com.android.launcher3.composelib.components.detectDragGesturesByPointerTy
 import com.android.launcher3.organizer.ui.viewmodel.DragAndDropWorkspaceState
 import com.android.launcher3.organizer.ui.viewmodel.WorkspaceOrganizerUiState
 import com.android.launcher3.organizer.ui.viewmodel.WorkspacePage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,13 +146,16 @@ fun WorkspaceOrganizer(
         MutableTransitionState(initialState = false).apply { targetState = true }
     }
     val transition = rememberTransition(transitionState, label = "Organizer Entry")
-    val entryProgress by
+    val transitionProgress by
         transition.animateFloat(
             transitionSpec = { organizerSpringSpec() },
             label = "Entry Progress",
         ) { state ->
             if (state) 1f else 0f
         }
+
+    var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
+    val entryProgress = transitionProgress * (1f - predictiveBackProgress)
 
     SideEffect {
         onTransitionProgress(entryProgress)
@@ -164,6 +172,24 @@ fun WorkspaceOrganizer(
         }
     }
 
+    fun runExitAnimation() {
+        transitionState.targetState = false
+    }
+
+    PredictiveBackHandler(enabled = transitionState.currentState) { progressFlow ->
+        try {
+            progressFlow.collect { backEvent -> predictiveBackProgress = backEvent.progress }
+            runExitAnimation()
+        } catch (e: CancellationException) {
+            predictiveBackProgress = 0f
+        }
+    }
+
+    // Finish OrganizerActivity after the exit animation finishes running.
+    if (!transitionState.targetState && !transitionState.currentState) {
+        SideEffect { onArrowBack() }
+    }
+
     val organizerChromeAlpha = {
         if (entryProgress < ORGANIZER_CHROME_FADE_START_PROGRESS) {
             0f
@@ -174,7 +200,7 @@ fun WorkspaceOrganizer(
 
     Scaffold(
         containerColor = Color.Transparent,
-        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = entryProgress },
+        modifier = Modifier.fillMaxSize(),
         floatingActionButton = {
             if (uiState.pages.size > 1) {
                 Box(modifier = Modifier.graphicsLayer { alpha = organizerChromeAlpha() }) {
@@ -209,7 +235,7 @@ fun WorkspaceOrganizer(
                             scrolledContainerColor = Color.Transparent,
                         ),
                     title = {},
-                    navigationIcon = { OrganizerCloseButton(onArrowBack) },
+                    navigationIcon = { OrganizerCloseButton(::runExitAnimation) },
                     actions = {
                         if (!Flags.isolateWorkspaceOrganizer()) {
                             OrganizerAddScreenButton(onNavigateToSpaceCreator)
@@ -310,6 +336,7 @@ private fun WorkspaceOrganizerContent(
                     modifier =
                         Modifier.graphicsLayer {
                                 alpha = if (index == focusedPageIndex) 1f else progress()
+                                compositingStrategy = CompositingStrategy.ModulateAlpha
                             }
                             .carouselToGridTransition(
                                 index = index,
