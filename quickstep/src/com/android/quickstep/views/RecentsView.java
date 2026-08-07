@@ -28,7 +28,6 @@ import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.DECELERATE_2;
 import static com.android.app.animation.Interpolators.EMPHASIZED_DECELERATE;
 import static com.android.app.animation.Interpolators.LINEAR;
-import static com.android.app.animation.Interpolators.OVERSHOOT_0_75;
 import static com.android.app.animation.Interpolators.clampToProgress;
 import static com.android.internal.jank.Cuj.CUJ_LAUNCHER_RECENTS_TO_HOME;
 import static com.android.launcher3.AbstractFloatingView.TYPE_REBIND_SAFE;
@@ -922,14 +921,6 @@ public abstract class RecentsView<
                 R.dimen.transient_taskbar_clamped_offset_bound);
 
         mTaskOverlayFactory = LauncherComponentProvider.get(context).getTaskOverlayFactory();
-    }
-
-    @Override
-    protected Interpolator getScrollInterpolator() {
-        if (gesturePapercutsPart1()) {
-            return OVERSHOOT_0_75;
-        }
-        return super.getScrollInterpolator();
     }
 
     protected abstract void initialiseInjectables();
