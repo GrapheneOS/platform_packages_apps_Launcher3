@@ -1033,11 +1033,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                     /* playAlphaReveal= */ true,
                     /* playBlur= */ true);
 
-            FloatingSurfaceView floatingSurfaceView =
-                    (FloatingSurfaceView) AbstractFloatingView.getTopOpenViewWithType(
-                            /* activity= */ this, TYPE_ICON_SURFACE);
-
-            if (floatingSurfaceView != null) {
+            if (AbstractFloatingView.getTopOpenViewWithType(/* activity= */ this, TYPE_ICON_SURFACE)
+                    instanceof FloatingSurfaceView floatingSurfaceView) {
                 floatingSurfaceView.updateGestureContractAnimationStateForFlag(
                         LAUNCHER_REVEAL_ANIM_ONGOING, /* enabled= */ true);
                 anim.getAnimators().addListener(forEndCallback(

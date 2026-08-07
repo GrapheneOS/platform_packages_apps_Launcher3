@@ -25,9 +25,13 @@ data class RemoteAppsPackageIcon(
     val isMonochrome: Boolean,
 )
 
-/** Information regarding the remote apps package. */
+/** Represents the remote apps package. */
 data class RemoteAppsPackageInfo(
     val icon: RemoteAppsPackageIcon,
     val intent: Intent,
     val label: CharSequence,
+    val taskList: List<RemoteAppsPackageTask>,
 )
+
+/** Represents a running task for the remote apps package. */
+data class RemoteAppsPackageTask(val taskId: Int, val displayId: Int)

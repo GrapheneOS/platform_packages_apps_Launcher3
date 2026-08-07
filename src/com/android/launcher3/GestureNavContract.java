@@ -175,10 +175,11 @@ public class GestureNavContract {
             if (message.what == MSG_CLOSE_LAST_TARGET) {
                 ActivityContext lastContext = mLastTarget.get();
                 if (lastContext != null) {
-                    ((FloatingSurfaceView) AbstractFloatingView.getTopOpenViewWithType(
-                            lastContext, TYPE_ICON_SURFACE))
-                            .updateGestureContractAnimationStateForFlag(
-                                    MSG_CLOSE_LAST_TARGET_PENDING, /* enabled= */ false);
+                    if (AbstractFloatingView.getTopOpenViewWithType(lastContext, TYPE_ICON_SURFACE)
+                            instanceof FloatingSurfaceView floatingSurfaceView) {
+                        floatingSurfaceView.updateGestureContractAnimationStateForFlag(
+                                MSG_CLOSE_LAST_TARGET_PENDING, /* enabled= */ false);
+                    }
                 }
                 return true;
             }

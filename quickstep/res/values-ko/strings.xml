@@ -111,6 +111,10 @@
     <string name="toast_split_select_cont_desc" msgid="2119685056059607602">"화면 분할 선택 종료"</string>
     <string name="toast_split_app_unsupported" msgid="2360229567007828914">"화면 분할을 사용하려면 다른 앱을 선택하세요."</string>
     <string name="blocked_by_policy" msgid="2071401072261365546">"이 작업은 앱 또는 조직에서 허용되지 않습니다."</string>
+    <!-- no translation found for blocked_by_app_lock (8123990905378474461) -->
+    <skip />
+    <!-- no translation found for app_screenshot_unavailable (8508161790303378800) -->
+    <skip />
     <string name="split_widgets_not_supported" msgid="1355743038053053866">"위젯이 현재 지원되지 않습니다. 다른 앱을 선택하세요."</string>
     <string name="action_image_copy" msgid="6877540054727709339">"복사"</string>
     <string name="action_image_save" msgid="6205538612408306742">"저장"</string>

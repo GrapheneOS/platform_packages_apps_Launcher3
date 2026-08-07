@@ -309,6 +309,8 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"Nagkaproblema"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Gumawa ng screen"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Pumili ng kategorya para magdagdag ng mga app\nat widget mula sa iyong telepono"</string>
+    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
+    <skip />
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"Oops"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"Subukang mag-download ng higit pang app para bumuo ng mga layout"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"Kumuha ng mga app"</string>

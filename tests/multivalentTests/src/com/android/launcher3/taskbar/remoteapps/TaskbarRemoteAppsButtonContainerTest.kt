@@ -40,6 +40,7 @@ import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -87,6 +88,18 @@ class TaskbarRemoteAppsButtonContainerTest {
                         }
                     }
                 )
+
+            // NOTE: Needed to associate a display with the view.
+            taskbarUnitTestRule.activityContext.dragLayer.addView(buttonContainer)
+        }
+    }
+
+    @After
+    fun tearDown() {
+        buttonContainer?.run {
+            runOnTaskbarUiThreadSync {
+                taskbarUnitTestRule.activityContext.dragLayer.removeView(this)
+            }
         }
     }
 
@@ -95,7 +108,7 @@ class TaskbarRemoteAppsButtonContainerTest {
     fun testClickListener_notDesktopMode_callsSystemUiProxyWithCorrectBounds() {
         val launchIntent =
             Intent(REMOTE_APPS_INTENT_ACTION).apply { flags = FLAG_ACTIVITY_NEW_TASK }
-        updatePackageInfo(launchIntent)
+        updatePackageInfo(intent = launchIntent)
         assertThat(buttonContainer.contentDescription.toString()).isEqualTo(TEST_LABEL)
 
         setDesktopMode(false)
@@ -110,7 +123,7 @@ class TaskbarRemoteAppsButtonContainerTest {
     fun testClickListener_desktopMode_callsSystemUiProxyWithCalculatedBounds() {
         val launchIntent =
             Intent(REMOTE_APPS_INTENT_ACTION).apply { flags = FLAG_ACTIVITY_NEW_TASK }
-        updatePackageInfo(launchIntent)
+        updatePackageInfo(intent = launchIntent)
         assertThat(buttonContainer.contentDescription.toString()).isEqualTo(TEST_LABEL)
         setDesktopMode(true)
 
@@ -125,22 +138,44 @@ class TaskbarRemoteAppsButtonContainerTest {
 
     @Test
     @TaskbarMode(Mode.PINNED)
+    fun testUpdateActivated() {
+        // Case: Initial state.
+        assertThat(buttonContainer.isActivated).isFalse()
+
+        // Case: Task on different display.
+        val taskId = 1
+        var displayId = buttonContainer.display.displayId + 1
+        updatePackageInfo(taskList = listOf(RemoteAppsPackageTask(taskId, displayId)))
+        assertThat(buttonContainer.isActivated).isFalse()
+
+        // Case: Task on same display.
+        displayId = buttonContainer.display.displayId
+        updatePackageInfo(taskList = listOf(RemoteAppsPackageTask(taskId, displayId)))
+        assertThat(buttonContainer.isActivated).isTrue()
+
+        // Case: No task.
+        updatePackageInfo(taskList = emptyList())
+        assertThat(buttonContainer.isActivated).isFalse()
+    }
+
+    @Test
+    @TaskbarMode(Mode.PINNED)
     fun testUpdateTheme() {
         assertThat(buttonContainer.background).isNull()
         assertThat(buttonContainer.backgroundTintList).isNull()
         assertThat(buttonContainer.foregroundTintList).isNull()
 
         var isMonochrome = true
-        var icon = RemoteAppsPackageIcon(Color.RED.toDrawable().constantState!!, isMonochrome)
-        updatePackageInfo(icon)
+        var icon = RemoteAppsPackageIcon(TEST_ICON, isMonochrome)
+        updatePackageInfo(icon = icon)
 
         assertThat(buttonContainer.background).isNotNull()
         assertThat(buttonContainer.backgroundTintList).isNotNull()
         assertThat(buttonContainer.foregroundTintList).isNotNull()
 
         isMonochrome = false
-        icon = RemoteAppsPackageIcon(Color.RED.toDrawable().constantState!!, isMonochrome)
-        updatePackageInfo(icon)
+        icon = RemoteAppsPackageIcon(TEST_ICON, isMonochrome)
+        updatePackageInfo(icon = icon)
 
         assertThat(buttonContainer.background).isNull()
         assertThat(buttonContainer.backgroundTintList).isNull()
@@ -151,15 +186,13 @@ class TaskbarRemoteAppsButtonContainerTest {
         whenever(desktopVisibilityController.isInDesktopMode(any())).thenReturn(isInDesktopMode)
     }
 
-    private fun updatePackageInfo(launchIntent: Intent): RemoteAppsPackageInfo {
-        val icon = RemoteAppsPackageIcon(Color.RED.toDrawable().constantState!!, false)
-        val packageInfo = RemoteAppsPackageInfo(icon, intent = launchIntent, label = TEST_LABEL)
-        runOnTaskbarUiThreadSync { buttonContainer.update(packageInfo) }
-        return packageInfo
-    }
-
-    private fun updatePackageInfo(icon: RemoteAppsPackageIcon): RemoteAppsPackageInfo {
-        val packageInfo = RemoteAppsPackageInfo(icon, intent = Intent(), label = TEST_LABEL)
+    private fun updatePackageInfo(
+        icon: RemoteAppsPackageIcon = RemoteAppsPackageIcon(TEST_ICON, isMonochrome = false),
+        intent: Intent = Intent(),
+        label: CharSequence = TEST_LABEL,
+        taskList: List<RemoteAppsPackageTask> = emptyList(),
+    ): RemoteAppsPackageInfo {
+        val packageInfo = RemoteAppsPackageInfo(icon, intent, label, taskList)
         runOnTaskbarUiThreadSync { buttonContainer.update(packageInfo) }
         return packageInfo
     }
@@ -178,5 +211,6 @@ class TaskbarRemoteAppsButtonContainerTest {
         const val TEST_PACKAGE = "com.test.package"
         const val TEST_ACTIVITY = "TestActivity"
         const val TEST_LABEL = "Remote App"
+        val TEST_ICON = Color.RED.toDrawable().constantState!!
     }
 }

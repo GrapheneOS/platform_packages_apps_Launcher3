@@ -1980,37 +1980,41 @@ public final class LauncherInstrumentation {
         final long downTime = SystemClock.uptimeMillis();
         final Point start = new Point(startX, startY);
         final Point end = new Point(endX, endY);
-        long endTime = downTime;
-        sendPointer(downTime, downTime, MotionEvent.ACTION_DOWN, start, gestureScope);
+        long currentTime = downTime;
+        sendPointer(downTime, currentTime, MotionEvent.ACTION_DOWN, start, gestureScope);
         try {
-
             if (mTrackpadGestureType != TrackpadGestureType.NONE) {
-                sendPointer(downTime, downTime,
+                currentTime += GESTURE_STEP_MS;
+                sendPointer(downTime, currentTime,
                         getPointerAction(MotionEvent.ACTION_POINTER_DOWN, 1),
                         start, gestureScope);
                 if (mTrackpadGestureType == TrackpadGestureType.THREE_FINGER
                         || mTrackpadGestureType == TrackpadGestureType.FOUR_FINGER) {
-                    sendPointer(downTime, downTime,
+                    currentTime += GESTURE_STEP_MS;
+                    sendPointer(downTime, currentTime,
                             getPointerAction(MotionEvent.ACTION_POINTER_DOWN, 2),
                             start, gestureScope);
                     if (mTrackpadGestureType == TrackpadGestureType.FOUR_FINGER) {
-                        sendPointer(downTime, downTime,
+                        currentTime += GESTURE_STEP_MS;
+                        sendPointer(downTime, currentTime,
                                 getPointerAction(MotionEvent.ACTION_POINTER_DOWN, 3),
                                 start, gestureScope);
                     }
                 }
             }
-            endTime = movePointer(
-                    start, end, steps, false, downTime, downTime, slowDown, gestureScope);
+            currentTime = movePointer(
+                    start, end, steps, false, downTime, currentTime, slowDown, gestureScope);
         } finally {
             if (mTrackpadGestureType != TrackpadGestureType.NONE) {
                 for (int i = mPointerCount; i >= 2; i--) {
-                    sendPointer(downTime, downTime,
+                    currentTime += GESTURE_STEP_MS;
+                    sendPointer(downTime, currentTime,
                             getPointerAction(MotionEvent.ACTION_POINTER_UP, i - 1),
                             start, gestureScope);
                 }
             }
-            sendPointer(downTime, endTime, MotionEvent.ACTION_UP, end, gestureScope);
+            currentTime += GESTURE_STEP_MS;
+            sendPointer(downTime, currentTime, MotionEvent.ACTION_UP, end, gestureScope);
         }
     }
 
@@ -2326,8 +2330,8 @@ public final class LauncherInstrumentation {
             final UiObject2 result = waitForLauncherObject(resName);
             return result;
         } finally {
-            sendPointer(downTime, downTime, MotionEvent.ACTION_BUTTON_RELEASE, targetCenter,
-                    GestureScope.DONT_EXPECT_PILFER, InputDevice.SOURCE_TOUCHSCREEN,
+            sendPointer(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_BUTTON_RELEASE,
+                    targetCenter, GestureScope.DONT_EXPECT_PILFER, InputDevice.SOURCE_TOUCHSCREEN,
                     /* isRightClick= */ true, MotionEvent.TOOL_TYPE_STYLUS);
             sendPointer(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, targetCenter,
                     GestureScope.DONT_EXPECT_PILFER, InputDevice.SOURCE_TOUCHSCREEN,
@@ -2603,7 +2607,7 @@ public final class LauncherInstrumentation {
             final Point tapTarget = new Point(x, y);
             sendPointer(downTime, downTime, MotionEvent.ACTION_DOWN, tapTarget,
                     LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
-            sendPointer(downTime, downTime, MotionEvent.ACTION_UP, tapTarget,
+            sendPointer(downTime, downTime + GESTURE_STEP_MS, MotionEvent.ACTION_UP, tapTarget,
                     LauncherInstrumentation.GestureScope.DONT_EXPECT_PILFER);
         }
     }

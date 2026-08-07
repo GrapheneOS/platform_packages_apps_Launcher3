@@ -111,6 +111,10 @@
     <string name="toast_split_select_cont_desc" msgid="2119685056059607602">"Saír da selección de pantalla dividida"</string>
     <string name="toast_split_app_unsupported" msgid="2360229567007828914">"Escolle outra app para usar a pantalla dividida"</string>
     <string name="blocked_by_policy" msgid="2071401072261365546">"A aplicación ou a túa organización non permite realizar esta acción"</string>
+    <!-- no translation found for blocked_by_app_lock (8123990905378474461) -->
+    <skip />
+    <!-- no translation found for app_screenshot_unavailable (8508161790303378800) -->
+    <skip />
     <string name="split_widgets_not_supported" msgid="1355743038053053866">"Actualmente os widgets non se admiten. Selecciona outra aplicación"</string>
     <string name="action_image_copy" msgid="6877540054727709339">"Copiar"</string>
     <string name="action_image_save" msgid="6205538612408306742">"Gardar"</string>

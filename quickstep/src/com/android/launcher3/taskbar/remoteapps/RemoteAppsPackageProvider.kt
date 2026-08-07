@@ -39,31 +39,40 @@ import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SimpleBroadcastReceiver
+import com.android.systemui.shared.system.ActivityManagerWrapper
+import com.android.systemui.shared.system.TaskStackChangeListener
+import com.android.systemui.shared.system.TaskStackChangeListeners
 import javax.inject.Inject
 
 @LauncherAppSingleton
 class RemoteAppsPackageProvider(
+    private val activityManagerWrapper: ActivityManagerWrapper,
     @param:ApplicationContext private val context: Context,
     @param:LightweightBackground(priority = UI) val backgroundExecutor: LooperExecutor,
     simpleBroadcastReceiverFactory: SimpleBroadcastReceiver.Factory,
     daggerSingletonTracker: DaggerSingletonTracker,
     private val iconProvider: LauncherIconProvider,
     private val packageName: String?,
+    taskStackChangeListeners: TaskStackChangeListeners,
 ) {
     @Inject
     constructor(
+        activityManagerWrapper: ActivityManagerWrapper,
         @ApplicationContext context: Context,
         @LightweightBackground(priority = UI) backgroundExecutor: LooperExecutor,
         simpleBroadcastReceiverFactory: SimpleBroadcastReceiver.Factory,
         daggerSingletonTracker: DaggerSingletonTracker,
         iconProvider: LauncherIconProvider,
+        taskStackChangeListeners: TaskStackChangeListeners,
     ) : this(
+        activityManagerWrapper,
         context,
         backgroundExecutor,
         simpleBroadcastReceiverFactory,
         daggerSingletonTracker,
         iconProvider,
         context.getString(R.string.remote_apps_package_name).takeIf { it.isNotEmpty() },
+        taskStackChangeListeners,
     )
 
     private val mutablePackageInfo = MutableListenableRef<RemoteAppsPackageInfo?>(null)
@@ -71,6 +80,7 @@ class RemoteAppsPackageProvider(
 
     init {
         initBroadcastReceiver(daggerSingletonTracker, simpleBroadcastReceiverFactory)
+        initTaskStackChangeListener(daggerSingletonTracker, taskStackChangeListeners)
         update()
     }
 
@@ -101,6 +111,23 @@ class RemoteAppsPackageProvider(
         daggerSingletonTracker.addCloseable(receiver)
     }
 
+    private fun initTaskStackChangeListener(
+        daggerSingletonTracker: DaggerSingletonTracker,
+        listeners: TaskStackChangeListeners,
+    ) {
+        if (packageName == null) {
+            return
+        }
+
+        val listener =
+            object : TaskStackChangeListener {
+                override fun onTaskStackChanged() = updateTaskList()
+            }
+
+        listeners.registerTaskStackListener(listener)
+        daggerSingletonTracker.addCloseable { listeners.unregisterTaskStackListener(listener) }
+    }
+
     @VisibleForTesting
     fun update() = backgroundExecutor.execute {
         if (packageName == null) {
@@ -125,8 +152,18 @@ class RemoteAppsPackageProvider(
 
         val intent = createLaunchIntent(resolveInfo.activityInfo)
         val label = resolveInfo.loadLabel(context.packageManager)
-        val packageInfo = RemoteAppsPackageInfo(icon = icon, intent = intent, label = label)
+        val packageInfo = RemoteAppsPackageInfo(icon, intent, label, createTaskList(intent))
         setPackageInfo(packageInfo)
+    }
+
+    @WorkerThread
+    private fun updateTaskList() = backgroundExecutor.execute {
+        val packageInfo = this.packageInfo.value
+        if (packageInfo == null) {
+            Log.e(TAG, "Failed to update task list due to missing package info")
+            return@execute
+        }
+        setPackageInfo(packageInfo.copy(taskList = createTaskList(packageInfo.intent)))
     }
 
     @WorkerThread
@@ -166,6 +203,25 @@ class RemoteAppsPackageProvider(
         val icon = InsetDrawable(monochrome, -insets).constantState ?: return null
 
         return RemoteAppsPackageIcon(constantState = icon, isMonochrome = true)
+    }
+
+    @WorkerThread
+    private fun createTaskList(intent: Intent): List<RemoteAppsPackageTask> {
+        val runningTasks = activityManagerWrapper.getRunningTasks(false)
+
+        if (runningTasks.isNullOrEmpty()) {
+            return emptyList()
+        }
+
+        return buildList {
+            runningTasks.forEach {
+                when (intent.component) {
+                    it.baseActivity,
+                    it.topActivity ->
+                        add(RemoteAppsPackageTask(taskId = it.taskId, displayId = it.displayId))
+                }
+            }
+        }
     }
 
     private fun setPackageInfo(packageInfo: RemoteAppsPackageInfo?) {

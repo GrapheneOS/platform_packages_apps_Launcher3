@@ -131,6 +131,7 @@ class TaskbarStashControllerTest {
     private val autohideSuspendController by taskbarUnitTestRule.delegate {
         it.taskbarAutohideSuspendController
     }
+    private val allAppsController by taskbarUnitTestRule.delegate { it.taskbarAllAppsController }
     private val bubbleBarViewController by taskbarUnitTestRule.delegate {
         it.bubbleControllers.orElseThrow().bubbleBarViewController
     }
@@ -1589,6 +1590,38 @@ class TaskbarStashControllerTest {
 
         // Taskbar should not be stashed when the IME inset change is called.
         assertThat(stashController.isStashed).isFalse()
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE,
+        FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
+    )
+    fun testAllAppsOpen_desktopTaskbarMode_preventsAutoStash() {
+        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
+
+        // Simulate taskbar being auto-stashed
+        runOnTaskbarUiThreadSync {
+            stashController.updateStateForFlag(FLAG_STASHED_IN_APP_AUTO, true)
+            stashController.applyState(0)
+            animatorTestRule.advanceTimeBy(0)
+        }
+        assertThat(stashController.isStashed).isTrue()
+
+        // Simulate showing All Apps in desktop mode -> Taskbar should unstash
+        runOnTaskbarUiThreadSync {
+            allAppsController.show(/* animate= */ false, /* showKeyboard= */ false)
+            animatorTestRule.advanceTimeBy(0)
+        }
+        assertThat(stashController.isStashed).isFalse()
+
+        // Simulate closing All Apps -> Taskbar should return to stashed state
+        runOnTaskbarUiThreadSync {
+            allAppsController.close(/* animate= */ false)
+            animatorTestRule.advanceTimeBy(0)
+        }
+        assertThat(stashController.isStashed).isTrue()
     }
 
     private fun awaitContextRecreation(

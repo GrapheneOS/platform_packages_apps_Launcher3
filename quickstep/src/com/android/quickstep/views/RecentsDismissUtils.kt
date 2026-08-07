@@ -386,10 +386,9 @@ constructor(
             Log.d(TAG, "dismissTask: $taskId")
 
             if (taskView is DesktopTaskView) {
-                taskView.removeTaskFromExplodedView(taskId)
-
                 if (removeTask) {
-                    val removeTaskFromActivityManager = {
+                    val removeTaskAndView = {
+                        taskView.removeTaskFromExplodedView(taskId)
                         activityManagerWrapper.removeTask(taskId)
                     }
 
@@ -398,12 +397,14 @@ constructor(
                             finishRecentsAnimation(
                                 /* toHome= */ true,
                                 /* shouldPip= */ false,
-                                removeTaskFromActivityManager,
+                                removeTaskAndView,
                             )
                         }
                     } else {
-                        removeTaskFromActivityManager()
+                        removeTaskAndView()
                     }
+                } else {
+                    taskView.removeTaskFromExplodedView(taskId)
                 }
             } else if (!taskView.isBeingDismissed) {
                 dismissTaskView(taskView, removeTask)
