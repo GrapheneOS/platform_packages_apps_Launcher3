@@ -681,6 +681,11 @@ public class KeyboardQuickSwitchView extends ConstraintLayout {
                 View focusedTask = getTaskAt(defaultFocusedTaskIndex);
                 if (focusedTask != null) {
                     focusedTask.requestAccessibilityFocus();
+                } else if (!mDisplayingRecentTasks && mNoRecentItemsPane != null) {
+                    View noRecentsText = mNoRecentItemsPane.findViewById(R.id.no_recent_items_text);
+                    if (noRecentsText != null) {
+                        noRecentsText.requestAccessibilityFocus();
+                    }
                 }
             }
         });
