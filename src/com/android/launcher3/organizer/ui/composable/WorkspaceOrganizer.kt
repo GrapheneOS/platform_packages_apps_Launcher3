@@ -79,6 +79,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -199,7 +200,7 @@ fun WorkspaceOrganizer(
 
     Scaffold(
         containerColor = Color.Transparent,
-        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = entryProgress },
+        modifier = Modifier.fillMaxSize(),
         floatingActionButton = {
             if (uiState.pages.size > 1) {
                 Box(modifier = Modifier.graphicsLayer { alpha = organizerChromeAlpha() }) {
@@ -335,6 +336,7 @@ private fun WorkspaceOrganizerContent(
                     modifier =
                         Modifier.graphicsLayer {
                                 alpha = if (index == focusedPageIndex) 1f else progress()
+                                compositingStrategy = CompositingStrategy.ModulateAlpha
                             }
                             .carouselToGridTransition(
                                 index = index,
