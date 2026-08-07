@@ -96,6 +96,7 @@ import org.junit.runners.model.Statement
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.doReturn
 
 @RunWith(AndroidJUnit4::class)
 @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_MODE, FLAG_ENABLE_TASKBAR_OVERFLOW)
@@ -118,8 +119,10 @@ class TaskbarOverflowTest {
     val desktopModeRule = TestRule { base, description ->
         object : Statement() {
             override fun evaluate() {
-                whenever(desktopVisibilityController.isInDesktopMode(context.displayId))
-                    .thenReturn(true)
+                // Extracting as a local variable prevents UnfinishedStubbingException, as inlining
+                // the property getter evaluates the internal context during Mockito's stubbing phase.
+                val dvcMock = desktopVisibilityController
+                doReturn(true).whenever(dvcMock).isInDesktopMode(context.displayId)
                 base?.evaluate()
             }
         }
