@@ -113,8 +113,10 @@ class TaskbarViewDragDropControllerTest {
     val desktopModeRule = TestRule { base, description ->
         object : Statement() {
             override fun evaluate() {
-                whenever(desktopVisibilityController.isInDesktopMode(context.displayId))
-                    .thenReturn(true)
+                // Extracting as a local variable prevents UnfinishedStubbingException, as inlining
+                // the property getter evaluates the internal context during Mockito's stubbing phase.
+                val dvcMock = desktopVisibilityController
+                doReturn(true).whenever(dvcMock).isInDesktopMode(context.displayId)
                 base?.evaluate()
             }
         }

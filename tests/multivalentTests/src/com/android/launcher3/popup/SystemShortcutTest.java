@@ -50,6 +50,7 @@ import static org.junit.Assume.assumeFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -754,6 +755,7 @@ public class SystemShortcutTest {
 
     @After
     public void tearDown() {
+        clearInvocations(mSandboxContext);
         reset(mTestContext);
     }
 }

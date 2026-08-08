@@ -290,7 +290,7 @@ class TaskbarStashControllerTest {
         FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
     )
     fun testIsStashed_stashedInAppAutoOnHome_isStashed() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         LauncherPrefs.get(context).putSync(TASKBAR_PINNING_IN_DESKTOP_MODE.to(false))
 
         runOnTaskbarUiThreadSync {
@@ -306,9 +306,8 @@ class TaskbarStashControllerTest {
     @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testPopupVisibilityChange_stashesTaskbarInDesktopMode() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
-
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             if (stashController.isStashed) {
                 stashController.updateAndAnimatePinnedTaskbar(false)
                 animatorTestRule.advanceTimeBy(stashController.stashDuration)
@@ -574,7 +573,7 @@ class TaskbarStashControllerTest {
     @TaskbarMode(PINNED)
     fun testUpdateTaskbarTimeout_unPinnedTaskbarInDesktopMode_startsTaskbarTimeout() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         stashController.updateTaskbarTimeout(false)
         assertThat(stashController.timeoutAlarm.alarmPending()).isTrue()
     }
@@ -583,7 +582,7 @@ class TaskbarStashControllerTest {
     @TaskbarMode(PINNED)
     fun testUpdateTaskbarTimeout_pinnedTaskbarInDesktopMode_shouldNotStartsTaskbarTimeout() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, true)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         stashController.updateTaskbarTimeout(false)
         assertThat(stashController.timeoutAlarm.alarmPending()).isFalse()
     }
@@ -603,7 +602,7 @@ class TaskbarStashControllerTest {
     @Test
     @TaskbarMode(PINNED)
     fun toggleTaskbarStash_autoStashedDesktopModeTaskbar() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
 
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
 
@@ -650,7 +649,7 @@ class TaskbarStashControllerTest {
     @EnableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testOnTaskbarTimeout_stashingSuspended_doesNotStash() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
 
         updateDesktopTaskbarInAppStateStashFlags(/* inApp= */ true, /* isHomeBehindDesktop= */ true)
         runOnTaskbarUiThreadSync {
@@ -723,8 +722,8 @@ class TaskbarStashControllerTest {
     @TaskbarMode(TRANSIENT)
     fun testUpdateAndAnimateTransientTaskbar_whileNewBubbleAnimating_bubblesDoNotStash() {
         bubbleBarViewController.convertToSpy()
-        doReturn(true).whenever(bubbleBarViewController).isNewBubbleAnimationRunningOrPending()
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(bubbleBarViewController).isNewBubbleAnimationRunningOrPending()
             bubbleBarViewController.setHiddenForBubbles(false)
             bubbleStashController.showBubbleBarImmediate()
             stashController.updateAndAnimateTransientTaskbar(/* stash= */ true)
@@ -1134,7 +1133,7 @@ class TaskbarStashControllerTest {
     fun testNonDesktopModePinnedTaskbardoesNotAutoStash() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_TOUCH_FIRST_MODE, true)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(false)
+        runOnTaskbarUiThreadSync { doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
 
         updateDesktopTaskbarInAppStateStashFlags(
             /* inApp= */ true,
@@ -1150,9 +1149,9 @@ class TaskbarStashControllerTest {
     @DisableFlags(FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testGetContentHeightToReportToApps_desktopModeUnpinned_onHome_returnsZeroHeight() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
 
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             stashController.updateStateForFlag(FLAG_IN_APP, false)
             stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
             stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, false)
@@ -1170,9 +1169,9 @@ class TaskbarStashControllerTest {
     )
     fun testGetContentHeight_desktopTaskbarInFullscreen_autohiddenOnHome_returnsZeroHeight() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
 
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             stashController.updateStateForFlag(FLAG_IN_APP, false)
             stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
             stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, false)
@@ -1190,9 +1189,9 @@ class TaskbarStashControllerTest {
     )
     fun testGetContentHeight_desktopTaskbarInFullscreenFeature_onHome_returnsZeroHeight() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, true)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
 
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             stashController.updateStateForFlag(FLAG_IN_APP, false)
             stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
             stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, false)
@@ -1211,9 +1210,9 @@ class TaskbarStashControllerTest {
     )
     fun testGetContentHeightToReportToApps_desktopModeUnpinned_inApp_returnsZero() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
 
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             stashController.updateStateForFlag(FLAG_IN_APP, true)
             stashController.applyState(0)
         }
@@ -1229,9 +1228,9 @@ class TaskbarStashControllerTest {
     )
     fun testGetContentHeightToReportToApps_desktopModeUnpinned_onHome_inFullscreen_returnsZero() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
 
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
             stashController.updateStateForFlag(FLAG_IN_APP, false)
             stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
             stashController.updateStateForFlag(FLAG_IN_STASHED_LAUNCHER_STATE, false)
@@ -1367,7 +1366,7 @@ class TaskbarStashControllerTest {
     )
     fun testStateChange_stashPrefValueChange_windowLayoutUpdated() {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
 
         updateDesktopTaskbarInAppStateStashFlags(/* inApp= */ true, /* isHomeBehindDesktop= */ true)
         clearInvocations(windowManagerSpy)
@@ -1389,9 +1388,10 @@ class TaskbarStashControllerTest {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE, false)
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, true)
         var testDesktopMode = true
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).doAnswer {
+        runOnTaskbarUiThreadSync { doAnswer {
             testDesktopMode
-        }
+
+        }.whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
         updateDesktopTaskbarInAppStateStashFlags(/* inApp= */ true, /* isHomeBehindDesktop= */ true)
 
         clearInvocations(windowManagerSpy)
@@ -1417,9 +1417,10 @@ class TaskbarStashControllerTest {
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_FIRST_FULLSCREEN_MODE, true)
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, true)
         var testDesktopMode = true
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).doAnswer {
+        runOnTaskbarUiThreadSync { doAnswer {
             testDesktopMode
-        }
+
+        }.whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
 
         updateDesktopTaskbarInAppStateStashFlags(/* inApp= */ true, /* isHomeBehindDesktop= */ true)
         clearInvocations(windowManagerSpy)
@@ -1489,7 +1490,7 @@ class TaskbarStashControllerTest {
         FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
     )
     fun testIsStashed_openingAppFromHomeWithIgnoreInApp_remainsStashed() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
+        runOnTaskbarUiThreadSync { doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
 
         // Set preference to FALSE to enable autohide
         LauncherPrefs.get(context).put(TASKBAR_PINNING_IN_DESKTOP_MODE, false)
@@ -1529,10 +1530,10 @@ class TaskbarStashControllerTest {
         FLAG_ENABLE_DESKTOP_TASKBAR_AUTOHIDE_ON_HOMESCREEN,
     )
     fun testIsStashed_openingAppFromHomeWithIgnoreInApp_homeBehindDesktop_remainsUnstashed() {
-        whenever(desktopVisibilityController.isInDesktopMode(context.displayId)).thenReturn(true)
-
         // 1. Start on home
         runOnTaskbarUiThreadSync {
+            doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+
             stashController.updateStateForFlag(FLAG_IN_APP, false)
             stashController.updateStateForFlag(FLAG_IN_OVERVIEW, false)
             stashController.updateStashStateForDesktopTaskbar(true)

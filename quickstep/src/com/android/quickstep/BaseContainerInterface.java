@@ -20,6 +20,7 @@ import static com.android.app.animation.Interpolators.DECELERATE;
 import static com.android.app.animation.Interpolators.INSTANT;
 import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
+import static com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe;
 import static com.android.launcher3.OverviewFlags.useTaskbarUiStateForTaskDimension;
@@ -545,7 +546,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
                     .getTaskbarUiState(context.getDisplayId());
             out.y -= uiState.getStableTaskbarHeight();
         } else {
-            if (dp.getDeviceProperties().isLargeScreen()
+            if (dp.inv.deviceType != TYPE_DESKTOP && dp.getDeviceProperties().isLargeScreen()
                     && !dp.getTaskbarProfile().isTransientTaskbar()) {
                 out.y -= dp.getTaskbarProfile().getHeight();
             }
