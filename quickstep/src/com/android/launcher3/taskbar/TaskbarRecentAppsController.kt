@@ -391,6 +391,21 @@ constructor(
                 .filter { itemInfo -> itemMarkedForDeletion?.isSameItem(itemInfo) != true }
                 .toMutableList()
 
+        if (Flags.enableTaskbarDroppedPinnedAppsInRecents()) {
+            val ignoreCount =
+                controllers.taskbarViewController?.ignorePinnedIconCountForNonDesktop ?: 0
+            if (ignoreCount > 0) {
+                // Truncate off-screen hotseat items so they are not deduped out of recents. Tasks
+                // for dropped hotseat items should be present in the recents section.
+                val numShownHotseatIcons =
+                    controllers.taskbarActivityContext.taskbarSpecsEvaluator.numShownHotseatIcons -
+                        ignoreCount
+                if (shownHotseatItems.size > numShownHotseatIcons) {
+                    shownHotseatItems = shownHotseatItems.take(numShownHotseatIcons)
+                }
+            }
+        }
+
         val showDesktopTasks =
             controllers.taskbarDesktopModeController.shouldShowDesktopTasksInTaskbar()
         if (showDesktopTasks && canShowRunningApps) {
