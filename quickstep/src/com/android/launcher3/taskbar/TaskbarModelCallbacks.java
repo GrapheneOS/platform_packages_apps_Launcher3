@@ -74,6 +74,8 @@ public class TaskbarModelCallbacks implements
     private boolean mDeferUpdatesForSUW;
     private Runnable mDeferredUpdates;
 
+    private boolean mIsDragAndDropCommit; // Model update due to a completed drag-n-drop operation.
+
     public TaskbarModelCallbacks(
             TaskbarActivityContext context, TaskbarView container) {
         mContext = context;
@@ -174,7 +176,14 @@ public class TaskbarModelCallbacks implements
      * @param updates List of item updates to be applied.
      */
     public void updateItemsForDragAndDrop(@NonNull Set<ItemInfo> updates) {
-        getTaskbarUiThread().execute(() -> bindWorkspaceItemsUpdated(updates));
+        getTaskbarUiThread().execute(() -> {
+            mIsDragAndDropCommit = true;
+            try {
+                bindWorkspaceItemsUpdated(updates);
+            } finally {
+                mIsDragAndDropCommit = false;
+            }
+        });
     }
 
     @UiThread
@@ -326,6 +335,11 @@ public class TaskbarModelCallbacks implements
             List<HandoffSuggestion> handoffSuggestions,
             boolean forceUpdateHotseat) {
         Preconditions.assertTaskbarUiThread();
+        // Drag-n-drop already handles reorder transitions. This transition would conflict, because
+        // it animates scale and alpha of added/removed icons, which we do not want for drag-n-drop.
+        if (!mIsDragAndDropCommit) {
+            mControllers.taskbarViewController.beginDelayedTransition();
+        }
         mContainer.updateItems(
                 hotseatItemInfos, recentTasks, handoffSuggestions, forceUpdateHotseat);
         mControllers.taskbarViewController.updateIconViewsRunningStates();
