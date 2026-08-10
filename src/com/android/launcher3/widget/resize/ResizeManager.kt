@@ -534,7 +534,7 @@ class ResizeManager(
      * further resizing down in the given direction.
      */
     fun canShrink(inHorizontalDirection: Boolean): Boolean {
-        val wlp = widgetView.layoutParams as CellLayoutLayoutParams
+        val wlp = widgetView.layoutParams as? CellLayoutLayoutParams ?: return false
 
         return if (inHorizontalDirection) {
             wlp.cellHSpan > resizeConstraints.minHSpan
@@ -554,7 +554,7 @@ class ResizeManager(
             "Can resize in only one direction"
         }
 
-        val lp = widgetView.layoutParams as CellLayoutLayoutParams
+        val lp = widgetView.layoutParams as? CellLayoutLayoutParams ?: return false
         val cellX = if (lp.useTmpCoords) lp.tmpCellX else lp.cellX
         val cellY = if (lp.useTmpCoords) lp.tmpCellY else lp.cellY
 
