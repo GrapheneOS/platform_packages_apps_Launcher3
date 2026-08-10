@@ -663,7 +663,9 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
      * Sets whether the user is going home based on the current gesture.
      */
     public void setUserIsNotGoingHome(boolean isNotGoingHome) {
-        mControllers.taskbarStashController.setUserIsNotGoingHome(isNotGoingHome);
+        if (mControllers != null) {
+            mControllers.taskbarStashController.setUserIsNotGoingHome(isNotGoingHome);
+        }
     }
 
     /**
