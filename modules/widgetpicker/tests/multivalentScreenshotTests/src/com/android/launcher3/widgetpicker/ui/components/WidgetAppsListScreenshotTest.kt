@@ -38,6 +38,7 @@ import com.android.launcher3.widgetpicker.shared.model.WidgetAppId
 import com.android.launcher3.widgetpicker.ui.WidgetInteractionSource
 import com.android.launcher3.widgetpicker.ui.model.DisplayableWidgetApp
 import com.android.launcher3.widgetpicker.ui.theme.WidgetPickerTheme
+import com.android.systemui.dynamiccolors.DynamicColorsVersion
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +47,7 @@ import platform.test.runner.parameterized.Parameters
 import platform.test.screenshot.DeviceEmulationSpec
 import platform.test.screenshot.Displays
 import platform.test.screenshot.getEmulatedDevicePathConfig
-import platform.test.screenshot.utils.compose.ComposeScreenshotTestRule
+import platform.test.screenshot.utils.compose.createComposeScreenshotTestRule
 
 @RunWith(ParameterizedAndroidJunit4::class)
 class WidgetAppsListScreenshotTest(emulationSpec: DeviceEmulationSpec) {
@@ -54,9 +55,10 @@ class WidgetAppsListScreenshotTest(emulationSpec: DeviceEmulationSpec) {
 
     @get:Rule(order = 1)
     val screenshotRule =
-        ComposeScreenshotTestRule(
+        createComposeScreenshotTestRule(
             emulationSpec,
             WidgetPickerGoldenPathManager(getEmulatedDevicePathConfig(emulationSpec)),
+            dynamicColorsVersion = DynamicColorsVersion.V1,
         )
 
     @Test
