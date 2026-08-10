@@ -48,7 +48,6 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.animation.Interpolator;
 import android.widget.OverScroller;
 import android.widget.ScrollView;
 
@@ -182,7 +181,7 @@ public abstract class PagedView<T extends View> extends ViewGroup {
         setHapticFeedbackEnabled(false);
         mIsRtl = Utilities.isRtl(getResources());
 
-        mScroller = new OverScroller(context, getScrollInterpolator());
+        mScroller = new OverScroller(context, SCROLL);
         mCurrentPage = 0;
         mCurrentScrollOverPage = 0;
 
@@ -196,10 +195,6 @@ public abstract class PagedView<T extends View> extends ViewGroup {
         initEdgeEffect();
         setDefaultFocusHighlightEnabled(false);
         setWillNotDraw(false);
-    }
-
-    protected Interpolator getScrollInterpolator() {
-        return SCROLL;
     }
 
     protected void initEdgeEffect() {
