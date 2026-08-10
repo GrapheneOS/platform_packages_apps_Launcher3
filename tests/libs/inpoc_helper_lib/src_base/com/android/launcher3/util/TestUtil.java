@@ -41,7 +41,8 @@ public class TestUtil {
     private static final String TAG = "TestUtil";
 
     /**
-     * Utility method to run a task synchronously which converts any exceptions to RuntimeException
+     * Utility method to run a task synchronously which converts checked exceptions to
+     * RuntimeException.
      */
     public static void runOnExecutorSync(ExecutorService executor, UncheckedRunnable task) {
         var error = new Exception[1];
@@ -54,16 +55,18 @@ public class TestUtil {
                 }
             }).get();
         } catch (Exception e) {
-            convertAndThrowRuntimeException(e);
+            convertToAndThrowUncheckedException(e);
         }
         if (error[0] != null) {
-            convertAndThrowRuntimeException(error[0]);
+            convertToAndThrowUncheckedException(error[0]);
         }
     }
 
-    private static void convertAndThrowRuntimeException(Exception e) {
+    private static void convertToAndThrowUncheckedException(Exception e) {
         if (e.getCause() instanceof RuntimeException re) {
             throw re;
+        } else if (e.getCause() instanceof Error error) {
+            throw error;
         } else if (e instanceof RuntimeException re) {
             throw re;
         } else {
