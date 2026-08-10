@@ -263,18 +263,7 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     }
 
     private boolean isTaggedAsScrollable() {
-        // TODO: Introduce new api in AppWidgetHostView to indicate whether the widget is
-        // scrollable.
-        for (int i = 0; i < this.getChildCount(); i++) {
-            View child = this.getChildAt(i);
-            final Integer layoutId = (Integer) child.getTag(android.R.id.widget_frame);
-            if (layoutId != null) {
-                // The layout id is only set to 0 when RemoteViews is created from
-                // DrawInstructions.
-                return NO_LAYOUT_ID.equals(layoutId);
-            }
-        }
-        return false;
+        return mLastRemoteViews != null && mLastRemoteViews.getDrawInstructions() != null;
     }
 
     /**
