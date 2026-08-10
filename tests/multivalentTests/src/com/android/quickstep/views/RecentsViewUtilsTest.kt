@@ -55,6 +55,7 @@ import com.android.quickstep.fallback.RecentsState
 import com.android.quickstep.fallback.RecentsState.Companion.BACKGROUND_APP
 import com.android.quickstep.fallback.RecentsState.Companion.DEFAULT
 import com.android.quickstep.fallback.RecentsState.Companion.HIDDEN
+import com.android.quickstep.orientation.RecentsPagedOrientationHandler
 import com.android.quickstep.recents.ui.viewmodel.RecentsViewRenderable
 import com.android.quickstep.split.SplitSelectStateController
 import com.android.quickstep.task.thumbnail.TaskContentView
@@ -113,10 +114,15 @@ class RecentsViewUtilsTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dp = InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
         whenever(recentsViewContainer.deviceProfile).thenReturn(dp)
+        whenever(recentsView.resources).thenReturn(context.resources)
+        val pagedOrientationHandler = mock<RecentsPagedOrientationHandler>()
+        whenever(recentsView.pagedOrientationHandler).thenReturn(pagedOrientationHandler)
+        val scroller = mock<OverScroller>()
+        whenever(recentsView.scroller).thenReturn(scroller)
+        whenever(recentsView.scrollEffects).thenReturn(scrollEffects)
         utils =
             RecentsViewUtils(
                 recentsView,
-                scrollEffects,
                 displayController,
                 DISPLAY_ID,
                 taskAnimationManager,
@@ -531,7 +537,6 @@ class RecentsViewUtilsTest {
         val utilsWithDesktop =
             RecentsViewUtils(
                 recentsView,
-                scrollEffects,
                 displayController,
                 DISPLAY_ID,
                 taskAnimationManager,
@@ -597,6 +602,7 @@ class RecentsViewUtilsTest {
     fun updateCurvedProperties_flagEnabled_ScaleTaskViews() {
         val isLargeScreen = recentsViewContainer.deviceProfile.deviceProperties.isLargeScreen
         assumeFalse(isLargeScreen)
+        whenever(recentsView.visibleTaskViewsWithIndex).thenReturn(emptySequence())
         utils.updateCurvedPropertiesForHandheld()
 
         verify(scrollEffects).applyCurveScaleToTaskViews(any())
