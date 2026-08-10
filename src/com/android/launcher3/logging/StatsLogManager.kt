@@ -748,6 +748,14 @@ constructor(
         LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_TAP_OUT(2854),
         @UiEvent(doc = "User dismissed the tip in All Apps Edu by performing the gesture.")
         LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_GESTURE(2855),
+        @UiEvent(doc = "All apps edu open animation begin.")
+        LAUNCHER_ALL_APPS_EDU_OPEN_ANIMATION_BEGIN(2941),
+        @UiEvent(doc = "All apps edu open animation end.")
+        LAUNCHER_ALL_APPS_EDU_OPEN_ANIMATION_END(2942),
+        @UiEvent(doc = "All apps edu close animation begin.")
+        LAUNCHER_ALL_APPS_EDU_CLOSE_ANIMATION_BEGIN(2944),
+        @UiEvent(doc = "All apps edu close animation end.")
+        LAUNCHER_ALL_APPS_EDU_CLOSE_ANIMATION_END(2945),
         @UiEvent(
             doc = "User enabled notification dot on app icon toggle in home screen context menu."
         )

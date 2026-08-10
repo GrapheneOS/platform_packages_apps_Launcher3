@@ -69,6 +69,10 @@ import com.android.launcher3.logging.StatsLogManager.EventEnum
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_VERTICAL_SWIPE_BEGIN
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_VERTICAL_SWIPE_END
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_CLOSE_ANIMATION_BEGIN
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_CLOSE_ANIMATION_END
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_OPEN_ANIMATION_BEGIN
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_OPEN_ANIMATION_END
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PRIVATE_SPACE_LOCK_ANIMATION_BEGIN
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PRIVATE_SPACE_LOCK_ANIMATION_END
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_PRIVATE_SPACE_UNLOCK_ANIMATION_BEGIN
@@ -277,6 +281,16 @@ object StatsLogCompatManager {
                     )
                 LAUNCHER_WIDGET_PICKER_APP_EXPAND_ANIMATION_END ->
                     InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_WIDGET_PICKER_APP_EXPAND)
+
+                LAUNCHER_ALL_APPS_EDU_OPEN_ANIMATION_BEGIN ->
+                    InteractionJankMonitorWrapper.begin(view, Cuj.CUJ_LAUNCHER_ALL_APPS_EDU_OPEN)
+                LAUNCHER_ALL_APPS_EDU_OPEN_ANIMATION_END ->
+                    InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_ALL_APPS_EDU_OPEN)
+
+                LAUNCHER_ALL_APPS_EDU_CLOSE_ANIMATION_BEGIN ->
+                    InteractionJankMonitorWrapper.begin(view, Cuj.CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE)
+                LAUNCHER_ALL_APPS_EDU_CLOSE_ANIMATION_END ->
+                    InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE)
 
                 else -> {}
             }

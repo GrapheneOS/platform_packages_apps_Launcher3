@@ -26,6 +26,8 @@ import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
 import com.android.launcher3.Utilities
+import com.android.launcher3.allapps.edu.logging.AllAppsEduCui
+import com.android.launcher3.allapps.edu.logging.LauncherAllAppsEduCuiReporter
 import com.android.launcher3.logging.StatsLogManager.EventEnum
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_DISMISSED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_GESTURE
@@ -56,6 +58,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var mTouchStartedInsidePopup = false
 
     private val viewModel by lazy { AllAppsEduViewModel(AllAppsEduPrefs(context)) }
+    private val cuiReporter by lazy {
+        LauncherAllAppsEduCuiReporter(activityContext.statsLogManager)
+    }
 
     init {
         if (activityContext is Launcher) {
@@ -82,6 +87,18 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 handleClose(animate = true)
             },
             onDismissEnd = { activityContext.dragLayer.removeView(this@AllAppsEduFloatingView) },
+            onOpenAnimationStart = {
+                cuiReporter.report(AllAppsEduCui.OPEN_ANIMATION_BEGIN, this@AllAppsEduFloatingView)
+            },
+            onOpenAnimationEnd = {
+                cuiReporter.report(AllAppsEduCui.OPEN_ANIMATION_END, this@AllAppsEduFloatingView)
+            },
+            onCloseAnimationStart = {
+                cuiReporter.report(AllAppsEduCui.CLOSE_ANIMATION_BEGIN, this@AllAppsEduFloatingView)
+            },
+            onCloseAnimationEnd = {
+                cuiReporter.report(AllAppsEduCui.CLOSE_ANIMATION_END, this@AllAppsEduFloatingView)
+            },
         )
     }
 

@@ -101,6 +101,10 @@ fun AllAppsEduPopup(
     onThumbsDownClick: (Boolean) -> Unit,
     onBackgroundClick: () -> Unit,
     onDismissEnd: () -> Unit,
+    onOpenAnimationStart: () -> Unit = {},
+    onOpenAnimationEnd: () -> Unit = {},
+    onCloseAnimationStart: () -> Unit = {},
+    onCloseAnimationEnd: () -> Unit = {},
 ) {
     var positiveFeedbackSelected by rememberSaveable { mutableStateOf(initialPositiveFeedback) }
     var negativeFeedbackSelected by rememberSaveable { mutableStateOf(initialNegativeFeedback) }
@@ -120,9 +124,22 @@ fun AllAppsEduPopup(
 
     val transition = updateTransition(targetState = state, label = "EduTransition")
 
+    LaunchedEffect(transition.targetState) {
+        when (transition.targetState) {
+            EduScreenState.VISIBLE -> onOpenAnimationStart()
+            EduScreenState.DISMISSING -> onCloseAnimationStart()
+            else -> {}
+        }
+    }
+
     LaunchedEffect(transition.currentState) {
-        if (transition.currentState == EduScreenState.DISMISSING) {
-            onDismissEnd()
+        when (transition.currentState) {
+            EduScreenState.VISIBLE -> onOpenAnimationEnd()
+            EduScreenState.DISMISSING -> {
+                onCloseAnimationEnd()
+                onDismissEnd()
+            }
+            else -> {}
         }
     }
 
