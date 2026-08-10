@@ -17,11 +17,13 @@
 package com.android.launcher3.organizer
 
 import com.android.launcher3.celllayout.CellPosMapper
+import com.android.launcher3.logging.InstanceId
+import com.android.launcher3.logging.InstanceIdSequence
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.ModelWriterFactory
-import com.android.launcher3.logging.InstanceId
-import com.android.launcher3.logging.InstanceIdSequence
+import com.android.launcher3.organizer.data.repository.WallpaperRepository
+import com.android.launcher3.organizer.data.repository.WallpaperRepositoryImpl
 import com.android.launcher3.organizer.data.repository.WidgetPreviewRepository
 import com.android.launcher3.organizer.data.repository.WidgetPreviewRepositoryImp
 import com.android.launcher3.util.SimpleBlurHelper
@@ -35,6 +37,8 @@ import dagger.Provides
 abstract class OrganizerModule {
 
     @Binds abstract fun bindSimpleBlurHelper(impl: SimpleBlurHelperImpl): SimpleBlurHelper
+
+    @Binds abstract fun bindWallpaperRepository(impl: WallpaperRepositoryImpl): WallpaperRepository
 
     @Binds
     abstract fun bindWidgetsPreviewRepository(

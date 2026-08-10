@@ -19,28 +19,28 @@ package com.android.launcher3.organizer.ui.viewmodel
 import android.app.WallpaperColors
 import android.content.Context
 import android.util.Log
+import androidx.annotation.WorkerThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.annotation.WorkerThread
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
 import com.android.launcher3.dagger.ApplicationContext
-import com.android.launcher3.LauncherSettings
-
 import com.android.launcher3.logging.InstanceId
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_ENTER
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_SURFACED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_PERSIST_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPICS_COUNT
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPIC_SURFACED
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_SURFACED
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
@@ -49,24 +49,24 @@ import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.organizer.OrganizerScope
 import com.android.launcher3.organizer.data.OrganizerTransactionContext
 import com.android.launcher3.organizer.data.repository.DeviceProfileRepository
+import com.android.launcher3.organizer.data.repository.WallpaperRepository
 import com.android.launcher3.organizer.data.repository.WidgetPreviewRepository
 import com.android.launcher3.organizer.domain.interactor.CreationSession
 import com.android.launcher3.organizer.domain.interactor.TopicProvider
+import com.android.launcher3.organizer.domain.model.TemplateArchetype
 import com.android.launcher3.organizer.domain.model.Topic
 import com.android.launcher3.organizer.domain.model.TopicClassifiedItem
-import com.android.launcher3.organizer.domain.model.TemplateArchetype
 import com.android.launcher3.util.OnColorHintListener
 import com.android.launcher3.util.WallpaperColorHints
 import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 @OrganizerScope
@@ -76,6 +76,7 @@ constructor(
     idp: InvariantDeviceProfile,
     creationSessionFactory: CreationSession.Factory,
     val widgetsRepository: WidgetPreviewRepository,
+    private val wallpaperRepository: WallpaperRepository,
     private val deviceProfileRepository: DeviceProfileRepository,
     @LightweightBackgroundContext(priority = UI)
     private val lightweightBackgroundContext: CoroutineContext,
@@ -98,7 +99,12 @@ constructor(
             }
         }
 
-    var chooseLayoutState: ChooseLayoutState by mutableStateOf(ChooseLayoutState())
+    var chooseLayoutState: ChooseLayoutState by
+        mutableStateOf(
+            ChooseLayoutState(
+                chooseLayoutGridSize = ChooseLayoutGridSize(idp.numColumns, idp.numRows)
+            )
+        )
         private set
 
     private val _createScreenState = MutableStateFlow(CreateScreenState())
@@ -119,7 +125,16 @@ constructor(
 
     init {
         statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_ENTER)
+
+        viewModelScope.launch {
+            wallpaperRepository.wallpaper.collect { bitmap ->
+                chooseLayoutState = chooseLayoutState.copy(wallpaper = bitmap?.asImageBitmap())
+            }
+        }
+
         viewModelScope.launch(lightweightBackgroundContext) {
+            wallpaperRepository.refreshWallpaper()
+
             wallpaperColorHints.registerOnColorHintsChangedListener(colorHintListener)
             colorHintListener.onColorHintsChanged(wallpaperColorHints.hints)
 
@@ -182,7 +197,8 @@ constructor(
             topicDataList.forEach { topicData ->
                 val topic = topicData.topic
                 val widgetsCount = widgetsCountByTopic[topic] ?: 0
-                statsLogManager.logger()
+                statsLogManager
+                    .logger()
                     .withTopicId(topic.id)
                     .withTopicAppsCount(topicData.icons.size)
                     .withTopicWidgetsCount(widgetsCount)
@@ -218,15 +234,15 @@ constructor(
                 updateLayouts(result.pages, result.tailoredPageIndices)
                 generatedArchetypeIds = result.archetypeIds
 
-                statsLogManager.logger()
+                statsLogManager
+                    .logger()
                     .withTopicId(topic.id)
                     .withCardinality(result.pages.size)
                     .log(LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER)
 
                 for (i in result.pages.indices) {
                     val page = result.pages[i]
-                    val archetype = result.archetypeIds.getOrNull(i)
-                        ?: TemplateArchetype.UNKNOWN
+                    val archetype = result.archetypeIds.getOrNull(i) ?: TemplateArchetype.UNKNOWN
                     val archetypeId = archetype.name
                     val appsCount = page.count {
                         it.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
@@ -235,7 +251,8 @@ constructor(
                         it.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
                     }
 
-                    statsLogManager.logger()
+                    statsLogManager
+                        .logger()
                         .withTopicId(topic.id)
                         .withTopicAppsCount(appsCount)
                         .withTopicWidgetsCount(widgetsCount)
@@ -258,10 +275,8 @@ constructor(
 
     /** Update the Layouts to be shown. Each list is a different page. */
     fun updateLayouts(items: List<List<ItemInfo>>, tailoredPageIndices: List<Int> = emptyList()) {
-        chooseLayoutState = chooseLayoutState.copy(
-            layouts = items,
-            tailoredPageIndices = tailoredPageIndices
-        )
+        chooseLayoutState =
+            chooseLayoutState.copy(layouts = items, tailoredPageIndices = tailoredPageIndices)
     }
 
     /** Update the [ChooseLayoutGridSize] for the chooseLayoutState. */
@@ -282,7 +297,7 @@ constructor(
     @WorkerThread
     private suspend fun persistAndBindScreen(
         itemsInScreen: List<ItemInfo>,
-        selectedLayoutIndex: Int
+        selectedLayoutIndex: Int,
     ) {
         withContext(NonCancellable) {
             try {
@@ -297,11 +312,13 @@ constructor(
                     it.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
                 }
 
-                val archetype = generatedArchetypeIds.getOrNull(selectedLayoutIndex)
-                    ?: TemplateArchetype.UNKNOWN
+                val archetype =
+                    generatedArchetypeIds.getOrNull(selectedLayoutIndex)
+                        ?: TemplateArchetype.UNKNOWN
                 val archetypeId = archetype.name
 
-                statsLogManager.logger()
+                statsLogManager
+                    .logger()
                     .withTopicId(activeTopic?.id ?: "")
                     .withTopicAppsCount(appsCount)
                     .withTopicWidgetsCount(widgetsCount)

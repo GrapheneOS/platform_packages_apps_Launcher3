@@ -18,6 +18,7 @@ package com.android.launcher3.organizer.ui.viewmodel
 
 import android.graphics.Point
 import android.graphics.Rect
+import androidx.compose.ui.graphics.ImageBitmap
 import com.android.launcher3.model.data.ItemInfo
 
 /** Size of the Workspace grid used for the ChooseLayoutState. */
@@ -36,5 +37,6 @@ data class ChooseLayoutState(
     val cellAspectRatio: Float = 0f,
     val topInsetPx: Int = 0,
     val bottomInsetPx: Int = 0,
+    val wallpaper: ImageBitmap? = null,
     val isWorkspaceDarkText: Boolean = false,
 )
