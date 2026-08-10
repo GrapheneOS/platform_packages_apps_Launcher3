@@ -37,7 +37,6 @@ import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
 import android.os.SystemProperties;
 
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -54,11 +53,11 @@ import com.android.launcher3.logging.InstanceIdSequence;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.taskbar.bubbles.BubbleBarController;
 import com.android.launcher3.taskbar.bubbles.BubbleControllers;
+import com.android.launcher3.util.AsyncAnimator;
 import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SafeCloseable;
-import com.android.launcher3.util.TaskbarAsyncAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.quickstep.GestureState;
 import com.android.quickstep.HomeVisibilityState;
@@ -452,7 +451,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         LauncherActivityInterface activityInterface =
                 LauncherActivityInterface.INSTANCE.get(mControllers.taskbarActivityContext);
         return enableTaskbarUiThread() ?
-                new TaskbarAsyncAnimator(getTaskbarUiThread(),
+                new AsyncAnimator(getTaskbarUiThread(),
                         MAIN_EXECUTOR,
                         () -> mTaskbarLauncherStateController.createAnimToLauncher(
                                 activityInterface.stateFromGestureEndTarget(

@@ -148,9 +148,9 @@ import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.touch.PagedOrientationHandler;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.ActivityOptionsWrapper;
+import com.android.launcher3.util.AsyncAnimator;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.StableViewInfo;
-import com.android.launcher3.util.TaskbarAsyncAnimator;
 import com.android.launcher3.views.FloatingIconView;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.quickstep.AnimatedSurfaces;
@@ -183,7 +183,6 @@ import com.android.systemui.shared.system.QuickStepContract;
 import com.android.wm.shell.shared.compat.AnimatedSurface;
 import com.android.wm.shell.shared.compat.AnimatedSurfaceUtils;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
-
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -2323,7 +2322,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
             // Syncs the app launch animation and taskbar stash animation (if exists).
             TaskbarInteractor taskbarInteractor = mLauncher.getTaskbarInteractor();
-            TaskbarAsyncAnimator taskbarStashAnimation = null;
+            AsyncAnimator taskbarStashAnimation = null;
             if (taskbarInteractor != null) {
                 taskbarInteractor.setIgnoreInAppFlagForSync(false);
 

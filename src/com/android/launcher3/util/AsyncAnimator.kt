@@ -26,7 +26,7 @@ import java.util.concurrent.Executor
  * during swipe up gesture and currently only supports [Animator.start], [Animator.end] and
  * [Animator.addListener].
  */
-class TaskbarAsyncAnimator(
+class AsyncAnimator(
     private val executor: Executor,
     private val callbackExecutor: Executor,
     animatorSupplier: () -> Animator?,
@@ -46,17 +46,21 @@ class TaskbarAsyncAnimator(
     override fun addListener(listener: Animator.AnimatorListener) {
         val listenerProxy =
             object : Animator.AnimatorListener {
-                override fun onAnimationCancel(animation: Animator) =
-                    callbackExecutor.execute { listener.onAnimationCancel(animation) }
+                override fun onAnimationCancel(animation: Animator) = callbackExecutor.execute {
+                    listener.onAnimationCancel(animation)
+                }
 
-                override fun onAnimationEnd(animation: Animator) =
-                    callbackExecutor.execute { listener.onAnimationEnd(animation) }
+                override fun onAnimationEnd(animation: Animator) = callbackExecutor.execute {
+                    listener.onAnimationEnd(animation)
+                }
 
-                override fun onAnimationRepeat(animation: Animator) =
-                    callbackExecutor.execute { listener.onAnimationRepeat(animation) }
+                override fun onAnimationRepeat(animation: Animator) = callbackExecutor.execute {
+                    listener.onAnimationRepeat(animation)
+                }
 
-                override fun onAnimationStart(animation: Animator) =
-                    callbackExecutor.execute { listener.onAnimationStart(animation) }
+                override fun onAnimationStart(animation: Animator) = callbackExecutor.execute {
+                    listener.onAnimationStart(animation)
+                }
             }
         animatorFuture.thenApplyAsync(
             { animator ->
