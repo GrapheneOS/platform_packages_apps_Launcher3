@@ -127,7 +127,7 @@ fun WorkspaceOrganizer(
     val density = LocalDensity.current
     val maxOffsetPx = with(density) { WorkspaceOrganizerDimens.contentVerticalPadding.toPx() }
 
-    val baseColor = colorResource(R.color.materialColorSurfaceDim)
+    val baseColor = colorResource(R.color.materialColorOnPrimaryFixedVariant)
     val topBarBackgroundColor by
         remember(baseColor) {
             derivedStateOf {
