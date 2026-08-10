@@ -283,6 +283,9 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
      * @param focusSearch indicates whether All Apps should be opened with search input focused.
      */
     protected void toggleAllApps(boolean focusSearch) {
+        if (mControllers == null) {
+            return;
+        }
         if (focusSearch) {
             mControllers.taskbarAllAppsController.toggleSearch();
         } else {
