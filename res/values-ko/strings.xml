@@ -309,8 +309,7 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"문제가 발생했습니다"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"화면 만들기"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"휴대전화에서 앱과 위젯을 추가할\n카테고리를 선택하세요."</string>
-    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
-    <skip />
+    <string name="organizer_tailored_badge_text" msgid="6212086787265953695">"맞춤화된"</string>
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"죄송합니다"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"레이아웃을 생성하려면 앱을 더 많이 다운로드하세요"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"앱 다운로드"</string>

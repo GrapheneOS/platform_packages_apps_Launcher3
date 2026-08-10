@@ -106,7 +106,7 @@
     <string name="pin_prediction" msgid="4196423321649756498">"Zakači predviđanje"</string>
     <string name="bubble" msgid="3072951361014076670">"Oblačić"</string>
     <string name="enable_app_lock" msgid="5606772593969266718">"Zaključavanje aplikacija"</string>
-    <string name="disable_app_lock" msgid="2252606435270354961">"Ukloni zaključavanje aplikacija"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"Ukloni zaklj. aplikacije"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Podešavanja"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Dodaj na traku zadataka"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"Ukloni sa trake zadataka"</string>
@@ -309,8 +309,7 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"Došlo je do greške"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Napravite ekran"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Odaberite kategoriju da biste dodali aplikacije\ni vidžete sa telefona"</string>
-    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
-    <skip />
+    <string name="organizer_tailored_badge_text" msgid="6212086787265953695">"Prilagođenost"</string>
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"Ups"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"Probajte da preuzmete još aplikacija da biste generisali rasporede"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"Preuzmi aplikacije"</string>

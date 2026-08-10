@@ -309,8 +309,7 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"ఏదో పొరపాటు జరిగింది"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"స్క్రీన్‌ను క్రియేట్ చేయండి"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"మీ ఫోన్ నుండి యాప్‌లను,\nవిడ్జెట్‌లను జోడించడానికి ఒక కేటగిరీని ఎంచుకోండి"</string>
-    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
-    <skip />
+    <string name="organizer_tailored_badge_text" msgid="6212086787265953695">"ప్రత్యేకమైనది"</string>
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"అయ్యో"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"లేఅవుట్‌లను జెనరేట్ చేసేందుకు మరిన్ని యాప్‌లను డౌన్‌లోడ్ చేయడానికి ట్రై చేయండి"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"యాప్‌లను పొందండి"</string>

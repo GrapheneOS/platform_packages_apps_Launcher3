@@ -309,8 +309,7 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"Адбылася памылка"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Стварыце экран"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Выберыце катэгорыю, у якую трэба дадаць праграмы\nі віджэты з тэлефона"</string>
-    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
-    <skip />
+    <string name="organizer_tailored_badge_text" msgid="6212086787265953695">"Персаналізаваны"</string>
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"Памылка"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"Каб згенерыраваць макеты, паспрабуйце спампаваць больш праграм"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"Атрымаць праграмы"</string>

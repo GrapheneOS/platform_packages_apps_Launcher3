@@ -309,8 +309,7 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"Er ging iets mis"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Scherm maken"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Kies een categorie om apps\nen widgets van je telefoon toe te voegen"</string>
-    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
-    <skip />
+    <string name="organizer_tailored_badge_text" msgid="6212086787265953695">"Op jou afgestemd"</string>
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"Oeps"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"Download meer apps om indelingen te genereren"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"Apps downloaden"</string>
