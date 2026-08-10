@@ -424,6 +424,42 @@ class TaskViewModelTest {
         }
 
     @Test
+    fun shouldDisableActionsForNoThumbnail_nullThumbnailAndUnlocked_returnsTrue() =
+        testScope.runTest {
+            val taskModelNoThumbnail = TASK_MODEL_1.copy(thumbnail = ThumbnailData())
+            whenever(getTaskUseCase.invoke(taskModelNoThumbnail.id))
+                .thenReturn(flow { emit(taskModelNoThumbnail) })
+
+            assertShouldDisableActionsForNoThumbnail(taskModelNoThumbnail.id, expectedValue = true)
+        }
+
+    @Test
+    fun shouldDisableActionsForNoThumbnail_validThumbnail_returnsFalse() = testScope.runTest {
+        val taskModelWithThumbnail =
+            TASK_MODEL_1.copy(
+                thumbnail =
+                    ThumbnailData(
+                        thumbnail = mock<android.graphics.Bitmap>(),
+                        appearance = APPEARANCE_LIGHT_THEME,
+                    )
+            )
+        whenever(getTaskUseCase.invoke(taskModelWithThumbnail.id))
+            .thenReturn(flow { emit(taskModelWithThumbnail) })
+
+        assertShouldDisableActionsForNoThumbnail(taskModelWithThumbnail.id, expectedValue = false)
+    }
+
+    @Test
+    fun shouldDisableActionsForNoThumbnail_appLocked_returnsFalse() = testScope.runTest {
+        assertShouldDisableActionsForNoThumbnail(TASK_MODEL_APP_LOCKED.id, expectedValue = false)
+    }
+
+    @Test
+    fun shouldDisableActionsForNoThumbnail_workProfileLocked_returnsFalse() = testScope.runTest {
+        assertShouldDisableActionsForNoThumbnail(TASK_MODEL_2.id, expectedValue = false)
+    }
+
+    @Test
     fun shouldShowSplash_calls_useCase() {
         val splitBounds =
             SplitBounds(
@@ -556,6 +592,8 @@ class TaskViewModelTest {
             isLiveTile = isLiveTile,
             remainingAppTimerDuration = remainingAppDuration,
             isAppLocked = isAppLocked,
+            shouldDisableActionsForNoThumbnail =
+                !isLocked && !isAppLocked && thumbnail?.thumbnail == null,
         )
 
     private fun createTaskViewModel() =
@@ -569,6 +607,15 @@ class TaskViewModelTest {
             getDesktopTaskLayoutStateUseCase = getDesktopTaskLayoutStateUseCase,
             lightweightBackgroundDispatcher = unconfinedTestDispatcher,
         )
+
+    private suspend fun assertShouldDisableActionsForNoThumbnail(
+        taskId: Int,
+        expectedValue: Boolean,
+    ) {
+        sut.onBind(TaskViewType.SINGLE, taskId)
+        val taskData = sut.state.first().tasks.first() as TaskData.Data
+        assertThat(taskData.shouldDisableActionsForNoThumbnail).isEqualTo(expectedValue)
+    }
 
     private companion object {
         private val TEST_LAYOUT_CONFIG =

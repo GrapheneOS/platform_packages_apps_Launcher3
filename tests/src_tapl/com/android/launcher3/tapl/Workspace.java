@@ -351,6 +351,15 @@ public final class Workspace extends Home {
     }
 
     /**
+     * Returns the number of icons in the hotseat.
+     *
+     * @return number of icons in the hotseat.
+     */
+    public int getHotseatAppIconCount() {
+        return mHotseat.findObjects(AppIcon.getAnyAppIconSelector()).size();
+    }
+
+    /**
      * Returns an icon for the given cell; fails if the icon doesn't exist.
      *
      * @param cellInd zero based index number of the hotseat cells.

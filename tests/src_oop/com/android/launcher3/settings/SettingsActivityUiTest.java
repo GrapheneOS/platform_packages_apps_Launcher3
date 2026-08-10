@@ -87,9 +87,9 @@ public final class SettingsActivityUiTest extends AbstractLauncherUiTest<Launche
                 "app_list_pref_screen_title", "string", launcherPackage);
         String appListText = launcherRes.getString(appListTextId);
 
-        int keyboardShowTextId = launcherRes.getIdentifier(
-                "keyboard_show", "string", launcherPackage);
-        String keyboardShowText = launcherRes.getString(keyboardShowTextId);
+        int subScreenTextId = launcherRes.getIdentifier(
+                "app_list_pref_screen_enable_two_line_title", "string", launcherPackage);
+        String subScreenText = launcherRes.getString(subScreenTextId);
 
         UiObject2 settingsList = mDevice.wait(
                 Until.findObject(By.res("android", "list")), DEFAULT_UI_TIMEOUT);
@@ -113,7 +113,7 @@ public final class SettingsActivityUiTest extends AbstractLauncherUiTest<Launche
 
         // Wait until the sub-screen is shown, looking for its preference title
         assertWithMessage("Sub-screen preference title visible")
-                .that(mDevice.wait(Until.hasObject(By.text(keyboardShowText)), DEFAULT_UI_TIMEOUT))
+                .that(mDevice.wait(Until.hasObject(By.text(subScreenText)), DEFAULT_UI_TIMEOUT))
                 .isTrue();
 
         // Assert (without timeout) that the back button is showing

@@ -243,6 +243,7 @@ import com.android.wm.shell.shared.split.SplitBounds;
 
 import kotlin.Unit;
 import kotlin.collections.CollectionsKt;
+import kotlin.sequences.Sequence;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -518,6 +519,7 @@ public abstract class RecentsView<
 
     protected final CONTAINER_TYPE mContainer;
     private final float mFastFlingVelocity;
+    private final float mFlingThresholdToShrinkTaskView;
     private final int mScrollHapticMinGapMillis;
     private final int mSplitPlaceholderSize;
     private final int mSplitPlaceholderInset;
@@ -826,8 +828,10 @@ public abstract class RecentsView<
     @Inject TaskViewDragController.Factory mTaskViewDragControllerFactory;
     @VisibleForTesting
     @Inject RecentsViewRenderableUpdater.Factory mRenderableUpdaterFactory;
+    protected final RecentsViewScrollEffects mScrollEffects;
 
-    protected final RecentsViewUtils mUtils;
+    @VisibleForTesting
+    protected RecentsViewUtils mUtils;
     protected final RecentsDismissUtils mDismissUtils;
     protected final RecentsViewRenderableUpdater mRenderableUpdater;
     @Nullable private TaskViewDragController mTaskViewDragController;
@@ -852,7 +856,8 @@ public abstract class RecentsView<
         mContainerInterface = mContainer.getContainerInterface();
 
         initialiseInjectables();
-        mUtils = mUtilsFactory.create(this, new RecentsViewScrollEffects(this));
+        mScrollEffects = new RecentsViewScrollEffects(this);
+        mUtils = mUtilsFactory.create(this);
         mDismissUtils = mDismissUtilsFactory.create(this);
         mRenderableUpdater = mRenderableUpdaterFactory.create(this, mUtils);
         if (enableTasksDragAndDropInOverview()) {
@@ -867,7 +872,8 @@ public abstract class RecentsView<
                 .getInteger(R.integer.recentsScrollHapticMinGapMillis);
         mFastFlingVelocity = getResources()
                 .getDimensionPixelSize(R.dimen.recents_fast_fling_velocity);
-
+        mFlingThresholdToShrinkTaskView = getResources()
+                .getDimensionPixelSize(R.dimen.recents_min_speed_to_reduce_highlight);
         mClearAllButton = (ClearAllButton) LayoutInflater.from(context)
                 .inflate(R.layout.overview_clear_all_button, this, false);
         mClearAllButton.setOnClickListener(this::dismissAllTasks);
@@ -2345,6 +2351,13 @@ public abstract class RecentsView<
                 outRect, getPagedOrientationHandler());
     }
 
+    /**
+     * Returns a sequence of visible task views with their corresponding index.
+     */
+    public Sequence<kotlin.Pair<Integer, TaskView>> getVisibleTaskViewsWithIndex() {
+        return mUtils.getVisibleTaskViewsWithIndex();
+    }
+
     @Override
     protected boolean computeScrollHelper() {
         boolean scrolling = super.computeScrollHelper();
@@ -2352,14 +2365,21 @@ public abstract class RecentsView<
         updateCurveProperties();
         if (scrolling || isHandlingTouch()) {
             if (scrolling) {
+                float currScrollerVelocity = mScroller.getCurrVelocity();
                 // Check if we are flinging quickly to disable high res thumbnail loading
-                isFlingingFast = mScroller.getCurrVelocity() > mFastFlingVelocity;
+                isFlingingFast = currScrollerVelocity > mFastFlingVelocity;
+                mScrollEffects.setFlingingFastToShrinkTaskView(
+                        currScrollerVelocity > mFlingThresholdToShrinkTaskView);
+            } else {
+                mScrollEffects.setFlingingFastToShrinkTaskView(false);
             }
 
             // After scrolling, update the visible task's data
             loadVisibleTaskData();
 
             recalculateTaskViewScreenEdgeIntersections();
+        } else {
+            mScrollEffects.setFlingingFastToShrinkTaskView(false);
         }
 
         // Update the high res thumbnail loader state
@@ -5611,6 +5631,10 @@ public abstract class RecentsView<
 
     public RecentsViewContainer getContainer() {
         return mContainer;
+    }
+
+    public RecentsViewScrollEffects getScrollEffects() {
+        return mScrollEffects;
     }
 
     /** Returns {@code true} if the overview tasks are displayed as a grid. */
