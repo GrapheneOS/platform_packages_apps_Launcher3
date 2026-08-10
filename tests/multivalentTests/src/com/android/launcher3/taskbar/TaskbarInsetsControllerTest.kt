@@ -50,9 +50,6 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext.PhoneMode
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.RunnableList
-import com.android.launcher3.util.rule.TestStabilityRule
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
-import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.systemui.shared.system.QuickStepContract
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE
 import com.android.users.UserType
@@ -75,16 +72,18 @@ class TaskbarInsetsControllerTest {
     @get:Rule(order = 2) val animatorTestRule = TaskbarAnimatorTestRule(this)
     @get:Rule(order = 3) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 4) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
-    @get:Rule(order = 5) val testStabilityRule = TestStabilityRule()
 
-    private val taskbarInsetsController by
-        taskbarUnitTestRule.delegate { it.taskbarInsetsController }
+    private val taskbarInsetsController by taskbarUnitTestRule.delegate {
+        it.taskbarInsetsController
+    }
     private val taskbarStashController by taskbarUnitTestRule.delegate { it.taskbarStashController }
 
-    private val bubbleBarViewController by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.get().bubbleBarViewController }
-    private val bubbleStashController by
-        taskbarUnitTestRule.delegate { it.bubbleControllers.get().bubbleStashController }
+    private val bubbleBarViewController by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.get().bubbleBarViewController
+    }
+    private val bubbleStashController by taskbarUnitTestRule.delegate {
+        it.bubbleControllers.get().bubbleStashController
+    }
     private val cueBarController by taskbarUnitTestRule.delegate { it.cueBarController }
 
     private val taskbarContext by taskbarUnitTestRule::activityContext
@@ -171,35 +170,17 @@ class TaskbarInsetsControllerTest {
 
     @Test
     @TaskbarMode(TRANSIENT)
-    @DesktopStability(flavors = LOCAL, bug = 499311489)
-    fun bubblesExpanded_transient_shadeExpanded_noInsets() {
-        assumeTrue(taskbarContext.isGestureNav) // seems on robo tests that TaskbarMode doesn't work
-        setupBubbles()
-        runOnTaskbarUiThreadSync {
-            taskbarStashController.updateAndAnimateTransientTaskbar(false, true)
-            bubbleBarViewController.addBubble(bubble, false, true, null)
-            bubbleBarViewController.setHiddenForBubbles(false)
-            bubbleBarViewController.animateExpanded(true)
-            taskbarContext.updateSysuiStateFlags(
-                QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE,
-                false, /* fromInit */
-            )
-        }
-        runOnTaskbarUiThreadSync {
-            assertThat(taskbarContext.isNotificationShadeExpanded).isTrue()
-            assertThat(bubbleBarViewController.hasBubbles()).isTrue()
-            assertThat(bubbleBarViewController.isBubbleBarVisible).isTrue()
-            assertThat(bubbleBarViewController.isExpanded).isTrue()
-            // When shade is expanded there shouldn't be any insets
-            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.isEmpty)
-                .isTrue()
-        }
+    fun bubblesExpanded_transient_shadeExpanded_onlyInsetsOnDesktop() {
+        bubblesExpanded_shadeExpanded_onlyAddsInsetsOnDesktop()
     }
 
     @Test
     @TaskbarMode(PINNED)
-    @DesktopStability(flavors = LOCAL, bug = 499311489)
-    fun bubblesExpanded_pinned_shadeExpanded_noInsets() {
+    fun bubblesExpanded_pinned_shadeExpanded_onlyAddsInsetsOnDesktop() {
+        bubblesExpanded_shadeExpanded_onlyAddsInsetsOnDesktop()
+    }
+
+    private fun bubblesExpanded_shadeExpanded_onlyAddsInsetsOnDesktop() {
         assumeTrue(taskbarContext.isGestureNav) // seems on robo tests that TaskbarMode doesn't work
         setupBubbles()
         runOnTaskbarUiThreadSync {
@@ -217,9 +198,9 @@ class TaskbarInsetsControllerTest {
             assertThat(bubbleBarViewController.hasBubbles()).isTrue()
             assertThat(bubbleBarViewController.isBubbleBarVisible).isTrue()
             assertThat(bubbleBarViewController.isExpanded).isTrue()
-            // When shade is expanded there shouldn't be any insets
-            assertThat(taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.isEmpty)
-                .isTrue()
+            val showingInsets =
+                !taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.isEmpty
+            assertThat(showingInsets).isEqualTo(taskbarContext.isDesktopFormFactor())
         }
     }
 
