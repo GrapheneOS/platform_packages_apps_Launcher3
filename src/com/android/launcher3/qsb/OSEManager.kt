@@ -45,7 +45,6 @@ import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.Preconditions
-import com.android.launcher3.util.SecureStringObserver
 import com.android.launcher3.util.SimpleBroadcastReceiver
 import com.android.launcher3.util.SimpleBroadcastReceiver.Companion.packageFilter
 import java.io.PrintWriter
@@ -57,12 +56,17 @@ import javax.inject.Inject
  * Listens to Settings.Secure and PackageManager.
  */
 @LauncherAppSingleton
-class OSEManager(
-    private val context: Context,
-    private val settingsObserver: SecureStringObserver,
+class OSEManager
+@Inject
+constructor(
+    @ApplicationContext private val context: Context,
+    private val searchRoleApi: SearchRoleApi,
     private val installHelper: InstallSessionHelper,
-    private val executor: LooperExecutor = OSE_LOOPER,
+    tracker: DaggerSingletonTracker,
+    dumpManager: DumpManager,
 ) : LauncherDumpable {
+
+    private val executor: LooperExecutor = OSE_LOOPER
 
     private val packageAvailableReceiver =
         SimpleBroadcastReceiver(context, executor) { reloadOse() }
@@ -73,11 +77,9 @@ class OSEManager(
                 ?: context.resources.getString(R.string.fallback_search_package_name))
             .ifEmpty { null }
 
-    private fun getOseConfiguredValue() = settingsObserver.getValue()?.trim()?.ifEmpty { null }
-
     /** Initialize with the current value to that there is no jump on reboot */
     private val mutableOSEInfoRef =
-        MutableListenableRef(OSEInfo(pkg = getOseConfiguredValue() ?: defaultSearchPackage))
+        MutableListenableRef(OSEInfo(pkg = searchRoleApi.getRoleHolder().getPackageOrDefault()))
 
     /**
      * Represents the current OSE Info and this should be used by consumers and listen to the value
@@ -85,32 +87,29 @@ class OSEManager(
      */
     val oseInfo = mutableOSEInfoRef.asListenable()
 
-    @Inject
-    constructor(
-        @ApplicationContext context: Context,
-        tracker: DaggerSingletonTracker,
-        installhelper: InstallSessionHelper,
-        dumpManager: DumpManager,
-    ) : this(
-        context,
-        SecureStringObserver(context, OSE_LOOPER.handler, SEARCH_ENGINE_SETTINGS_KEY),
-        installhelper,
-    ) {
-        settingsObserver.callback = Runnable { reloadOse() }
-        executor.execute { reloadOse() }
-        tracker.addCloseable(this::close)
+    init {
+        tracker.addCloseable(searchRoleApi.registerHolderChangeListener(executor) { reloadOse() })
+        tracker.addCloseable(packageAvailableReceiver)
+        tracker.addCloseable { unregisterInstallSessionTracker() }
         tracker.addCloseable(dumpManager.register(this))
+
+        executor.execute { reloadOse() }
     }
+
+    private fun RoleHolder?.getPackageOrDefault(): String? =
+        if (this == null) defaultSearchPackage else packageName
 
     @WorkerThread
     @VisibleForTesting
     fun reloadOse() {
         Preconditions.assertNonUiThread()
 
-        val oseConfiguredValue = getOseConfiguredValue()
-        val oseSettingsValue = oseConfiguredValue ?: defaultSearchPackage
-        val appInfoWrapper =
-            oseSettingsValue?.let { ApplicationInfoWrapper(context, it, myUserHandle()) }
+        val roleHolder = searchRoleApi.getRoleHolder()
+        val oseSettingsValue = roleHolder.getPackageOrDefault()
+
+        val appInfoWrapper = oseSettingsValue?.let {
+            ApplicationInfoWrapper(context, it, myUserHandle())
+        }
         val oseApkInstalled = appInfoWrapper?.run { isInstalled() && !isArchived() } ?: false
         val activeInstallSession =
             !oseApkInstalled &&
@@ -134,10 +133,9 @@ class OSEManager(
         if (!oseApkInstalled) {
             // Register to track ose package being installed.
             // Continue tracking in case the user manually installs again.
-            tracker =
-                oseSettingsValue?.let {
-                    installHelper.registerInstallTracker(SessionTrackerCallback(it))
-                }
+            tracker = oseSettingsValue?.let {
+                installHelper.registerInstallTracker(SessionTrackerCallback(it))
+            }
         }
 
         val overlayAppsList =
@@ -173,7 +171,7 @@ class OSEManager(
                 pkg = osePkg,
                 overlayTarget = overlayTarget,
                 installPending = oseApkInstallPending,
-                isOseConfigured = oseConfiguredValue != null,
+                isOseConfigured = roleHolder != null,
                 supportsSearchIntent = supportsSearchIntent,
             )
         Log.i(TAG, "reloadOse oldOseInfo= $oldOseInfo\nnewOseInfo= $newOseInfo")
@@ -200,15 +198,6 @@ class OSEManager(
     private fun unregisterInstallSessionTracker() {
         tracker?.close()
         tracker = null
-    }
-
-    @VisibleForTesting
-    fun close() {
-        settingsObserver.close()
-        executor.execute {
-            packageAvailableReceiver.close()
-            unregisterInstallSessionTracker()
-        }
     }
 
     override fun dump(prefix: String, writer: PrintWriter, args: Array<String>?) {

@@ -59,6 +59,7 @@ import com.android.launcher3.qsb.OSEManager;
 import com.android.launcher3.qsb.OseWidgetManager;
 import com.android.launcher3.qsb.OseWidgetOptionsProvider;
 import com.android.launcher3.qsb.QsbWidgetFactory;
+import com.android.launcher3.qsb.SearchRoleApi;
 import com.android.launcher3.testing.TestInformationHandler;
 import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.DaggerSingletonTracker;
@@ -146,6 +147,7 @@ public interface LauncherBaseAppComponent {
     OseWidgetManager getOseWidgetManager();
     OSEManager getOseManager();
     OseWidgetOptionsProvider getOseWidgetOptionsProvider();
+    SearchRoleApi getSearchRoleApi();
 
     TestInformationHandler getTestInformationHandler();
     TaskbarModeUtil getTaskbarModeUtil();

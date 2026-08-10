@@ -134,8 +134,8 @@ object OseWidgetController {
                 // Set the data to a blank page uri
                 view.setOnClickIntent(
                     targetView,
-                    context.appComponent.oseWidgetOptionsProvider
-                        .getSearchEngineConfigurationIntent() ?: Intent(Intent.ACTION_WEB_SEARCH),
+                    context.appComponent.searchRoleApi.getRoleConfigIntent()
+                        ?: Intent(Intent.ACTION_WEB_SEARCH),
                 )
             } else {
                 appInfo.title = title
