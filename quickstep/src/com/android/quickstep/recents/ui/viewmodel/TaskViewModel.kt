@@ -243,6 +243,8 @@ constructor(
 
     private fun mapToTaskData(taskId: TaskId, result: TaskModel?, isLiveTile: Boolean): TaskData =
         result?.let {
+            val shouldDisableActionsForNoThumbnail =
+                !result.isLocked && !result.isAppLocked && result.thumbnail?.thumbnail == null
             TaskData.Data(
                 taskId = taskId,
                 packageName = result.packageName,
@@ -255,6 +257,7 @@ constructor(
                 isLiveTile = isLiveTile && !result.isMinimized,
                 remainingAppTimerDuration = result.remainingAppDuration,
                 isAppLocked = result.isAppLocked,
+                shouldDisableActionsForNoThumbnail = shouldDisableActionsForNoThumbnail,
                 systemBarsAppearance = result.systemBarsAppearance,
             )
         } ?: TaskData.NoData(taskId)

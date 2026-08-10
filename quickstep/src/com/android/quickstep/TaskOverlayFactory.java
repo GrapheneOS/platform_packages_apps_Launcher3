@@ -147,13 +147,16 @@ public class TaskOverlayFactory {
             return mThumbnailData == null ? null : mThumbnailData.getThumbnail();
         }
         /**
-         * Returns whether the snapshot is real. If the device is locked for the user of the task,
-         * the snapshot used will be an app-theme generated snapshot instead of a real snapshot.
+         * Returns whether the snapshot is real. If the device is locked for the user of the task
+         * or App Lock is enabled on the task, the snapshot used will be an app-theme generated
+         * snapshot instead of a real snapshot.
          */
         protected boolean isRealSnapshot() {
             if (mThumbnailData == null) return false;
 
-            return mThumbnailData.isRealSnapshot && !mTaskContainer.getTask().isLocked;
+            final Task currentTask = mTaskContainer.getTask();
+            return mThumbnailData.isRealSnapshot && !currentTask.isLocked
+                    && !currentTask.isAppLockEnabled;
         }
 
         /**
@@ -219,7 +222,7 @@ public class TaskOverlayFactory {
                 mImageApi.saveScreenshot(getThumbnail(),
                         getTaskSnapshotBounds(), getTaskSnapshotInsets(), task.key);
             } else {
-                showBlockedByPolicyMessage();
+                showSnapshotBlockedMessage(task);
             }
         }
 
@@ -329,16 +332,34 @@ public class TaskOverlayFactory {
         }
 
         protected void showBlockedByPolicyMessage() {
-            ActivityContext activityContext = ActivityContext.lookupContext(
-                    mTaskContainer.getTaskView().getContext());
-            StringCache stringCache = activityContext.getStringCache();
-            String message = stringCache != null && stringCache.disabledByAdminMessage != null
+            final Context context = mTaskContainer.getTaskView().getContext();
+            final ActivityContext activityContext = ActivityContext.lookupContext(context);
+            final StringCache stringCache = activityContext.getStringCache();
+            final String message = stringCache != null && stringCache.disabledByAdminMessage != null
                     ? stringCache.disabledByAdminMessage
-                    : mTaskContainer.getTaskView().getContext().getString(
-                            R.string.blocked_by_policy);
+                    : context.getString(R.string.blocked_by_policy);
+            Snackbar.show(containerFromContext(context), message, /* onDismissed= */ null);
+        }
 
-            Snackbar.show(containerFromContext(
-                    mTaskContainer.getTaskView().getContext()), message, null);
+        protected void showSnapshotBlockedMessage(Task task) {
+            final Context context = mTaskContainer.getTaskView().getContext();
+
+            // App Lock enabled.
+            if (task.isAppLockEnabled) {
+                Snackbar.show(containerFromContext(context), R.string.blocked_by_app_lock,
+                        /* onDismissed= */ null);
+                return;
+            }
+
+            // Work profile restriction.
+            if (task.isLocked) {
+                showBlockedByPolicyMessage();
+                return;
+            }
+
+            // Snapshot unavailable.
+            Snackbar.show(containerFromContext(context), R.string.app_screenshot_unavailable,
+                    /* onDismissed= */ null);
         }
 
         /** Called when the snapshot has updated its full screen drawing parameters. */
