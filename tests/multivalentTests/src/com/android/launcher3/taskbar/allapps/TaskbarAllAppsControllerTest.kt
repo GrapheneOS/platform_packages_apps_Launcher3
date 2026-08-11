@@ -237,7 +237,11 @@ class TaskbarAllAppsControllerTest {
             context.appComponent.notificationRepository.dispatchUpdate(
                 mapOf(
                     key to
-                        DotInfo().apply { addOrUpdateNotificationKey(NotificationKeyData("key")) }
+                        DotInfo.Builder()
+                            .apply {
+                                addOrUpdateNotificationKey(NotificationKeyData("key"))
+                            }
+                            .build()
                 )
             ) {
                 it == key
@@ -266,7 +270,11 @@ class TaskbarAllAppsControllerTest {
             context.appComponent.notificationRepository.dispatchUpdate(
                 mapOf(
                     key to
-                        DotInfo().apply { addOrUpdateNotificationKey(NotificationKeyData("key")) }
+                        DotInfo.Builder()
+                            .apply {
+                                addOrUpdateNotificationKey(NotificationKeyData("key"))
+                            }
+                            .build()
                 )
             ) {
                 it == key
