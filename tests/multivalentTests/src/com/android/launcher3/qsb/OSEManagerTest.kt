@@ -427,6 +427,59 @@ class OSEManagerTest {
         assertThat(base.isDifferentFrom(other)).isTrue()
     }
 
+    @Test
+    fun `packageAvailableReceiver ignores PACKAGE_REMOVED when replacing`() {
+        doReturn(RoleHolder(GOOGLE_PACKAGE)).whenever(searchRoleApi).getRoleHolder()
+        TestUtil.runOnExecutorSync(OSE_LOOPER) { oseManager.reloadOse() }
+        assertThat(oseManager.oseInfo.value.pkg).isEqualTo(GOOGLE_PACKAGE)
+        verify(mockCallback, times(1)).invoke(any())
+
+        val appInfoNotInstalled = ApplicationInfo()
+        doReturn(appInfoNotInstalled)
+            .whenever(launcherApps)
+            .getApplicationInfo(eq(GOOGLE_PACKAGE), anyInt(), eq(Process.myUserHandle()))
+
+        val intent =
+            Intent(Intent.ACTION_PACKAGE_REMOVED).apply { putExtra(Intent.EXTRA_REPLACING, true) }
+        TestUtil.runOnExecutorSync(OSE_LOOPER) {
+            oseManager.packageAvailableReceiver.onReceive(context, intent)
+        }
+
+        // OseInfo remains GOOGLE_PACKAGE and reloadOse was not triggered
+        assertThat(oseManager.oseInfo.value.pkg).isEqualTo(GOOGLE_PACKAGE)
+        verify(mockCallback, times(1)).invoke(any())
+    }
+
+    @Test
+    fun `packageAvailableReceiver reloads OSE when PACKAGE_REMOVED and not replacing`() {
+        doReturn(RoleHolder(GOOGLE_PACKAGE)).whenever(searchRoleApi).getRoleHolder()
+        TestUtil.runOnExecutorSync(OSE_LOOPER) { oseManager.reloadOse() }
+        assertThat(oseManager.oseInfo.value.pkg).isEqualTo(GOOGLE_PACKAGE)
+        verify(mockCallback, times(1)).invoke(any())
+
+        val appInfoDisabled = ApplicationInfo()
+        appInfoDisabled.enabled = false
+        doReturn(appInfoDisabled)
+            .whenever(launcherApps)
+            .getApplicationInfo(eq(GOOGLE_PACKAGE), anyInt(), eq(Process.myUserHandle()))
+        doReturn(null).whenever(searchRoleApi).getRoleHolder()
+        val appInfoDisabledBing = ApplicationInfo()
+        appInfoDisabledBing.enabled = false
+        doReturn(appInfoDisabledBing)
+            .whenever(launcherApps)
+            .getApplicationInfo(eq(BING_PKG), anyInt(), eq(Process.myUserHandle()))
+
+        val intent =
+            Intent(Intent.ACTION_PACKAGE_REMOVED).apply { putExtra(Intent.EXTRA_REPLACING, false) }
+        TestUtil.runOnExecutorSync(OSE_LOOPER) {
+            oseManager.packageAvailableReceiver.onReceive(context, intent)
+        }
+
+        // OseInfo becomes null since package is uninstalled
+        assertThat(oseManager.oseInfo.value.pkg).isNull()
+        verify(mockCallback, times(2)).invoke(any())
+    }
+
     private fun mockResolverInfo(pkg: String) =
         ResolveInfo().apply {
             activityInfo =
