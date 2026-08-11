@@ -135,6 +135,11 @@ object StatsLogCompatManager {
         private var mInputType = SysUiStatsLog.LAUNCHER_UICHANGED__INPUT_TYPE__UNKNOWN
         private var mFeatures: Int? = null
         private var mPackageName: String? = null
+        private var mTopicId: String? = null
+        private var mTopicAppsCount: Int? = null
+        private var mTopicWidgetsCount: Int? = null
+        private var mLayoutArchetypeId: String? = null
+        private var mFolderCreatorRemoveDuplicates: Boolean? = null
 
         private var activityContext: ActivityContext? = null
 
@@ -194,6 +199,24 @@ object StatsLogCompatManager {
         override fun withFeatures(feature: Int) = apply { this.mFeatures = feature }
 
         override fun withPackageName(packageName: String?) = apply { mPackageName = packageName }
+
+        override fun withTopicId(topicId: String?) = apply { this.mTopicId = topicId }
+
+        override fun withTopicAppsCount(appsCount: Int) = apply {
+            this.mTopicAppsCount = appsCount
+        }
+
+        override fun withTopicWidgetsCount(widgetsCount: Int) = apply {
+            this.mTopicWidgetsCount = widgetsCount
+        }
+
+        override fun withLayoutArchetypeId(archetypeId: String?) = apply {
+            this.mLayoutArchetypeId = archetypeId
+        }
+
+        override fun withFolderCreatorRemoveDuplicates(removeDuplicates: Boolean) = apply {
+            this.mFolderCreatorRemoveDuplicates = removeDuplicates
+        }
 
         override fun log(event: EventEnum) {
             if (DEBUG) {
@@ -308,6 +331,7 @@ object StatsLogCompatManager {
             val dstState = mDstState
             val inputType = mInputType
             val packageName = mPackageName ?: getPackageName(atomInfo)
+            val cardinality = mCardinality ?: getCardinality(atomInfo)
 
             if (IS_VERBOSE) {
                 val name =
@@ -328,6 +352,27 @@ object StatsLogCompatManager {
 
                 if (atomInfo.hasContainerInfo()) logStringBuilder.append("\n$atomInfo")
                 packageName?.let { logStringBuilder.append("\nPackage name: $it") }
+                if (cardinality > 0) {
+                    logStringBuilder.append("\nCardinality: $cardinality")
+                }
+                mRank?.let {
+                    logStringBuilder.append("\nRank: $it")
+                }
+                mTopicId?.let {
+                    logStringBuilder.append("\nTopicId: $it")
+                }
+                mTopicAppsCount?.let {
+                    logStringBuilder.append("\nTopicAppsCount: $it")
+                }
+                mTopicWidgetsCount?.let {
+                    logStringBuilder.append("\nTopicWidgetsCount: $it")
+                }
+                mLayoutArchetypeId?.let {
+                    logStringBuilder.append("\nLayoutArchetypeId: $it")
+                }
+                mFolderCreatorRemoveDuplicates?.let {
+                    logStringBuilder.append("\nFolderCreatorRemoveDuplicates: $it")
+                }
 
                 Log.d(TAG, logStringBuilder.toString())
             }
@@ -340,9 +385,14 @@ object StatsLogCompatManager {
             if (Utilities.isRunningInTestHarness()) {
                 return
             }
-            val cardinality = mCardinality ?: getCardinality(atomInfo)
 
             val features = mFeatures ?: getFeatures(atomInfo)
+            val archetypeInt = when (mLayoutArchetypeId) {
+                "MINIMALIST" -> SysUiStatsLog.LAUNCHER_UICHANGED__LAYOUT_ARCHETYPE__MINIMALIST
+                "BALANCED" -> SysUiStatsLog.LAUNCHER_UICHANGED__LAYOUT_ARCHETYPE__BALANCED
+                "MAXIMALIST" -> SysUiStatsLog.LAUNCHER_UICHANGED__LAYOUT_ARCHETYPE__MAXIMALIST
+                else -> SysUiStatsLog.LAUNCHER_UICHANGED__LAYOUT_ARCHETYPE__LAYOUT_ARCHETYPE_UNSPECIFIED
+            }
 
             SysUiStatsLog.write(
                 SysUiStatsLog.LAUNCHER_EVENT,
@@ -377,6 +427,11 @@ object StatsLogCompatManager {
                 atomInfo.userType, /* user_type */
                 displayRotation, /* display_rotation */
                 getRecentsOrientationHandler(atomInfo), /* recents_orientation_handler */
+                mTopicId, /* topic_id */
+                mFolderCreatorRemoveDuplicates ?: false, /* folder_creator_remove_duplicates */
+                mTopicAppsCount ?: 0, /* topic_apps_count */
+                mTopicWidgetsCount ?: 0, /* topic_widgets_count */
+                archetypeInt, /* layout_archetype */
             )
         }
 

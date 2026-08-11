@@ -804,6 +804,14 @@ constructor(
                 "User attempted to paste files that are unsupported for an unspecified reason to the home screen"
         )
         LAUNCHER_HOME_SCREEN_FILES_PASTE_UNSUPPORTED_UNSPECIFIED(2912),
+        @UiEvent(doc = "User selected a category/topic in Folder Creator")
+        LAUNCHER_FOLDER_CREATOR_TOPIC_SELECTED(2913),
+        @UiEvent(doc = "A category/topic was surfaced in Folder Creator")
+        LAUNCHER_FOLDER_CREATOR_TOPIC_SURFACED(2914),
+        @UiEvent(doc = "A category/topic was surfaced in Space Creator")
+        LAUNCHER_SPACE_CREATOR_TOPIC_SURFACED(2915),
+        @UiEvent(doc = "A layout option was surfaced in Space Creator")
+        LAUNCHER_SPACE_CREATOR_LAYOUT_SURFACED(2916),
         @UiEvent(doc = "User attempted to create a new folder on the home screen")
         LAUNCHER_HOME_SCREEN_FILES_CREATE_NEW_FOLDER_ATTEMPT(2917),
         @UiEvent(doc = "Result of a user attempt to create a new folder on the home screen")
@@ -900,6 +908,21 @@ constructor(
 
         /** Set the package name of the log message. */
         fun withPackageName(packageName: String?) = this
+
+        /** Sets TopicId of log message. */
+        fun withTopicId(topicId: String?) = this
+
+        /** Sets TopicAppsCount of log message. */
+        fun withTopicAppsCount(appsCount: Int) = this
+
+        /** Sets TopicWidgetsCount of log message. */
+        fun withTopicWidgetsCount(widgetsCount: Int) = this
+
+        /** Sets LayoutArchetypeId of log message. */
+        fun withLayoutArchetypeId(archetypeId: String?) = this
+
+        /** Sets folderCreatorRemoveDuplicates of log message. */
+        fun withFolderCreatorRemoveDuplicates(removeDuplicates: Boolean) = this
 
         /** Builds the final message and logs it as [EventEnum]. */
         fun log(event: EventEnum) {}

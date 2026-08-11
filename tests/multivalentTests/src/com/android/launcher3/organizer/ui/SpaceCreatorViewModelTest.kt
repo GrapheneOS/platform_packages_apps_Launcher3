@@ -33,6 +33,8 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPAC
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_PERSIST_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPIC_SURFACED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_SURFACED
 import com.android.launcher3.model.TransactionContext
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
@@ -81,6 +83,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.times
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -135,6 +138,10 @@ class SpaceCreatorViewModelTest {
     @get:Rule val context = SandboxApplication()
     private val statsLogger: StatsLogManager.StatsLogger = mock {
         on { withCardinality(any()) } doReturn it
+        on { withTopicId(any()) } doReturn it
+        on { withTopicAppsCount(any()) } doReturn it
+        on { withTopicWidgetsCount(any()) } doReturn it
+        on { withLayoutArchetypeId(any()) } doReturn it
     }
     private val statsLogManager: StatsLogManager = mock {
         on { withDefaultInstanceId(any()) } doReturn it
@@ -251,6 +258,11 @@ class SpaceCreatorViewModelTest {
             verify(statsLogger).log(LAUNCHER_SPACE_CREATOR_ENTER)
             verify(statsLogger).withCardinality(1)
             verify(statsLogger).log(LAUNCHER_SPACE_CREATOR_TOPICS_COUNT)
+
+            verify(statsLogger).withTopicId("topic_1")
+            verify(statsLogger).withTopicAppsCount(5)
+            verify(statsLogger).withTopicWidgetsCount(0)
+            verify(statsLogger).log(LAUNCHER_SPACE_CREATOR_TOPIC_SURFACED)
         }
 
     @Test
@@ -281,8 +293,8 @@ class SpaceCreatorViewModelTest {
             advanceUntilIdle()
 
             val topic = Topic("topic_1", 101)
-            val itemsPage1 = listOf(mock<ItemInfo>())
-            val itemsPage2 = listOf(mock<ItemInfo>())
+            val itemsPage1 = listOf(ItemInfo().apply { itemType = Favorites.ITEM_TYPE_APPLICATION })
+            val itemsPage2 = listOf(ItemInfo().apply { itemType = Favorites.ITEM_TYPE_APPLICATION })
             val pages = listOf(itemsPage1, itemsPage2)
 
             fakeScreenCreationSession.generationResult =
@@ -293,7 +305,16 @@ class SpaceCreatorViewModelTest {
 
             assertThat(fakeScreenCreationSession.startGenerationCalled).isTrue()
             assertThat(fakeScreenCreationSession.lastSelectedTopics).containsExactly(topic)
+
+            verify(statsLogger, times(3)).withTopicId("topic_1")
+            verify(statsLogger).withCardinality(2)
             verify(statsLogger).log(LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER)
+
+            verify(statsLogger, times(2)).withTopicAppsCount(1)
+            verify(statsLogger, times(2)).withTopicWidgetsCount(0)
+            verify(statsLogger, times(2)).withLayoutArchetypeId("UNKNOWN")
+            verify(statsLogger, times(2)).log(LAUNCHER_SPACE_CREATOR_LAYOUT_SURFACED)
+
             assertThat(viewModel.chooseLayoutState.layouts).isEqualTo(pages)
         }
 
@@ -328,6 +349,11 @@ class SpaceCreatorViewModelTest {
             val addActions = fakeModelWriter.actions.filterIsInstance<WriterAction.AddItem>()
             assertThat(addActions).hasSize(1)
             assertThat(addActions[0].item).isEqualTo(item1)
+
+            verify(statsLogger).withTopicId("")
+            verify(statsLogger).withTopicAppsCount(1)
+            verify(statsLogger).withTopicWidgetsCount(0)
+            verify(statsLogger).withLayoutArchetypeId("UNKNOWN")
             verify(statsLogger).log(LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED)
         }
 

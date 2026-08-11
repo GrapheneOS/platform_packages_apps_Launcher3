@@ -21,12 +21,15 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.annotation.WorkerThread
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
 import com.android.launcher3.dagger.ApplicationContext
+import com.android.launcher3.LauncherSettings
+
 import com.android.launcher3.logging.InstanceId
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED
@@ -35,9 +38,12 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPAC
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_PERSIST_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPICS_COUNT
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPIC_SURFACED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_SURFACED
 import com.android.launcher3.model.IModelWriter
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.scheduleTransactionSuspending
 import com.android.launcher3.organizer.data.OrganizerTransactionContext
 import com.android.launcher3.organizer.data.repository.DeviceProfileRepository
@@ -47,6 +53,7 @@ import com.android.launcher3.organizer.domain.interactor.CreationSession
 import com.android.launcher3.organizer.domain.model.Topic
 import com.android.launcher3.organizer.domain.interactor.TopicProvider
 import com.android.launcher3.organizer.domain.model.TopicClassifiedItem
+import com.android.launcher3.organizer.domain.model.TemplateArchetype
 import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
 import com.android.launcher3.widgetpicker.shared.model.WidgetId
 import javax.inject.Inject
@@ -55,6 +62,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 @OrganizerScope
 class SpaceCreatorViewModel
@@ -86,6 +96,8 @@ constructor(
         creationSessionFactory.createSession(CreationSession.SessionType.SCREEN)
 
     private var classifiedItems: List<TopicClassifiedItem> = emptyList()
+    private var activeTopic: Topic? = null
+    private var generatedArchetypeIds: List<TemplateArchetype> = emptyList()
 
     var loadingClassification by mutableStateOf(true)
         private set
@@ -108,6 +120,11 @@ constructor(
             val appsCountByTopic =
                 classifiedItems
                     .filter { it.itemInfo is AppInfo }
+                    .groupingBy { it.topic }
+                    .eachCount()
+            val widgetsCountByTopic =
+                classifiedItems
+                    .filter { it.itemInfo is LauncherAppWidgetInfo }
                     .groupingBy { it.topic }
                     .eachCount()
             val topicDataList =
@@ -146,6 +163,17 @@ constructor(
                 .logger()
                 .withCardinality(topicDataList.size)
                 .log(LAUNCHER_SPACE_CREATOR_TOPICS_COUNT)
+
+            topicDataList.forEach { topicData ->
+                val topic = topicData.topic
+                val widgetsCount = widgetsCountByTopic[topic] ?: 0
+                statsLogManager.logger()
+                    .withTopicId(topic.id)
+                    .withTopicAppsCount(topicData.icons.size)
+                    .withTopicWidgetsCount(widgetsCount)
+                    .log(LAUNCHER_SPACE_CREATOR_TOPIC_SURFACED)
+            }
+
             if (topicDataList.isEmpty()) {
                 statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED)
             }
@@ -167,12 +195,38 @@ constructor(
      * @param topic The selected topic.
      */
     fun prepareLayoutsForTopic(topic: Topic) {
-        statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER)
+        activeTopic = topic
         viewModelScope.launch(lightweightBackgroundContext) {
             loadingGeneration = true
             val result = screenCreationSession.startGeneration(classifiedItems, listOf(topic))
             if (result is CreationSession.GenerationResult.Screens) {
                 updateLayouts(result.pages, result.tailoredPageIndices)
+                generatedArchetypeIds = result.archetypeIds
+
+                statsLogManager.logger()
+                    .withTopicId(topic.id)
+                    .withCardinality(result.pages.size)
+                    .log(LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER)
+
+                for (i in result.pages.indices) {
+                    val page = result.pages[i]
+                    val archetype = result.archetypeIds.getOrNull(i)
+                        ?: TemplateArchetype.UNKNOWN
+                    val archetypeId = archetype.name
+                    val appsCount = page.count {
+                        it.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+                    }
+                    val widgetsCount = page.count {
+                        it.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
+                    }
+
+                    statsLogManager.logger()
+                        .withTopicId(topic.id)
+                        .withTopicAppsCount(appsCount)
+                        .withTopicWidgetsCount(widgetsCount)
+                        .withLayoutArchetypeId(archetypeId)
+                        .log(LAUNCHER_SPACE_CREATOR_LAYOUT_SURFACED)
+                }
             }
             loadingGeneration = false
         }
@@ -203,16 +257,43 @@ constructor(
     /** Persists the currently selected layout to the workspace database. */
     fun addSelectedLayoutToWorkspace() {
         viewModelScope.launch(lightweightBackgroundContext) {
+            val selectedLayoutIndex = chooseLayoutState.selectedLayout
+            val itemsInScreen =
+                chooseLayoutState.layouts.getOrNull(selectedLayoutIndex) ?: return@launch
+            persistAndBindScreen(itemsInScreen, selectedLayoutIndex)
+        }
+    }
+
+    @WorkerThread
+    private suspend fun persistAndBindScreen(
+        itemsInScreen: List<ItemInfo>,
+        selectedLayoutIndex: Int
+    ) {
+        withContext(NonCancellable) {
             try {
-                val selectedLayoutIndex = chooseLayoutState.selectedLayout
-                val itemsInScreen =
-                    chooseLayoutState.layouts.getOrNull(selectedLayoutIndex) ?: return@launch
                 modelWriter.scheduleTransactionSuspending { context ->
                     organizerTransactionContextFactory.create(context).addScreen(itemsInScreen)
                 }
-                statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED)
+
+                val appsCount = itemsInScreen.count {
+                    it.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+                }
+                val widgetsCount = itemsInScreen.count {
+                    it.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
+                }
+
+                val archetype = generatedArchetypeIds.getOrNull(selectedLayoutIndex)
+                    ?: TemplateArchetype.UNKNOWN
+                val archetypeId = archetype.name
+
+                statsLogManager.logger()
+                    .withTopicId(activeTopic?.id ?: "")
+                    .withTopicAppsCount(appsCount)
+                    .withTopicWidgetsCount(widgetsCount)
+                    .withLayoutArchetypeId(archetypeId)
+                    .log(LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to persist screen")
+                Log.e(TAG, "Failed to persist screen", e)
                 statsLogManager.logger().log(LAUNCHER_SPACE_CREATOR_PERSIST_FAILED)
             }
         }

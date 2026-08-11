@@ -31,6 +31,8 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLD
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_ENTER
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_PERSIST_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_TOPIC_SELECTED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CREATOR_TOPIC_SURFACED
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.TransactionContext
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
@@ -73,6 +75,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.times
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -122,6 +125,9 @@ class FolderCreatorViewModelTest {
     @get:Rule val context = SandboxApplication()
     private val statsLogger: StatsLogManager.StatsLogger = mock {
         on { withCardinality(any()) } doReturn it
+        on { withFolderCreatorRemoveDuplicates(any()) } doReturn it
+        on { withTopicId(any()) } doReturn it
+        on { withTopicAppsCount(any()) } doReturn it
     }
     private val statsLogManager: StatsLogManager = mock {
         on { withDefaultInstanceId(any()) } doReturn it
@@ -235,6 +241,14 @@ class FolderCreatorViewModelTest {
             verify(statsLogger).log(LAUNCHER_FOLDER_CREATOR_ENTER)
             verify(statsLogger).withCardinality(2)
             verify(statsLogger).log(LAUNCHER_FOLDER_CREATOR_TOPICS_COUNT)
+
+            verify(statsLogger).withTopicId("topic_1")
+            verify(statsLogger).withTopicAppsCount(3)
+
+            verify(statsLogger).withTopicId("topic_2")
+            verify(statsLogger).withTopicAppsCount(2)
+
+            verify(statsLogger, times(2)).log(LAUNCHER_FOLDER_CREATOR_TOPIC_SURFACED)
         }
 
     @Test
@@ -317,7 +331,13 @@ class FolderCreatorViewModelTest {
 
             assertThat(fakeFolderCreationSession.startGenerationCalled).isTrue()
             assertThat(fakeFolderCreationSession.lastSelectedTopics).isEqualTo(selectedTopics)
+            verify(statsLogger).withFolderCreatorRemoveDuplicates(false)
+            verify(statsLogger).withCardinality(1)
             verify(statsLogger).log(LAUNCHER_FOLDER_CREATOR_COMPLETED)
+
+            verify(statsLogger).withTopicId("topic_1")
+            verify(statsLogger).withTopicAppsCount(0)
+            verify(statsLogger).log(LAUNCHER_FOLDER_CREATOR_TOPIC_SELECTED)
 
             // Verify folder and its items are added to database
             val addActions = fakeModelWriter.actions.filterIsInstance<WriterAction.AddItem>()
