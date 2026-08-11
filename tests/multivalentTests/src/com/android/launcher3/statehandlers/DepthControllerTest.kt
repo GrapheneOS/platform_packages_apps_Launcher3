@@ -28,6 +28,7 @@ import android.view.ViewTreeObserver
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.Flags.FLAG_ALL_APPS_SURFACE
 import com.android.launcher3.Flags.FLAG_ENABLE_EXPRESSIVE_FOLDER_EXPANSION
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherRootView
@@ -151,6 +152,7 @@ class DepthControllerTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ALL_APPS_SURFACE)
     fun test_blurWorkspaceDepthTargets() {
         // Transitioning to ALL_APPS from any state should blur the workspace depth targets.
 
@@ -196,6 +198,50 @@ class DepthControllerTest {
     }
 
     @Test
+    @EnableFlags(FLAG_ALL_APPS_SURFACE)
+    fun test_blurWorkspaceDepthTargets_allAppsSurface() {
+        // When AllApps is on a separate surface, background blur is used and workspace views are
+        // not blurred.
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.NORMAL)
+        `when`(stateManager.state).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.state).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.SPRING_LOADED)
+        `when`(stateManager.state).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.EDIT_MODE)
+        `when`(stateManager.state).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.BACKGROUND_APP)
+        `when`(stateManager.state).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.state).thenReturn(LauncherState.NORMAL)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.state).thenReturn(LauncherState.SPRING_LOADED)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.state).thenReturn(LauncherState.EDIT_MODE)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.state).thenReturn(LauncherState.OVERVIEW)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+    }
+
+    @Test
+    @DisableFlags(FLAG_ALL_APPS_SURFACE)
     fun test_blurWorkspaceDepthTargets_withTargetState() {
         // Transitioning to ALL_APPS from any state should blur the workspace depth targets.
 
@@ -226,6 +272,49 @@ class DepthControllerTest {
         assertTrue(underTest.blurWorkspaceDepthTargets())
 
         // Exiting ALL_APPS to other states such as drag-and-drop should not blur the workspace.
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.targetState).thenReturn(LauncherState.SPRING_LOADED)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.targetState).thenReturn(LauncherState.EDIT_MODE)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.targetState).thenReturn(LauncherState.OVERVIEW)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+    }
+
+    @Test
+    @EnableFlags(FLAG_ALL_APPS_SURFACE)
+    fun test_blurWorkspaceDepthTargets_withTargetState_allAppsSurface() {
+        // When AllApps is on a separate surface, background blur is used and workspace views are
+        // not blurred.
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.NORMAL)
+        `when`(stateManager.targetState).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.targetState).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.SPRING_LOADED)
+        `when`(stateManager.targetState).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.EDIT_MODE)
+        `when`(stateManager.targetState).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.BACKGROUND_APP)
+        `when`(stateManager.targetState).thenReturn(LauncherState.ALL_APPS)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
+
+        `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
+        `when`(stateManager.targetState).thenReturn(LauncherState.NORMAL)
+        assertFalse(underTest.blurWorkspaceDepthTargets())
 
         `when`(stateManager.currentStableState).thenReturn(LauncherState.ALL_APPS)
         `when`(stateManager.targetState).thenReturn(LauncherState.SPRING_LOADED)
