@@ -47,7 +47,7 @@ import javax.annotation.concurrent.ThreadSafe
  * It can either accept a pre-initialized container directly or lazily resolve it via [displayId].
  */
 @ThreadSafe
-class TaskbarRecentsViewContainerInteractor
+class RecentsViewContainerInteractor
 @AssistedInject
 constructor(
     @Assisted("displayId") displayId: Int?,
@@ -79,7 +79,7 @@ constructor(
         fun create(
             @Assisted("displayId") displayId: Int?,
             @Assisted("container") container: RecentsViewContainer?,
-        ): TaskbarRecentsViewContainerInteractor
+        ): RecentsViewContainerInteractor
     }
 
     private val internalStateListener =

@@ -46,7 +46,7 @@ class TaskbarManagerImplWrapper
 @Inject
 constructor(
     implProvider: Provider<TaskbarManagerImpl>,
-    private val interactorFactory: TaskbarRecentsViewContainerInteractor.Factory,
+    private val interactorFactory: RecentsViewContainerInteractor.Factory,
 ) : TaskbarManager {
 
     private lateinit var impl: TaskbarManagerImpl

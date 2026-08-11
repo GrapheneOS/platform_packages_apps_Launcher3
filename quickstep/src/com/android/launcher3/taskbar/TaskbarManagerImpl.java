@@ -156,7 +156,7 @@ public class TaskbarManagerImpl {
     private final Context mBaseContext;
     private final int mPrimaryDisplayId;
     private final TaskbarNavButtonCallbacks mNavCallbacks;
-    private final TaskbarRecentsViewContainerInteractor.Factory mInteractorFactory;
+    private final RecentsViewContainerInteractor.Factory mInteractorFactory;
     private final PostUnlockObject<InvariantDeviceProfile> mUnlockedIDP;
     private final ActivityManagerWrapper mActivityManagerWrapper;
     private final DesktopState mDesktopState;
@@ -182,7 +182,7 @@ public class TaskbarManagerImpl {
     private final PerDisplayRepository<PerDisplayComponent> mPerDisplayComponentRepo;
 
     private @Nullable ActivityInteractor mActivityInteractor;
-    private @Nullable TaskbarRecentsViewContainerInteractor mRecentsViewContainerInteractor;
+    private @Nullable RecentsViewContainerInteractor mRecentsViewContainerInteractor;
 
     private final DesktopVisibilityListener mDesktopVisibilityListener =
             new DesktopVisibilityListener() {
@@ -335,7 +335,7 @@ public class TaskbarManagerImpl {
             @ApplicationContext Context context,
             AllAppsActionManager allAppsActionManager,
             TaskbarNavButtonCallbacks navCallbacks,
-            TaskbarRecentsViewContainerInteractor.Factory interactorFactory,
+            RecentsViewContainerInteractor.Factory interactorFactory,
             DisplayModel.Factory<PerDisplayTaskbarResource> displayModelFactory,
             @TaskbarUi CoroutineDispatcher dispatcher,
             DesktopVisibilityController desktopVisibilityController,
@@ -742,10 +742,10 @@ public class TaskbarManagerImpl {
         mUnfoldProgressProvider.setSourceProvider(
                 mActivityInteractor.getUnfoldTransitionProvider());
 
-        TaskbarRecentsViewContainerInteractor taskbarRecentsViewContainerInteractor =
-                activityInteractor.getTaskbarRecentsViewContainerInteractor();
-        if (taskbarRecentsViewContainerInteractor != null) {
-            setRecentsViewContainerInteractor(taskbarRecentsViewContainerInteractor);
+        RecentsViewContainerInteractor recentsViewContainerInteractor =
+                activityInteractor.getRecentsViewContainerInteractor();
+        if (recentsViewContainerInteractor != null) {
+            setRecentsViewContainerInteractor(recentsViewContainerInteractor);
         }
     }
 
@@ -753,7 +753,7 @@ public class TaskbarManagerImpl {
      * Sets the current RecentsViewContainer, from which we create a TaskbarUIController.
      */
     public void setRecentsViewContainerInteractor(
-            @NonNull TaskbarRecentsViewContainerInteractor recentsViewContainerInteractor) {
+            @NonNull RecentsViewContainerInteractor recentsViewContainerInteractor) {
         mPrimaryResource.debugMsg("setRecentsViewContainerInteractor");
         if (mRecentsViewContainerInteractor == recentsViewContainerInteractor) {
             return;
@@ -800,7 +800,7 @@ public class TaskbarManagerImpl {
     private TaskbarUIController createTaskbarUIControllerForNonDefaultDisplay(int displayId) {
         debugTaskbarManager("createTaskbarUIControllerForNonDefaultDisplay", displayId);
         if (enableEnforceMainThreadRecents()) {
-            TaskbarRecentsViewContainerInteractor interactor = mInteractorFactory.create(
+            RecentsViewContainerInteractor interactor = mInteractorFactory.create(
                     displayId, /* container= */ null);
             return new FallbackTaskbarUIController(interactor);
         } else {
@@ -810,7 +810,7 @@ public class TaskbarManagerImpl {
             if (containerInterface != null) {
                 RecentsViewContainer container = containerInterface.getCreatedContainer();
                 if (container instanceof RecentsSurfaceManager) {
-                    TaskbarRecentsViewContainerInteractor interactor = mInteractorFactory.create(
+                    RecentsViewContainerInteractor interactor = mInteractorFactory.create(
                             displayId, container);
                     return new FallbackTaskbarUIController(interactor);
                 }
@@ -821,10 +821,10 @@ public class TaskbarManagerImpl {
 
     /**
      * Creates a {@link TaskbarUIController} to use while the given
-     * {@link TaskbarRecentsViewContainerInteractor} is active.
+     * {@link RecentsViewContainerInteractor} is active.
      */
     private TaskbarUIController createTaskbarUIControllerForRecentsViewContainerInteractor(
-            TaskbarRecentsViewContainerInteractor interactor,
+            RecentsViewContainerInteractor interactor,
             int displayId) {
         debugTaskbarManager("createTaskbarUIControllerForRecentsViewContainer", displayId);
         if (!isExternalDisplay(displayId)

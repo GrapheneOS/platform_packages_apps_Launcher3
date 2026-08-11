@@ -47,7 +47,7 @@ import java.io.PrintWriter;
  */
 public class FallbackTaskbarUIController extends TaskbarUIController {
 
-    private final TaskbarRecentsViewContainerInteractor mRecentsContainerInteractor;
+    private final RecentsViewContainerInteractor mRecentsContainerInteractor;
 
     private @Nullable RecentsViewInteractor mRecentsViewInteractor;
 
@@ -97,7 +97,7 @@ public class FallbackTaskbarUIController extends TaskbarUIController {
             };
 
     public FallbackTaskbarUIController(
-            TaskbarRecentsViewContainerInteractor recentsContainerInteractor) {
+            RecentsViewContainerInteractor recentsContainerInteractor) {
         mRecentsContainerInteractor = recentsContainerInteractor;
     }
 

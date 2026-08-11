@@ -48,7 +48,7 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @EnableFlags(FLAG_ENABLE_ENFORCE_MAIN_THREAD_RECENTS)
-class TaskbarRecentsViewContainerInteractorTest {
+class RecentsViewContainerInteractorTest {
 
     @get:Rule val setFlagsRule = SetFlagsRule()
 
@@ -267,8 +267,8 @@ class TaskbarRecentsViewContainerInteractorTest {
     private fun createInteractor(
         displayId: Int?,
         container: RecentsViewContainer? = null,
-    ): TaskbarRecentsViewContainerInteractor =
-        TaskbarRecentsViewContainerInteractor(
+    ): RecentsViewContainerInteractor =
+        RecentsViewContainerInteractor(
             displayId = displayId,
             container = container,
             overviewComponentObserver = overviewComponentObserver,
