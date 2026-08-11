@@ -70,6 +70,7 @@ public final class SettingsActivityUiTest extends AbstractLauncherUiTest<Launche
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
     public void testLaunchNotAsTaskRoot_showsBackButton() throws Exception {
         launchSettingsActivityFromWorkspace();
 
