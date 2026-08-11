@@ -210,4 +210,12 @@ class TaskbarUIControllerTest {
         taskbarUIController.onDestroy()
         taskbarUIController.setUserIsNotGoingHome(true)
     }
+
+    @Test
+    fun toggleAllApps_controllersNull_doesNotCrash() {
+        val controller = TaskbarUIController()
+        // mControllers is null by default when init is not called
+        controller.toggleAllApps(true)
+        controller.toggleAllApps(false)
+    }
 }
