@@ -27,6 +27,7 @@ java_defaults {
         "android.os.flags-aconfig-java",
         "android.os.multisensory.flags-aconfig-java",
         "android.multiuser.flags-aconfig-java",
+        "android.content.pm.flags-aconfig-java",
         "android.appwidget.flags-aconfig-java",
         "com.android.window.flags.window-aconfig-java",
         "android.security.flags-aconfig-java",
@@ -57,6 +58,7 @@ java_defaults {
     name: "launcher-src-flag-deps",
     static_libs: [
         "android.appwidget.flags-aconfig-java",
+        "android.content.pm.flags-aconfig-java",
         "android.companion.flags-aconfig-java",
         "android.multiuser.flags-aconfig-java",
         "android.os.multisensory.flags-aconfig-java",
