@@ -25,6 +25,7 @@ import static com.android.app.animation.Interpolators.LINEAR;
 import static com.android.launcher3.Flags.enableTaskbarDragAndDrop;
 import static com.android.launcher3.Flags.enableTaskbarIconContainer;
 import static com.android.launcher3.Flags.enableTaskbarRemoteApps;
+import static com.android.launcher3.Flags.enableTaskbarTransitionManager;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_Y;
@@ -55,6 +56,9 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.graphics.Rect;
+import android.transition.Transition;
+import android.transition.TransitionListenerAdapter;
+import android.transition.TransitionManager;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
@@ -175,6 +179,8 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
 
     private final TransitionEndBoundsChangedNotifier mTransitionEndBoundsChangedNotifier =
             new TransitionEndBoundsChangedNotifier();
+    private final TransitionListenerAdapter mTransitionListenerAdapter =
+            new TaskbarTransitionListener();
     private final TransitionListener mUpdateRunningStateOnDisappear = new TransitionListener() {
         @Override
         public void startTransition(LayoutTransition transition, ViewGroup container, View view,
@@ -191,6 +197,9 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             // Do nothing.
         }
     };
+    private final TaskbarTransitionProvider mTransitionProvider = new TaskbarTransitionProvider();
+    private boolean mTransitionsEnabled;
+    private boolean mIsTransitionRunning;
 
     @Nullable
     private Animator mTaskbarShiftXAnim;
@@ -641,7 +650,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     void updateTaskbarIconTranslationXForPinning() {
-        if (mActivity.isThreeButtonNav()) return;
+        if ((enableTaskbarTransitionManager() && mIsTransitionRunning)
+                || mActivity.isThreeButtonNav()) {
+            return;
+        }
         View[] iconViews = mTaskbarView.getIconViews();
         float scale = mTaskbarIconTranslationXForPinning.value;
         float transientTaskbarAllAppsOffset = mActivity.getResources().getDimension(
@@ -1045,7 +1057,9 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         mRunningStateController.updateRunningState(
                 btv,
                 getRunningAppState(btv),
-                /* animate = */ mTaskbarView.getLayoutTransition() != null);
+                /* animate = */ enableTaskbarTransitionManager()
+                        ? mTransitionsEnabled
+                        : mTaskbarView.getLayoutTransition() != null);
     }
 
     private BubbleTextView.RunningAppState getRunningAppState(BubbleTextView btv) {
@@ -1163,12 +1177,20 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     void notifyIconLayoutBoundsChanged() {
+        if (enableTaskbarTransitionManager()) {
+            if (!mIsTransitionRunning) {
+                mControllers.uiController.onIconLayoutBoundsChanged();
+            }
+            return;
+        }
+
         if (isAnyTaskbarAppTransitionRunning()) {
             // Defers notify until after transitions finish.
             mTransitionEndBoundsChangedNotifier.mIsCanceled = false;
-        } else {
-            mControllers.uiController.onIconLayoutBoundsChanged();
+            return;
         }
+
+        mControllers.uiController.onIconLayoutBoundsChanged();
     }
 
     public int getNumbersOfTaskbarIconsOverflowing() {
@@ -1199,7 +1221,11 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             mIsIconAlignedWithHotseat = isIconAlignedWithHotseat;
             mIsStashed = isStashed;
 
-            if (isAnyTaskbarAppTransitionRunning()) {
+            if (enableTaskbarTransitionManager()) {
+                if (mIsTransitionRunning && mTransitionsEnabled) {
+                    TransitionManager.endTransitions(mTaskbarView);
+                }
+            } else if (isAnyTaskbarAppTransitionRunning()) {
                 mTransitionEndBoundsChangedNotifier.mIsCanceled = true;
                 if (mTaskbarView.getLayoutTransition() != null) {
                     mTaskbarView.getLayoutTransition().cancel();
@@ -1559,6 +1585,15 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     /** Called when there's a change in running apps to update the UI. */
     public void commitRunningAppsToUI() {
         mModelCallbacks.commitRunningAppsToUI();
+        if (enableTaskbarTransitionManager()) {
+            if (!mTransitionsEnabled) {
+                // Enable after the first commit so that the initial recents do not animate (janky).
+                mTransitionsEnabled = true;
+                mTransitionProvider.getTransition().addListener(mTransitionListenerAdapter);
+            }
+            return;
+        }
+
         if (mTaskbarView.getLayoutTransition() == null) {
             // Set up after the first commit so that the initial recents do not animate (janky).
             TaskbarLayoutTransitionFactory factory = new TaskbarLayoutTransitionFactory(
@@ -1580,6 +1615,33 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
         }
 
         mModelCallbacks.commitHandoffSuggestionsToUI();
+    }
+
+    /** Prepares and starts a delayed transition for Taskbar updates. */
+    void beginDelayedTransition() {
+        if (!enableTaskbarTransitionManager() || !mTransitionsEnabled) {
+            return;
+        }
+        TransitionManager.endTransitions(mTaskbarView);
+        TransitionManager.beginDelayedTransition(mTaskbarView, mTransitionProvider.getTransition());
+    }
+
+    /** Prepares and starts a delayed position-only transition for Taskbar icon reordering. */
+    void beginDelayedReorderTransition() {
+        if (!enableTaskbarTransitionManager() || !mTransitionsEnabled) {
+            return;
+        }
+        // Do not end existing the transitions to smoothly animate changes in drag position.
+        TransitionManager.beginDelayedTransition(
+                mTaskbarView, mTransitionProvider.getPositionTransition());
+    }
+
+    /** Ends all active {@link TransitionManager} transitions on TaskbarView. */
+    void endTransitions() {
+        if (!enableTaskbarTransitionManager() || !mTransitionsEnabled) {
+            return;
+        }
+        TransitionManager.endTransitions(mTaskbarView);
     }
 
     /** Returns whether a LayoutTransition is currently running on any Taskbar ViewGroup. */
@@ -1749,6 +1811,31 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             if (!isAnyTaskbarAppTransitionRunning() && !mIsCanceled) {
                 mControllers.uiController.onIconLayoutBoundsChanged();
             }
+        }
+    }
+
+    private class TaskbarTransitionListener extends TransitionListenerAdapter {
+        private boolean mIsCanceled;
+
+        @Override
+        public void onTransitionStart(Transition transition) {
+            mIsCanceled = false;
+            mIsTransitionRunning = true;
+            if (mActivity.isTaskbarWindowFullscreen()) {
+                mActivity.setTaskbarWindowFullscreen(true, TASKBAR_WINDOW_ICONS_TRANSITION);
+            }
+        }
+
+        @Override
+        public void onTransitionCancel(Transition transition) {
+            mIsCanceled = true;
+        }
+
+        @Override
+        public void onTransitionEnd(Transition transition) {
+            mIsTransitionRunning = false;
+            mActivity.setTaskbarWindowFullscreen(false, TASKBAR_WINDOW_ICONS_TRANSITION);
+            if (!mIsCanceled) mControllers.uiController.onIconLayoutBoundsChanged();
         }
     }
 }

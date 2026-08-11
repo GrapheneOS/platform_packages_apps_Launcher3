@@ -926,3 +926,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_taskbar_transition_manager"
+  namespace: "launcher"
+  description: "Enables TransitionManager instead of LayoutTransition for taskbar icon animations."
+  bug: "347281365"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
