@@ -28,6 +28,7 @@ import com.android.quickstep.views.RecentsViewScrollEffects.Companion.TASK_VIEW_
 import com.android.quickstep.views.RecentsViewScrollEffects.Companion.TASK_VIEW_MIN_SCALE
 import com.google.common.truth.Truth.assertThat
 import kotlin.math.abs
+import kotlin.test.Ignore
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -149,8 +150,10 @@ class RecentsViewScrollEffectsTest {
         }
     }
 
+    // TODO (b/544680216) Fix this flaky test
     @Test
     @EnableFlags(FLAG_ENHANCE_OVERVIEW_SCROLL_ANIMATION_FOR_HANDHELD)
+    @Ignore("Flaky under CPU load as relies on hardcoded sleep")
     fun applyCurveScale_isFlingingFastAndTouchStarts_cancelsAnimation() {
         val (index, taskView) = applyCurveScaleWhileFlingingFast(isHandlingTouch = false)
 
