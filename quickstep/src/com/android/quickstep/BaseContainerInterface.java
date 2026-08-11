@@ -68,6 +68,7 @@ import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.taskbar.TaskbarUiState;
 import com.android.launcher3.taskbar.TaskbarUiStateMonitor;
 import com.android.launcher3.util.ImmediateAnimator;
+import com.android.launcher3.util.ListenableRef;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.launcher3.util.WindowBounds;
 import com.android.quickstep.fallback.RecentsState;
@@ -109,6 +110,13 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
 
     @Nullable
     public abstract CONTAINER_TYPE getCreatedContainer();
+
+    /**
+     * Returns a {@link ListenableRef} to the container instance, allowing callers to observe
+     * container lifecycle changes and creation without eagerly forcing its instantiation.
+     */
+    @NonNull
+    public abstract ListenableRef<? extends CONTAINER_TYPE> getContainerRef();
 
     /**
      * Returns the depth controller associated with this container.
@@ -276,6 +284,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
     }
 
     public abstract BaseContainerInterface.AnimationFactory prepareRecentsUI(
+            @NonNull CONTAINER_TYPE container,
             boolean activityVisible,
             Consumer<AnimatorControllerWithResistance> callback);
 

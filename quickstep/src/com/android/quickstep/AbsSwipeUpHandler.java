@@ -715,7 +715,9 @@ public abstract class AbsSwipeUpHandler<
         if (shouldPrepareRecents) {
             Runnable initAnimFactory = () -> {
                 mAnimationFactory = mContainerInterface.prepareRecentsUI(
-                        mWasLauncherAlreadyVisible, this::onAnimatorPlaybackControllerCreated);
+                        container,
+                        mWasLauncherAlreadyVisible,
+                        this::onAnimatorPlaybackControllerCreated);
                 maybeUpdateRecentsAttachedState(false /* animate */);
                 if (mGestureState.getEndTarget() != null) {
                     // Update the end target in case the gesture ended before we init.

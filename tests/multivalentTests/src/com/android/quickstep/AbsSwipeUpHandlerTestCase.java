@@ -347,7 +347,7 @@ public abstract class AbsSwipeUpHandlerTestCase<
         when(recentsContainer.createAtomicAnimationFactory()).thenReturn(mAtomicAnimationFactory);
         when(mActivityInterface.createActivityInitListener(any()))
                 .thenReturn(mContextInitListener);
-        when(mActivityInterface.prepareRecentsUI(anyBoolean(), any()))
+        when(mActivityInterface.prepareRecentsUI(any(), anyBoolean(), any()))
                 .thenReturn(mAnimationFactory);
         doReturn(recentsContainer).when(mActivityInterface).getCreatedContainer();
 

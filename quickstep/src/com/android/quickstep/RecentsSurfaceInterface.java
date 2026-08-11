@@ -96,10 +96,10 @@ public final class RecentsSurfaceInterface extends
     private final int mDisplayId;
 
     @NonNull private final RecentsSurfaceTracker mRecentsSurfaceTracker;
+    @NonNull private final MutableListenableRef<RecentsSurfaceManager> mRecentsSurfaceManager =
+            new MutableListenableRef<>(null);
 
     @NonNull private RecentsState mTargetState = BACKGROUND_APP;
-
-    @Nullable private RecentsSurfaceManager mRecentsSurfaceManager = null;
 
     @Nullable private MutableListenableRef<InputTransferToken> mHostInputTransferTokenRef;
 
@@ -143,10 +143,12 @@ public final class RecentsSurfaceInterface extends
     /** 6 */
     @Override
     public AnimationFactory<RecentsState, RecentsSurfaceManager> prepareRecentsUI(
-            boolean activityVisible, Consumer<AnimatorControllerWithResistance> callback) {
-        notifyRecentsOfOrientation();
+            @NonNull RecentsSurfaceManager container,
+            boolean activityVisible,
+            Consumer<AnimatorControllerWithResistance> callback) {
+        notifyRecentsOfOrientation(container);
         DefaultAnimationFactory factory =
-                new DefaultAnimationFactory(callback) {
+                new DefaultAnimationFactory(container, callback) {
                     @Override
                     protected void createBackgroundToOverviewAnim(
                             RecentsSurfaceManager container, PendingAnimation pa) {
@@ -176,17 +178,23 @@ public final class RecentsSurfaceInterface extends
                 mRecentsSurfaceTracker);
     }
 
+    @NonNull
+    @Override
+    public ListenableRef<RecentsSurfaceManager> getContainerRef() {
+        return mRecentsSurfaceManager;
+    }
+
     @Nullable
     @Override
     public RecentsSurfaceManager getCreatedContainer() {
-        return mRecentsSurfaceManager;
+        return mRecentsSurfaceManager.getValue();
     }
 
 
     @Override
     public TaskbarInteractor getTaskbarInteractor() {
-        return mRecentsSurfaceManager == null
-                ? null : mRecentsSurfaceManager.getTaskbarInteractor();
+        RecentsSurfaceManager container = getCreatedContainer();
+        return container == null ? null : container.getTaskbarInteractor();
     }
 
     @Override
@@ -198,10 +206,11 @@ public final class RecentsSurfaceInterface extends
     @Nullable
     @Override
     public <T extends RecentsView<?, ?>> T getVisibleRecentsView() {
-        if (mRecentsSurfaceManager == null || !mRecentsSurfaceManager.isStarted()) {
+        RecentsSurfaceManager container = getCreatedContainer();
+        if (container == null || !container.isStarted()) {
             return null;
         }
-        return mRecentsSurfaceManager.getOverviewPanel();
+        return container.getOverviewPanel();
     }
 
     @Override
@@ -217,8 +226,9 @@ public final class RecentsSurfaceInterface extends
 
     @Override
     public void onExitOverview(Runnable exitRunnable) {
+        RecentsSurfaceManager container = getCreatedContainer();
         final StateManager<RecentsState, RecentsSurfaceManager> stateManager =
-                mRecentsSurfaceManager != null ? mRecentsSurfaceManager.getStateManager() : null;
+                container != null ? container.getStateManager() : null;
         if (stateManager == null || stateManager.getState() == HIDDEN) {
             exitRunnable.run();
             notifyRecentsOfOrientation();
@@ -241,10 +251,11 @@ public final class RecentsSurfaceInterface extends
 
     @Override
     public void onLaunchTaskFailed() {
-        if (mRecentsSurfaceManager == null) {
+        RecentsSurfaceManager container = getCreatedContainer();
+        if (container == null) {
             return;
         }
-        mRecentsSurfaceManager.getStateManager().goToState(DEFAULT);
+        container.getStateManager().goToState(DEFAULT);
     }
 
     @Override
@@ -282,10 +293,8 @@ public final class RecentsSurfaceInterface extends
     @Override
     @Nullable
     public DepthController<RecentsState, RecentsSurfaceManager> getDepthController() {
-        if (mRecentsSurfaceManager == null) {
-            return null;
-        }
-        return mRecentsSurfaceManager.getDepthController();
+        RecentsSurfaceManager container = getCreatedContainer();
+        return container == null ? null : container.getDepthController();
     }
 
     @Override
@@ -309,7 +318,8 @@ public final class RecentsSurfaceInterface extends
 
     @Override
     public boolean shouldHandleBackGesture() {
-        return mRecentsSurfaceManager != null && mRecentsSurfaceManager.isStarted();
+        RecentsSurfaceManager container = getCreatedContainer();
+        return container != null && container.isStarted();
     }
 
     public boolean isResumed() {
@@ -317,27 +327,30 @@ public final class RecentsSurfaceInterface extends
     }
 
     public boolean isStarted() {
-        return mRecentsSurfaceManager != null && mRecentsSurfaceManager.isStarted();
+        RecentsSurfaceManager container = getCreatedContainer();
+        return container != null && container.isStarted();
     }
 
     public void setRecentsSurfaceManager(@Nullable RecentsSurfaceManager recentsSurfaceManager) {
-        mRecentsSurfaceManager = recentsSurfaceManager;
+        mRecentsSurfaceManager.dispatchValue(recentsSurfaceManager);
     }
 
     @Nullable
     public SurfaceControl getOverviewOverlay() {
-        if (mRecentsSurfaceManager == null) {
-            return null;
-        }
-        return mRecentsSurfaceManager.getOverviewOverlay();
+        RecentsSurfaceManager container = getCreatedContainer();
+        return container == null ? null : container.getOverviewOverlay();
     }
 
     private void notifyRecentsOfOrientation() {
-        if (mRecentsSurfaceManager == null) {
+        notifyRecentsOfOrientation(getCreatedContainer());
+    }
+
+    private void notifyRecentsOfOrientation(@Nullable RecentsSurfaceManager container) {
+        if (container == null) {
             return;
         }
         // reset layout on swipe to home
-        ((RecentsView) mRecentsSurfaceManager.getOverviewPanel()).reapplyActiveRotation();
+        ((RecentsView) container.getOverviewPanel()).reapplyActiveRotation();
     }
 
     /**
@@ -350,10 +363,11 @@ public final class RecentsSurfaceInterface extends
 
     public void switchRunningTaskViewToScreenshot(
             HashMap<Integer, ThumbnailData> thumbnailDatas, Runnable runnable) {
-        if (mRecentsSurfaceManager == null) {
+        RecentsSurfaceManager container = getCreatedContainer();
+        if (container == null) {
             return;
         }
-        RecentsView recentsView = mRecentsSurfaceManager.getOverviewPanel();
+        RecentsView recentsView = container.getOverviewPanel();
         if (recentsView == null) {
             if (runnable != null) {
                 runnable.run();
@@ -428,51 +442,55 @@ public final class RecentsSurfaceInterface extends
 
     class DefaultAnimationFactory implements AnimationFactory<RecentsState, RecentsSurfaceManager> {
 
+        private final RecentsSurfaceManager mContainer;
         private final RecentsState mStartState;
         private final Consumer<AnimatorControllerWithResistance> mCallback;
 
         private boolean mIsAttachedToWindow;
         private boolean mHasEverAttachedToWindow;
 
-        DefaultAnimationFactory(Consumer<AnimatorControllerWithResistance> callback) {
+        DefaultAnimationFactory(@NonNull RecentsSurfaceManager container,
+                Consumer<AnimatorControllerWithResistance> callback) {
+            mContainer = container;
             mCallback = callback;
 
-            mStartState = mRecentsSurfaceManager.getStateManager().getState();
+            mStartState = mContainer.getStateManager().getState();
         }
 
-        protected void initBackgroundStateUI() {
+        protected RecentsSurfaceManager initBackgroundStateUI() {
             RecentsState resetState = mStartState;
             if (mStartState.shouldDisableRestore()) {
-                resetState = mRecentsSurfaceManager.getStateManager().getRestState();
+                resetState = mContainer.getStateManager().getRestState();
             }
-            mRecentsSurfaceManager.getStateManager().setRestState(resetState);
-            mRecentsSurfaceManager.getStateManager().goToState(mBackgroundState, false);
+            mContainer.getStateManager().setRestState(resetState);
+            mContainer.getStateManager().goToState(mBackgroundState, false);
             onInitBackgroundStateUI();
+            return mContainer;
         }
 
         @Override
         public void createContainerInterface(
                 long transitionLength, boolean runningOverHome, boolean isTrackpad) {
             PendingAnimation pa = new PendingAnimation(transitionLength * 2);
-            createBackgroundToOverviewAnim(mRecentsSurfaceManager, pa);
+            createBackgroundToOverviewAnim(mContainer, pa);
             AnimatorPlaybackController controller = pa.createPlaybackController();
-            mRecentsSurfaceManager.getStateManager().setCurrentUserControlledAnimation(controller);
+            mContainer.getStateManager().setCurrentUserControlledAnimation(controller);
 
             // Since we are changing the start position of the UI, reapply the state, at the end
             controller.setEndAction(() -> {
-                mRecentsSurfaceManager.getStateManager().goToState(
+                mContainer.getStateManager().goToState(
                         controller.getInterpolatedProgress() > 0.5 ? mTargetState
                                 : mBackgroundState,
                         /* animated= */ false);
             });
 
-            RecentsView recentsView = mRecentsSurfaceManager.getOverviewPanel();
+            RecentsView recentsView = mContainer.getOverviewPanel();
             AnimatorControllerWithResistance controllerWithResistance =
                     AnimatorControllerWithResistance.createForRecents(
                             controller,
-                            mRecentsSurfaceManager,
+                            mContainer,
                             recentsView.getPagedViewOrientedState(),
-                            mRecentsSurfaceManager.getDeviceProfile(),
+                            mContainer.getDeviceProfile(),
                             recentsView,
                             RECENTS_SCALE_PROPERTY,
                             recentsView,
@@ -484,7 +502,7 @@ public final class RecentsSurfaceInterface extends
             // Creating the activity controller animation sometimes reapplies the launcher state
             // (because we set the animation as the current state animation), so we reapply the
             // attached state here as well to ensure recents is shown/hidden appropriately.
-            if (DisplayController.getNavigationMode(mRecentsSurfaceManager)
+            if (DisplayController.getNavigationMode(mContainer)
                     == NavigationMode.NO_BUTTON) {
                 setRecentsAttachedToAppWindow(mIsAttachedToWindow, false, false);
             }
@@ -492,7 +510,7 @@ public final class RecentsSurfaceInterface extends
 
         @Override
         public RecentsSurfaceManager getContainer() {
-            return mRecentsSurfaceManager;
+            return mContainer;
         }
 
         @Override

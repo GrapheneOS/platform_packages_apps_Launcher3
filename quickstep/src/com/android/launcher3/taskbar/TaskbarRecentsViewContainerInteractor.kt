@@ -16,11 +16,14 @@
 
 package com.android.launcher3.taskbar
 
+import android.util.Log
 import androidx.annotation.MainThread
+import androidx.annotation.VisibleForTesting
 import com.android.launcher3.ActivityInteractor
 import com.android.launcher3.OverviewFlags.enableEnforceMainThreadRecents
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.statemanager.StateManager
+import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.util.ThreadSafeRunnableList
 import com.android.quickstep.OverviewComponentObserver
 import com.android.quickstep.RecentsActivity
@@ -49,15 +52,22 @@ class TaskbarRecentsViewContainerInteractor
 constructor(
     @Assisted("displayId") displayId: Int?,
     @Assisted("container") @Volatile private var container: RecentsViewContainer?,
-    private val overviewComponentObserver: OverviewComponentObserver,
+    overviewComponentObserver: OverviewComponentObserver,
     @Ui @MainThread private val mainExecutor: Executor,
     private val topTaskTracker: TopTaskTracker,
 ) {
 
-    val displayId: Int
+    @VisibleForTesting val displayId: Int
 
     // Queue of pending operations to run once the container resolves.
     private val pendingOperations = ThreadSafeRunnableList()
+
+    private val externalStateListeners =
+        CopyOnWriteArrayList<StateManager.StateListener<RecentsState>>()
+
+    @Volatile private var isDestroyed = false
+    @Volatile private var taskbarInteractor: TaskbarInteractor? = null
+    private var containerCloseable: SafeCloseable? = null
 
     @AssistedFactory
     interface Factory {
@@ -71,10 +81,6 @@ constructor(
             @Assisted("container") container: RecentsViewContainer?,
         ): TaskbarRecentsViewContainerInteractor
     }
-
-    private var taskbarInteractor: TaskbarInteractor? = null
-    private val externalStateListeners =
-        CopyOnWriteArrayList<StateManager.StateListener<RecentsState>>()
 
     private val internalStateListener =
         object : StateManager.StateListener<RecentsState> {
@@ -96,25 +102,43 @@ constructor(
             this.displayId = passedContainer.asContext().displayId
             passedContainer.getRecentsStateManager()?.addStateListener(internalStateListener)
         } else {
-            this.displayId =
+            val nonNullDisplayId =
                 requireNotNull(displayId) { "Either container or displayId must be non-null" }
-            mainExecutor.execute { resolveContainer() }
+            this.displayId = nonNullDisplayId
+            val containerInterface =
+                overviewComponentObserver.getContainerInterface(nonNullDisplayId)
+            val containerRef = containerInterface?.containerRef
+            if (containerRef != null) {
+                containerCloseable =
+                    containerRef.forEach(mainExecutor) { resolvedContainer ->
+                        if (resolvedContainer != null) {
+                            onContainerResolved(resolvedContainer)
+                        }
+                    }
+            } else {
+                Log.e(
+                    TAG,
+                    "containerInterface or containerRef is null for displayId=$nonNullDisplayId",
+                )
+            }
         }
     }
 
     @MainThread
-    private fun resolveContainer(): RecentsViewContainer? {
-        container?.let {
-            return it
+    private fun onContainerResolved(resolved: RecentsViewContainer) {
+        // Checking isDestroyed to prevent any race condition where a resolution task already queued
+        // on mainExecutor executes after onDestroy(), ensuring state listeners are never added to a
+        // container after destruction.
+        if (isDestroyed || container != null) {
+            return
         }
+        container = resolved
+        containerCloseable?.close()
+        containerCloseable = null
 
-        val resolved = overviewComponentObserver.getContainerInterface(displayId)?.createdContainer
-        if (resolved != null) {
-            resolved.getRecentsStateManager()?.addStateListener(internalStateListener)
-            container = resolved
-            pendingOperations.complete()
-        }
-        return resolved
+        taskbarInteractor?.let { resolved.setTaskbarInteractor(it) }
+        resolved.getRecentsStateManager()?.addStateListener(internalStateListener)
+        pendingOperations.complete()
     }
 
     private fun RecentsViewContainer.getRecentsStateManager(): StateManager<RecentsState, *>? =
@@ -131,7 +155,7 @@ constructor(
      * Executes the given task once the [RecentsViewContainer] is resolved.
      *
      * If the container is already available, the task is executed immediately on the caller thread.
-     * Otherwise, the task is queued as a pending operation, and a resolution attempt is scheduled.
+     * Otherwise, the task is queued as a pending operation.
      */
     fun whenContainerAvailable(task: (RecentsViewContainer) -> Unit) {
         val resolvedContainer = container
@@ -139,14 +163,13 @@ constructor(
             task(resolvedContainer)
         } else {
             pendingOperations.addTask(mainExecutor) { container?.let(task) }
-            mainExecutor.execute { resolveContainer() }
         }
     }
 
     /** Sets or clears the taskbar interactor callback. This is thread-safe (@AnyThread). */
     fun setTaskbarInteractor(interactor: TaskbarInteractor?) {
         taskbarInteractor = interactor
-        whenContainerAvailable { container -> container.setTaskbarInteractor(interactor) }
+        container?.setTaskbarInteractor(interactor)
     }
 
     /**
@@ -177,6 +200,9 @@ constructor(
 
     /** Clears all pending operations and releases callbacks. */
     fun onDestroy() {
+        isDestroyed = true
+        containerCloseable?.close()
+        containerCloseable = null
         pendingOperations.removeAll()
         externalStateListeners.clear()
         val currentContainer = container
@@ -196,5 +222,9 @@ constructor(
         //  thread without blocking (which could cause deadlocks in tests).
         val topTask = topTaskTracker.getCachedTopTask(true, displayId)
         return topTask.isHomeTask || topTask.isRecentsTask
+    }
+
+    private companion object {
+        private const val TAG = "TaskbarRecentsInteractor"
     }
 }
