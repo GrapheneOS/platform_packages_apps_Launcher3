@@ -100,6 +100,7 @@ import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
 import com.android.launcher3.composelib.components.detectDragGesturesByPointerType
+import com.android.launcher3.organizer.ui.view.WorkspacePageSynchronizer
 import com.android.launcher3.organizer.ui.viewmodel.DragAndDropWorkspaceState
 import com.android.launcher3.organizer.ui.viewmodel.WorkspaceOrganizerUiState
 import com.android.launcher3.organizer.ui.viewmodel.WorkspacePage
@@ -119,6 +120,12 @@ fun WorkspaceOrganizer(
     onMoveSelectedWorkspacePage: (Int) -> Unit,
     onRemoveSelectedWorkspacePage: () -> Unit,
 ) {
+    val pageSynchronizer = remember { WorkspacePageSynchronizer() }
+
+    LaunchedEffect(uiState.selectedPageId, uiState.pages) {
+        pageSynchronizer.syncCurrentPage(uiState.selectedPageId, uiState.pages)
+    }
+
     val selectedPageIndex =
         remember(uiState.selectedPageId, uiState.pages) {
             uiState.pages.indexOfFirst { it.pageId == uiState.selectedPageId }.coerceAtLeast(0)
