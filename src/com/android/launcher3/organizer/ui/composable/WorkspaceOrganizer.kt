@@ -244,7 +244,7 @@ fun WorkspaceOrganizer(
                     title = {},
                     navigationIcon = { OrganizerCloseButton(::runExitAnimation) },
                     actions = {
-                        if (!Flags.isolateWorkspaceOrganizer()) {
+                        if (Flags.condoPlanner()) {
                             OrganizerAddScreenButton(onNavigateToSpaceCreator)
                         }
                     },
@@ -371,7 +371,7 @@ private fun WorkspaceOrganizerContent(
                             ),
                 )
             }
-            if (!Flags.isolateWorkspaceOrganizer()) {
+            if (Flags.condoPlanner()) {
                 item {
                     WorkspaceOrganizerAddPage(
                         progress = progress,
