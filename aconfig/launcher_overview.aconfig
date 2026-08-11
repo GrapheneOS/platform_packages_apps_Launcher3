@@ -214,6 +214,13 @@ flag {
     namespace: "launcher_overview"
     description: "Block new gestures from interrupting an ongoing trackpad transition to Overview."
     bug: "527000437"
+}
+
+flag {
+    name: "allow_floating_tasks_in_recents_window"
+    namespace: "launcher_overview"
+    description: "Allows floating tasks and translucent overlays to remain on top of the RecentsWindow without closing it."
+    bug: "529849329"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
