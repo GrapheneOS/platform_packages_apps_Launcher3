@@ -724,16 +724,6 @@ flag {
 }
 
 flag {
-  name: "enable_surgical_shortcut_sync"
-  namespace: "launcher"
-  description: "Enables surgical, package-isolated deep shortcut synchronization to prevent accidental unpinning during restoration and prediction updates."
-  bug: "40557224"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "large_screen_popup_menu_animation"
   namespace: "launcher"
   description: "Skips the popup menu animation for large screen devices."
