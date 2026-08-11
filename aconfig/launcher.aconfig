@@ -916,3 +916,13 @@ flag {
   description: "Gates the performance experiment that disables full-page hardware layer caching and moves it to individual shortcuts and widgets during swipes."
   bug: "539409226"
 }
+
+flag {
+  name: "enable_taskbar_dropped_pinned_apps_in_recents"
+  namespace: "launcher"
+  description: "Includes hotseat icons truncated from hotseat in taskbar recents."
+  bug: "544461356"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

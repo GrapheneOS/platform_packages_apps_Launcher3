@@ -283,6 +283,9 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
      * @param focusSearch indicates whether All Apps should be opened with search input focused.
      */
     protected void toggleAllApps(boolean focusSearch) {
+        if (mControllers == null) {
+            return;
+        }
         if (focusSearch) {
             mControllers.taskbarAllAppsController.toggleSearch();
         } else {
@@ -663,7 +666,9 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
      * Sets whether the user is going home based on the current gesture.
      */
     public void setUserIsNotGoingHome(boolean isNotGoingHome) {
-        mControllers.taskbarStashController.setUserIsNotGoingHome(isNotGoingHome);
+        if (mControllers != null) {
+            mControllers.taskbarStashController.setUserIsNotGoingHome(isNotGoingHome);
+        }
     }
 
     /**

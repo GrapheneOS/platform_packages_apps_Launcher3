@@ -74,4 +74,6 @@ object OverviewFlags {
         Flags.enableWorkspaceAnimationForOverviewTransitionFromDesk()
 
     @JvmStatic fun useTaskbarUiStateForTaskDimension() = Flags.useTaskbarUiStateForTaskDimension()
+
+    @JvmStatic fun allowFloatingTasksInRecentsWindow() = Flags.allowFloatingTasksInRecentsWindow()
 }

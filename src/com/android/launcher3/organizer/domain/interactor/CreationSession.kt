@@ -22,6 +22,7 @@ import com.android.launcher3.model.data.ItemInfo
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Qualifier
+import com.android.launcher3.organizer.domain.model.TemplateArchetype
 import com.android.launcher3.organizer.domain.model.Topic
 import com.android.launcher3.organizer.domain.model.TopicClassifiedItem
 
@@ -52,6 +53,7 @@ interface CreationSession {
         data class Screens(
             val pages: List<List<ItemInfo>>,
             val tailoredPageIndices: List<Int> = emptyList(),
+            val archetypeIds: List<TemplateArchetype> = emptyList(),
         ) : GenerationResult()
 
         /** Represents a list of [FolderInfo] objects. */

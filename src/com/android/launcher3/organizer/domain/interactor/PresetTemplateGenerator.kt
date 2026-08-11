@@ -21,6 +21,7 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.util.CellAndSpan
+import com.android.launcher3.organizer.domain.model.TemplateArchetype
 import com.android.launcher3.organizer.domain.model.TemplateGenerationParams
 import com.android.launcher3.organizer.domain.model.Template
 import com.android.launcher3.organizer.domain.model.TemplateItem
@@ -57,7 +58,8 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
                         gridSize,
                         widgetPlacements,
                         params.availableAppCount,
-                        spec.maxAppRows
+                        spec.maxAppRows,
+                        spec.archetype
                     )
                 )
             }
@@ -82,7 +84,8 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
         gridSize: Point,
         widgetSpecs: List<CellAndSpan>,
         availableAppCount: Int,
-        maxAppRows: Int
+        maxAppRows: Int,
+        archetype: TemplateArchetype,
     ): Template {
         val items = mutableListOf<TemplateItem>()
 
@@ -111,19 +114,19 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
             }
         }
 
-        return Template(items)
+        return Template(items, archetype)
     }
 
     companion object {
         private val minimalistSpec = TemplateSpec(
-            name = "Minimalist",
+            archetype = TemplateArchetype.MINIMALIST,
             maxAppRows = 1,
             canShow = { gridSize, availableAppCount, _, _ -> availableAppCount >= gridSize.x },
             selectWidgets = { _, _, _, _ -> emptyList() }
         )
 
         private val balancedSpec = TemplateSpec(
-            name = "Balanced",
+            archetype = TemplateArchetype.BALANCED,
             maxAppRows = 2,
             canShow = { gridSize, _, num2x2, _ ->
                 num2x2 >= 1 && gridSize.x >= 2 && gridSize.y >= 2
@@ -149,7 +152,7 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
         )
 
         private val maximalistSpec = TemplateSpec(
-            name = "Maximalist",
+            archetype = TemplateArchetype.MAXIMALIST,
             maxAppRows = 2,
             canShow = { gridSize, _, num2x2, num4x2 ->
                 (num2x2 >= 1 && gridSize.x >= 2 && gridSize.y >= 2) ||
@@ -223,7 +226,7 @@ class PresetTemplateGenerator @Inject constructor() : TemplateGenerator {
 }
 
 private data class TemplateSpec(
-    val name: String,
+    val archetype: TemplateArchetype,
     val maxAppRows: Int,
     val canShow: (gridSize: Point, availableAppCount: Int, num2x2: Int, num4x2: Int) -> Boolean,
     val selectWidgets: (num2x2: Int, num4x2: Int, gridSize: Point, random: Random)

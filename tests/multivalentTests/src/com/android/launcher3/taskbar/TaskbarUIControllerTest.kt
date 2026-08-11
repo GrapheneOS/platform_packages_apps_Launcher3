@@ -204,4 +204,18 @@ class TaskbarUIControllerTest {
         assert((capturedIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
         assert((capturedIntent.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK) != 0)
     }
+
+    @Test
+    fun setUserIsNotGoingHome_afterDestroy_doesNotCrash() {
+        taskbarUIController.onDestroy()
+        taskbarUIController.setUserIsNotGoingHome(true)
+    }
+
+    @Test
+    fun toggleAllApps_controllersNull_doesNotCrash() {
+        val controller = TaskbarUIController()
+        // mControllers is null by default when init is not called
+        controller.toggleAllApps(true)
+        controller.toggleAllApps(false)
+    }
 }

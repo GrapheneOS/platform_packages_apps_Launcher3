@@ -53,9 +53,6 @@ import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.MultiTranslateDelegate
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
-import com.android.launcher3.util.rule.TestStabilityRule
-import com.android.launcher3.util.rule.TestStabilityRule.DesktopStability
-import com.android.launcher3.util.rule.TestStabilityRule.LOCAL
 import com.android.users.UserType
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.BubbleInfo
@@ -105,7 +102,6 @@ class TaskbarViewControllerTest(deviceName: String) {
     @get:Rule(order = 1) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
     @get:Rule(order = 3) val setFlagsRule = SetFlagsRule()
-    @get:Rule val testStabilityRule = TestStabilityRule()
 
     private val taskbarViewController by taskbarUnitTestRule.delegate { it.taskbarViewController }
 
@@ -344,12 +340,23 @@ class TaskbarViewControllerTest(deviceName: String) {
     }
 
     @Test
-    @DesktopStability(flavors = LOCAL, bug = 486204663)
-    fun testUpdateDescriptionWithRunningState_runningTaskOutsideDesktop_noStateInDescription() {
+    @TaskbarMode(Mode.TRANSIENT) // Set taskbar mode explicitly so it's not decided by DUT
+    fun updateDescriptionWithRunningState_outsideDesktop_noStateInDescription() {
         setPrimaryDisplayInDesktopMode(false)
         val btv = createTestBtv(TEST_TASK, RUNNING)
         taskbarViewController.updateDescriptionWithRunningState(btv)
         assertThat(btv.contentDescription).isEqualTo(TEST_DESCRIPTION)
+    }
+
+    @Test
+    @TaskbarMode(Mode.DESKTOP_TASKBAR)
+    fun updateDescriptionWithRunningState_outsideDesktop_desktopTaskbar_stateInDescription() {
+        setPrimaryDisplayInDesktopMode(false)
+        val btv = createTestBtv(TEST_TASK, RUNNING)
+        taskbarViewController.updateDescriptionWithRunningState(btv)
+
+        assertThat(btv.contentDescription.toString())
+            .contains(context.getString(R.string.app_running_state_description))
     }
 
     @Test

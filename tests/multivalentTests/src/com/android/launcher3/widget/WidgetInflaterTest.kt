@@ -38,16 +38,6 @@ class WidgetInflaterTest {
     }
 
     @Test
-    fun inflateAppWidget_whenSafeModeEnabled_returnsPendingType() {
-        val widgetInflater = WidgetInflater(context, isSafeModeEnabled = true)
-        val info = LauncherAppWidgetInfo()
-
-        val result = widgetInflater.inflateAppWidget(info)
-
-        assertThat(result.type).isEqualTo(WidgetInflater.TYPE_PENDING)
-    }
-
-    @Test
     fun inflateAppWidget_whenInvalidIdAndProviderNull_returnsDeleteWithMissingProviderError() {
         val widgetInflater = WidgetInflater(context, isSafeModeEnabled = false)
         val info =
@@ -108,7 +98,60 @@ class WidgetInflaterTest {
 
         val result = widgetInflater.inflateAppWidget(info)
 
+        assertThat(result.type).isEqualTo(WidgetInflater.TYPE_DELETE)
         assertThat(result.restoreErrorType).isEqualTo(RestoreError.ZOMBIE_WIDGET)
         assertThat(result.reason).contains("Zombie Widget")
+    }
+
+    @Test
+    fun inflateAppWidget_whenPendingStatusWithUninstalledPackage_returnsPendingTypeWithInvalidWidgetId() {
+        val widgetInflater = WidgetInflater(context, isSafeModeEnabled = false)
+        val info =
+            LauncherAppWidgetInfo().apply {
+                appWidgetId = 99999
+                restoreStatus = LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY
+                providerName = ComponentName("com.nonexistent.package", "com.nonexistent.Provider")
+            }
+
+        val result = widgetInflater.inflateAppWidget(info)
+
+        assertThat(result.type).isEqualTo(WidgetInflater.TYPE_PENDING)
+        assertThat(result.restoreErrorType).isEqualTo(RestoreError.INVALID_WIDGET_ID)
+        assertThat(result.reason).contains("AppWidgetManager cannot find provider")
+    }
+
+    @Test
+    fun inflateAppWidget_whenPendingStatusWithInstalledPackage_returnsPendingTypeWithZombieWidget() {
+        val widgetInflater = WidgetInflater(context, isSafeModeEnabled = false)
+        val info =
+            LauncherAppWidgetInfo().apply {
+                appWidgetId = 99999
+                restoreStatus = LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY
+                providerName =
+                    ComponentName(context.packageName, "com.example.NonExistentWidgetProvider")
+            }
+
+        val result = widgetInflater.inflateAppWidget(info)
+
+        assertThat(result.type).isEqualTo(WidgetInflater.TYPE_PENDING)
+        assertThat(result.restoreErrorType).isEqualTo(RestoreError.ZOMBIE_WIDGET)
+        assertThat(result.reason).contains("Zombie Widget")
+    }
+
+    @Test
+    fun inflateAppWidget_whenSafeModeEnabled_returnsPendingWithDefaultError() {
+        val widgetInflater = WidgetInflater(context, isSafeModeEnabled = true)
+        val info =
+            LauncherAppWidgetInfo().apply {
+                appWidgetId = 99999
+                providerName = ComponentName("com.nonexistent.package", "com.nonexistent.Provider")
+            }
+
+        val result = widgetInflater.inflateAppWidget(info)
+
+        assertThat(result.type).isEqualTo(WidgetInflater.TYPE_PENDING)
+        assertThat(result.restoreErrorType)
+            .isEqualTo(RestoreError.UNSPECIFIED_WIDGET_INFLATION_RESULT)
+        assertThat(result.reason).isNull()
     }
 }

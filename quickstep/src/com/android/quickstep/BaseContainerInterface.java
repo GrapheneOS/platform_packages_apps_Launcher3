@@ -19,6 +19,7 @@ import static com.android.app.animation.Interpolators.ACCELERATE_2;
 import static com.android.app.animation.Interpolators.DECELERATE;
 import static com.android.app.animation.Interpolators.INSTANT;
 import static com.android.app.animation.Interpolators.LINEAR;
+import static com.android.launcher3.Flags.enableRecentsEmptyMessageFadeAnim;
 import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_BACKGROUND_COLOR;
@@ -31,9 +32,11 @@ import static com.android.quickstep.GestureState.GestureEndTarget.HOME;
 import static com.android.quickstep.GestureState.GestureEndTarget.LAST_TASK;
 import static com.android.quickstep.GestureState.GestureEndTarget.NEW_TASK;
 import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
+import static com.android.quickstep.fallback.RecentsStateUtilsKt.toRecentsState;
 import static com.android.quickstep.util.RecentsAtomicAnimationFactory.INDEX_RECENTS_ATTACHED_ALPHA_ANIM;
 import static com.android.quickstep.util.RecentsAtomicAnimationFactory.INDEX_RECENTS_FADE_ANIM;
 import static com.android.quickstep.util.RecentsAtomicAnimationFactory.INDEX_RECENTS_TRANSLATE_X_ANIM;
+import static com.android.quickstep.views.EmptyRecentsMessageView.STATE_ALPHA;
 import static com.android.quickstep.views.RecentsView.ADJACENT_PAGE_HORIZONTAL_OFFSET;
 import static com.android.quickstep.views.RecentsView.RUNNING_TASK_ATTACH_ALPHA;
 
@@ -67,9 +70,7 @@ import com.android.launcher3.taskbar.TaskbarUiStateMonitor;
 import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.launcher3.util.WindowBounds;
-import com.android.launcher3.views.ScrimView;
 import com.android.quickstep.fallback.RecentsState;
-import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
 import com.android.quickstep.util.ContextInitListener;
@@ -77,6 +78,7 @@ import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -134,8 +136,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
         if (container == null) {
             return false;
         }
-        RecentsState state = RecentsStateUtilsKt
-                .toRecentsState(container.getStateManager().getState());
+        RecentsState state = toRecentsState(container.getStateManager().getState());
 
         return state != null && state.isInOverview();
     }
@@ -346,35 +347,42 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
             if (container == null) {
                 return null;
             }
+            ArrayList<Animator> animators = new ArrayList<>();
             STATE_TYPE state = stateFromGestureEndTarget(endTarget);
-            ScrimView scrimView = container.getScrimView();
-            ObjectAnimator animScrim = ObjectAnimator.ofArgb(scrimView, VIEW_BACKGROUND_COLOR,
-                    getOverviewScrimColorForState(container, state));
+            RecentsState recentsState = toRecentsState(state);
 
+            animators.add(ObjectAnimator.ofArgb(
+                    container.getScrimView(),
+                    VIEW_BACKGROUND_COLOR,
+                    getOverviewScrimColorForState(container, state)));
+            if (enableRecentsEmptyMessageFadeAnim() && recentsState != null) {
+                animators.add(ObjectAnimator.ofFloat(
+                        ((RecentsView<?, ?>) container.getOverviewPanel())
+                                .getEmptyRecentsMessageView(),
+                        STATE_ALPHA,
+                        recentsState.canShowEmptyMessage() ? 1f : 0f));
+            }
+
+            AnimatorSet animatorSet = new AnimatorSet();
             if (!gesturePapercutsPart1()) {
                 // Original linear scrim animation
-                animScrim.setDuration(duration);
-                animScrim.setInterpolator(LINEAR);
-                return new ImmediateAnimator(animScrim);
+                animatorSet.setInterpolator(LINEAR);
             } else {
                 // Synchronized decelerate scrim + depth animation
-                AnimatorSet animatorSet = new AnimatorSet();
-
                 DepthController<?, ?> depthController = getDepthController();
                 if (depthController != null) {
-                    ObjectAnimator animDepth = ObjectAnimator.ofFloat(
+                    animators.add(ObjectAnimator.ofFloat(
                             depthController.getStateDepth(),
                             MULTI_PROPERTY_VALUE,
-                            state.getDepth(container));
-                    animatorSet.playTogether(animScrim, animDepth);
-                } else {
-                    animatorSet.play(animScrim);
+                            state.getDepth(container)));
                 }
 
-                animatorSet.setDuration(duration);
                 animatorSet.setInterpolator(DECELERATE);
-                return new ImmediateAnimator(animatorSet);
             }
+            animatorSet.setDuration(duration);
+            animatorSet.playTogether(animators);
+
+            return new ImmediateAnimator(animatorSet);
         }
         return null;
     }
