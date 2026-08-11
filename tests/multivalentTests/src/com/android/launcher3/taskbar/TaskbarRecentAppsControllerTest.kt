@@ -63,6 +63,7 @@ import com.android.launcher3.taskbar.TaskbarViewTestUtil.createSingleTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createSplitTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createTask
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.packageNames
+import com.android.launcher3.taskbar.customization.TaskbarSpecsEvaluator
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.LauncherMultivalentJUnit
@@ -83,7 +84,6 @@ import com.android.wm.shell.recents.IRecentTasksListener
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants
 import com.google.common.truth.Truth.assertThat
-import java.util.function.Consumer
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -98,11 +98,13 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.same
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.util.function.Consumer
 
 @UiThreadTest
 @RunWith(LauncherMultivalentJUnit::class)
@@ -133,6 +135,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
     @Mock private lateinit var mockDeviceTaskbarConfiguration: TaskbarConfiguration
     @Mock private lateinit var mockDesktopModeCompatPolicy: DesktopModeCompatPolicy
     @Mock private lateinit var mockIconFactory: LauncherIcons
+    @Mock private lateinit var mockTaskbarSpecsEvaluator: TaskbarSpecsEvaluator
     private lateinit var runningTasksFilterFactory: TaskbarRunningTasksFilterFactory
 
     private var taskListChangeId: Int = 1
@@ -164,6 +167,8 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         whenever(mockDeviceProperties.taskbarConfiguration)
             .thenReturn(mockDeviceTaskbarConfiguration)
         whenever(mockDeviceTaskbarConfiguration.isTaskbarPresent).thenReturn(true)
+        whenever(taskbarActivityContext.taskbarSpecsEvaluator).thenReturn(mockTaskbarSpecsEvaluator)
+        whenever(mockTaskbarSpecsEvaluator.numShownHotseatIcons).thenReturn(6)
 
         whenever(mockRecentsModel.iconCache).thenReturn(mockIconCache)
 
@@ -775,6 +780,25 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
 
         // The other task of the same package is not in recentShownTasks
         assertThat(recentShownTasks).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DROPPED_PINNED_APPS_IN_RECENTS)
+    fun dedupeHotseatTasks_truncatedHotseatItem_shownInRecents() {
+        recentAppsController.canShowRecentApps = true
+        setInDesktopMode(false)
+        whenever(taskbarViewController.ignorePinnedIconCountForNonDesktop).thenReturn(1)
+        whenever(mockTaskbarSpecsEvaluator.numShownHotseatIcons).thenReturn(2)
+
+        val item1 = createItemInfo(HOTSEAT_PACKAGE_1)
+        val item2 = createItemInfo(HOTSEAT_PACKAGE_2) // Truncated item.
+        recentAppsController.updateHotseatItemInfos(arrayOf(item1, item2))
+
+        updateRecentTasks(
+            runningTasks = emptyList(),
+            recentTaskPackages = listOf(HOTSEAT_PACKAGE_2, RECENT_PACKAGE_1)
+        )
+        assertThat(recentShownTasks.map { it.key.packageName }).contains(HOTSEAT_PACKAGE_2)
     }
 
     @Test
