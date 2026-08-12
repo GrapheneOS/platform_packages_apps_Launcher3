@@ -746,6 +746,13 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     private fun configureTaskContentView(taskContentView: View, task: Task) {
         taskContentView.setOnClickListener {
+            if (recentsView?.isInteractive != true) {
+                Log.d(
+                    TAG,
+                    "onContentViewClick - ignoring click: RecentsView is not interactive - ${groupTask}",
+                )
+                return@setOnClickListener
+            }
             launchTaskWithDesktopController(animated = true, task.key.id)
         }
         if (enableTasksDragAndDropInOverview()) {
