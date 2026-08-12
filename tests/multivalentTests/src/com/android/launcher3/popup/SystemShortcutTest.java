@@ -22,6 +22,7 @@ import static android.platform.test.flag.junit.SetFlagsRule.DefaultInitValueType
 
 import static com.android.launcher3.AbstractFloatingView.TYPE_SNACKBAR;
 import static com.android.launcher3.Flags.FLAG_ENABLE_PRIVATE_SPACE;
+import static com.android.launcher3.Flags.snackbarInCompose;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION;
@@ -35,11 +36,8 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_APP_LOCK_ENABLED;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_APP_LOCK_SUPPORTED;
 import static com.android.launcher3.model.data.WorkspaceItemInfo.FLAG_SUPPORTS_WEB_UI;
-import static com.android.launcher3.testutil.rule.LazyInitRule.lazyP;
-import static com.android.launcher3.testutil.rule.LazyInitRule.lazyRule;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR;
-import static com.android.launcher3.Flags.snackbarInCompose;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -50,7 +48,6 @@ import static org.junit.Assume.assumeFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
-import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -89,7 +86,6 @@ import com.android.launcher3.logging.StatsLogManager.StatsLogger;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
-import com.android.launcher3.testutil.rule.LazyInitRule;
 import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.util.LauncherMultivalentJUnit;
 import com.android.launcher3.util.RunnableList;
@@ -123,19 +119,14 @@ import java.util.function.Consumer;
 public class SystemShortcutTest {
     @Rule(order = 0) public SetFlagsRule mSetFlagsRule = new SetFlagsRule(DEVICE_DEFAULT);
     @Rule(order = 1) public MockitoRule mockitoRule = MockitoJUnit.rule();
-    @Rule(order = 2) public LazyInitRule lazyInitRule = lazyRule(
-            lazyP(SandboxApplication.class, l -> spy(new SandboxApplication())),
-            lazyP(TestActivityContext.class,
-                    l -> new TestActivityContext(l.get(SandboxApplication.class))),
-            lazyP(MockUsersRule.class, l -> new MockUsersRule(l.get(SandboxApplication.class)))
-    );
+    @Rule(order = 2) public SandboxApplication mSandboxContext = new SandboxApplication();
+    @Rule(order = 3) public MockUsersRule mMockUsers = new MockUsersRule(mSandboxContext);
+    @Rule(order = 4) public TestActivityContext activityRule =
+            new TestActivityContext(mSandboxContext);
 
     private View mView;
     private ItemInfo mItemInfo;
     private AppInfo mAppInfo;
-
-    private SandboxApplication mSandboxContext;
-    private MockUsersRule mMockUsers;
 
     private TestActivityContext mTestContext;
     private PrivateProfileManager mPrivateProfileManager;
@@ -151,9 +142,7 @@ public class SystemShortcutTest {
 
     @Before
     public void setUp() {
-        mSandboxContext = lazyInitRule.get(SandboxApplication.class);
-        mTestContext = spy(lazyInitRule.get(TestActivityContext.class));
-        mMockUsers = lazyInitRule.get(MockUsersRule.class);
+        mTestContext = spy(activityRule);
 
         doReturn(mStatsLogManager).when(mTestContext).getStatsLogManager();
 
@@ -203,7 +192,7 @@ public class SystemShortcutTest {
         doNothing().when(launcherApps).startShortcut(any(), any(), any(), any(), any());
         new SystemShortcut.Widgets<>(mTestContext, itemInfo, mView).onClick(mView);
 
-        verify(mSandboxContext).startActivity(any(), any());
+        verify(mTestContext).startActivity(any(), any());
         verify(launcherApps, never()).startShortcut(any(), any(), any(), any(), any());
     }
 
@@ -433,7 +422,7 @@ public class SystemShortcutTest {
         Assert.assertNotNull(systemShortcut);
 
         systemShortcut.onClick(mView);
-        verify(mSandboxContext).startActivity(any());
+        verify(mTestContext).startActivity(any());
     }
 
     @Test
@@ -473,7 +462,7 @@ public class SystemShortcutTest {
         Assert.assertNotNull(systemShortcut);
 
         systemShortcut.onClick(mView);
-        verify(mSandboxContext).startActivity(any());
+        verify(mTestContext).startActivity(any());
     }
 
     @Test
@@ -755,7 +744,6 @@ public class SystemShortcutTest {
 
     @After
     public void tearDown() {
-        clearInvocations(mSandboxContext);
         reset(mTestContext);
     }
 }
