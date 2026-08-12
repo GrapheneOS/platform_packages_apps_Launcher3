@@ -35,7 +35,9 @@ import com.android.launcher3.LauncherState
 import com.android.launcher3.dragndrop.DragLayer
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.uioverrides.QuickstepLauncher
+import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.MutableListenableRef
+import com.android.launcher3.util.TestUtil
 import com.android.launcher3.views.ScrimView
 import java.util.Collections
 import junit.framework.TestCase.assertFalse
@@ -70,6 +72,7 @@ class DepthControllerTest {
      */
     @get:Rule var mlimitDevicesRule: LimitDevicesRule = LimitDevicesRule()
 
+    private lateinit var blurState: MutableListenableRef<Boolean>
     private lateinit var underTest: LauncherDepthController
     @get:Rule val mockito = MockitoJUnit.rule()
     @Mock private lateinit var launcher: QuickstepLauncher
@@ -98,7 +101,7 @@ class DepthControllerTest {
         `when`(launcher.lifecycle).thenReturn(lifeCycle)
         `when`(lifeCycle.addObserver(any())).then { /* Do nothing */ }
 
-        val blurState = MutableListenableRef(true)
+        blurState = MutableListenableRef(true)
         underTest = LauncherDepthController(launcher, blurState)
     }
 
@@ -277,5 +280,54 @@ class DepthControllerTest {
         underTest.stateDepth.value = stateDepth2
 
         verify(wallpaperManager, atLeastOnce()).setWallpaperZoomOut(windowToken, stateDepth2)
+    }
+
+    @Test
+    fun shouldBlur_returnsTrueWhenCrossWindowBlurEnabledAndNotOpaque() {
+        `when`(scrimView.isFullyOpaque).thenReturn(false)
+        assertTrue(underTest.shouldBlur())
+    }
+
+    @Test
+    fun shouldBlur_returnsFalseWhenBackgroundIsOpaque() {
+        `when`(scrimView.isFullyOpaque).thenReturn(true)
+        assertFalse(underTest.shouldBlur())
+    }
+
+    @Test
+    fun shouldBlur_returnsFalseWhenCrossWindowBlurDisabled() {
+        `when`(scrimView.isFullyOpaque).thenReturn(false)
+        blurState.dispatchValue(false)
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        assertFalse(underTest.shouldBlur())
+    }
+
+    @Test
+    fun blurState_resumingRestoresShouldBlur() {
+        `when`(scrimView.isFullyOpaque).thenReturn(false)
+        blurState.dispatchValue(false)
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        assertFalse(underTest.shouldBlur())
+
+        blurState.dispatchValue(true)
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        assertTrue(underTest.shouldBlur())
+    }
+
+    @Test
+    fun shouldBlur_returnsFalseWhenBlursPaused() {
+        `when`(scrimView.isFullyOpaque).thenReturn(false)
+        underTest.pauseBlursOnWindows(true)
+        assertFalse(underTest.shouldBlur())
+    }
+
+    @Test
+    fun pauseBlursOnWindows_unpausingRestoresShouldBlur() {
+        `when`(scrimView.isFullyOpaque).thenReturn(false)
+        underTest.pauseBlursOnWindows(true)
+        assertFalse(underTest.shouldBlur())
+
+        underTest.pauseBlursOnWindows(false)
+        assertTrue(underTest.shouldBlur())
     }
 }
