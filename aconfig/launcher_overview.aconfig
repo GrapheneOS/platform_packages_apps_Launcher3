@@ -214,6 +214,9 @@ flag {
     namespace: "launcher_overview"
     description: "Block new gestures from interrupting an ongoing trackpad transition to Overview."
     bug: "527000437"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
