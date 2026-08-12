@@ -192,6 +192,16 @@ public class TaskbarViewCallbacks {
         mControllers.taskbarViewController.notifyIconLayoutBoundsChanged();
     }
 
+    /** Prepares and starts a delayed position-only transition for Taskbar icon reordering. */
+    public void beginDelayedReorderTransition() {
+        mControllers.taskbarViewController.beginDelayedReorderTransition();
+    }
+
+    /** Ends all active TransitionManager transitions on TaskbarView. */
+    public void endTransitions() {
+        mControllers.taskbarViewController.endTransitions();
+    }
+
     /**
      * Notifies the taskbar scrim when the visibility of taskbar changes.
      */

@@ -29,9 +29,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.statemanager.StateManager;
+import com.android.launcher3.util.AsyncAnimator;
 import com.android.launcher3.util.ImmediateAnimator;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
-import com.android.launcher3.util.TaskbarAsyncAnimator;
 import com.android.launcher3.util.ThreadedAnimator;
 import com.android.quickstep.FallbackActivityInterface;
 import com.android.quickstep.GestureState;
@@ -144,7 +144,7 @@ public class FallbackTaskbarUIController extends TaskbarUIController {
         FallbackActivityInterface activityInterface =
                 FallbackActivityInterface.INSTANCE.get(mControllers.taskbarActivityContext);
         if (enableTaskbarUiThread()) {
-            return new TaskbarAsyncAnimator(getTaskbarUiThread(), MAIN_EXECUTOR,
+            return new AsyncAnimator(getTaskbarUiThread(), MAIN_EXECUTOR,
                     () -> createAnimToRecentsState(
                             activityInterface.stateFromGestureEndTarget(endTarget),
                             duration));

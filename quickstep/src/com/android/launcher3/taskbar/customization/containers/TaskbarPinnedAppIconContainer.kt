@@ -35,6 +35,7 @@ import com.android.app.tracing.traceSection
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.enableCursorDrivenWorkflows
 import com.android.launcher3.Flags.enableFocusRings
+import com.android.launcher3.Flags.enableTaskbarTransitionManager
 import com.android.launcher3.R
 import com.android.launcher3.Reorderable
 import com.android.launcher3.Utilities.dpToPx
@@ -363,6 +364,9 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             insertionIndex++
         }
 
+        if (enableTaskbarTransitionManager()) {
+            taskbarViewCallbacks.beginDelayedReorderTransition()
+        }
         addView(dropTargetGhostView, min(insertionIndex, childCount), lp)
     }
 
@@ -371,6 +375,10 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         if (indexOfDraggedView < 0) {
             indexOfChildHiddenForDrag = -1
             return false
+        }
+
+        if (enableTaskbarTransitionManager() && isDragged) {
+            taskbarViewCallbacks.beginDelayedReorderTransition()
         }
 
         // Making drag view visible again takes up an extra space in taskbar, so any items moved
@@ -388,7 +396,10 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     fun updateForDroppedItem(item: ItemInfo): Boolean {
         val dropIndex = dropSpotIndex
-        releaseDropSlot()
+        if (enableTaskbarTransitionManager()) {
+            taskbarViewCallbacks.endTransitions()
+        }
+        releaseDropSlot(animate = false)
         if (dropIndex < 0) {
             return false
         }
@@ -449,9 +460,13 @@ class TaskbarPinnedAppIconContainer(context: Context) :
     }
 
     /** Removes the ghost view and restores the original item if it was hidden. */
-    fun releaseDropSlot() {
+    @JvmOverloads
+    fun releaseDropSlot(animate: Boolean = true) {
         dropSpotIndex = -1
-        dropTargetGhostView?.let { removeView(it) }
+        dropTargetGhostView?.let {
+            if (animate) taskbarViewCallbacks.beginDelayedReorderTransition()
+            removeView(it)
+        }
     }
 
     fun removeDraggedView() {

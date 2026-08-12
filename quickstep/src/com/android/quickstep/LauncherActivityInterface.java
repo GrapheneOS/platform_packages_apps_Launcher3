@@ -144,9 +144,11 @@ public final class LauncherActivityInterface extends
 
     @Override
     public AnimationFactory prepareRecentsUI(
-            boolean activityVisible, Consumer<AnimatorControllerWithResistance> callback) {
+            @NonNull QuickstepLauncher container,
+            boolean activityVisible,
+            Consumer<AnimatorControllerWithResistance> callback) {
         notifyRecentsOfOrientation();
-        DefaultAnimationFactory factory = new DefaultAnimationFactory(callback) {
+        DefaultAnimationFactory factory = new DefaultAnimationFactory(container, callback) {
             @Override
             protected void createBackgroundToOverviewAnim(QuickstepLauncher activity,
                     PendingAnimation pa) {
@@ -190,10 +192,10 @@ public final class LauncherActivityInterface extends
         launcher.setOnDeferredActivityLaunchCallback(r);
     }
 
-    @Nullable
     @Override
-    public QuickstepLauncher getCreatedContainer() {
-        return mActivityTracker.getCreatedContext();
+    @SuppressWarnings("unchecked")
+    protected ActivityTracker<QuickstepLauncher> getActivityTracker() {
+        return (ActivityTracker) mActivityTracker;
     }
 
     @Nullable

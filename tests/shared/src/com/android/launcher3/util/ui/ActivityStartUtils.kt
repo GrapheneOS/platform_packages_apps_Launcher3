@@ -168,7 +168,13 @@ object ActivityStartUtils {
             .that(TestHelpers.wait(Until.hasObject(selector), DEFAULT_UI_TIMEOUT))
             .isTrue()
 
-        ensureThat { uiDevice.currentPackageName == intent.`package` }
+        ensureThat(
+            description =
+                "Ensuring that current device package  ${uiDevice.currentPackageName} is same as" +
+                    " starting intent package ${intent.`package`} "
+        ) {
+            uiDevice.currentPackageName == intent.`package`
+        }
     }
 
     @JvmStatic

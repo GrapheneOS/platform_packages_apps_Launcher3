@@ -926,3 +926,20 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_taskbar_transition_manager"
+  namespace: "launcher"
+  description: "Enables TransitionManager instead of LayoutTransition for taskbar icon animations."
+  bug: "347281365"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "use_search_role_for_ose"
+  namespace: "launcher"
+  description: "Use role manager API instead of secure settings for managing on-device search engine"
+  bug: "485781043"
+}

@@ -105,6 +105,7 @@ import com.android.wm.shell.shared.draganddrop.DragAndDropConstants;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -593,9 +594,19 @@ public class TaskbarDragController extends DragController implements
             }
 
             if (startSystemDragToWMShell) {
-                intent = new Intent();
-                intent.putExtra(Intent.EXTRA_TASK_ID, task.key.id);
-                intent.putExtra(Intent.EXTRA_USER, UserHandle.of(task.key.userId));
+                UserHandle userHandle = UserHandle.of(task.key.userId);
+                Intent systemDragIntent = new Intent()
+                        .putExtra(Intent.EXTRA_TASK_ID, task.key.id)
+                        .putExtra(Intent.EXTRA_USER, userHandle);
+                Optional.ofNullable(task.key.getComponent())
+                        .or(() -> Optional.ofNullable(item)
+                                .map(ItemInfo::getIntent)
+                                .map(Intent::getComponent))
+                        .ifPresent(component -> systemDragIntent.putExtra(
+                                ClipDescription.EXTRA_PENDING_INTENT,
+                                mActivity.getSystemService(LauncherApps.class)
+                                        .getMainActivityLaunchIntent(component, null, userHandle)));
+                intent = systemDragIntent;
             }
         } else {
             return false;
