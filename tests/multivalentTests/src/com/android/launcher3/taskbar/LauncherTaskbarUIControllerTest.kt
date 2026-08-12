@@ -85,8 +85,8 @@ class LauncherTaskbarUIControllerTest {
                 on { getDeviceProfile() } doReturn deviceProfile
                 on { homeVisibilityState } doReturn HomeVisibilityState()
                 on { addStateListener(any(), any()) } doReturn SafeCloseable {}
-                val recentsViewContainerMock = mock<TaskbarRecentsViewContainerInteractor>()
-                on { taskbarRecentsViewContainerInteractor } doReturn recentsViewContainerMock
+                val recentsViewContainerMock = mock<RecentsViewContainerInteractor>()
+                on { recentsViewContainerInteractor } doReturn recentsViewContainerMock
                 on { launcherUiState } doReturn launcherUiStateMock
             }
 
