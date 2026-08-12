@@ -472,6 +472,8 @@
     <string name="subtitle_show_search_bar">At the bottom of your home screen</string>
     <!-- Title for the section to select the default web search provider. [CHAR_LIMIT=100] -->
     <string name="search_provider_title">Search engine</string>
+    <!-- Value displayed when no such provider is selected. [CHAR_LIMIT=100] -->
+    <string name="search_provider_none">None</string>
 
     <!-- Title for Developer Options setting. [CHAR LIMIT=50] -->
     <string name="developer_options_title">Developer Options</string>
