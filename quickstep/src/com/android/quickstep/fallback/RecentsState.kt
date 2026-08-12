@@ -23,6 +23,7 @@ import com.android.app.animation.Interpolators
 import com.android.launcher3.DeviceProfile
 import com.android.launcher3.LauncherState
 import com.android.launcher3.LauncherState.FLAG_CLOSE_POPUPS
+import com.android.launcher3.OverviewFlags.enableHomeAsDefaultDeskForRecents
 import com.android.launcher3.R
 import com.android.launcher3.anim.AnimatorPlaybackController
 import com.android.launcher3.anim.PendingAnimation
@@ -129,7 +130,11 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
         when {
             recentsView.stateManager.isInTransition -> {} // NO-OP.
             entryTaskView == null || entryTaskView.isBeingDismissed -> recentsView.startHome()
-            recentsView.isTaskViewFullyVisible(entryTaskView) -> entryTaskView.launchWithAnimation()
+            (!enableHomeAsDefaultDeskForRecents() &&
+                recentsView.isTaskViewFullyVisible(entryTaskView)) ||
+                (enableHomeAsDefaultDeskForRecents() &&
+                    recentsView.isTaskViewVisible(entryTaskView)) ->
+                entryTaskView.launchWithAnimation()
             else -> {
                 backAnimationController?.reverse()
                 recentsView.snapToPage(recentsView.indexOfChild(entryTaskView))
