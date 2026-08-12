@@ -138,6 +138,24 @@ class TaskbarRemoteAppsButtonContainerTest {
 
     @Test
     @TaskbarMode(Mode.PINNED)
+    fun testClickListener_ignoresClickWhenRemoteAppsTaskIsRunningOnAssociatedDisplay() {
+        updatePackageInfo(
+            taskList =
+                listOf(
+                    RemoteAppsPackageTask(taskId = 1, displayId = buttonContainer.display.displayId)
+                )
+        )
+
+        runOnTaskbarUiThreadSync {
+            buttonContainer.layout(100, 100, 148, 148)
+            buttonContainer.performClick()
+        }
+
+        assertThat(interceptedIntent).isNull()
+    }
+
+    @Test
+    @TaskbarMode(Mode.PINNED)
     fun testUpdateActivated() {
         // Case: Initial state.
         assertThat(buttonContainer.isActivated).isFalse()
