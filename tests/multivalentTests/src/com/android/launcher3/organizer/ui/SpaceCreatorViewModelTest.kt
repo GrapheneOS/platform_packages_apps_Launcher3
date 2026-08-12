@@ -15,32 +15,31 @@
  */
 package com.android.launcher3.organizer.ui
 
+import android.app.WallpaperColors
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Process
+import android.util.SparseArray
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.util.SandboxApplication
-import org.junit.Rule
-import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.logging.InstanceId
 import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_ENTER
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPICS_COUNT
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_PERSIST_FAILED
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_CLASSIFICATION_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPIC_SURFACED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_SURFACED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPICS_COUNT
+import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.TransactionContext
+import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
-import android.util.SparseArray
-import com.android.launcher3.model.BgDataModel
-import com.android.launcher3.model.WorkspaceItemSpaceFinder
 import com.android.launcher3.model.data.WorkspaceChangeEvent
 import com.android.launcher3.model.data.WorkspaceData
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
@@ -49,20 +48,19 @@ import com.android.launcher3.model.repository.HomeScreenRepository
 import com.android.launcher3.model.testing.FakeModelWriter
 import com.android.launcher3.model.testing.WriterAction
 import com.android.launcher3.organizer.data.OrganizerTransactionContext
-import com.android.launcher3.LauncherSettings.Favorites
-import com.android.launcher3.util.MutableDiffAwareRef
-import com.android.launcher3.organizer.ui.viewmodel.SpaceCreatorViewModel
-import com.android.launcher3.organizer.ui.viewmodel.TopicData
-import com.android.launcher3.organizer.ui.viewmodel.ChooseLayoutGridSize
 import com.android.launcher3.organizer.data.repository.DeviceProfileRepository
 import com.android.launcher3.organizer.data.repository.WidgetPreviewRepository
 import com.android.launcher3.organizer.domain.interactor.CreationSession
-import com.android.launcher3.organizer.generator.FakeScreenCreationSession
-import com.android.launcher3.organizer.generator.FakeTopicProvider
 import com.android.launcher3.organizer.domain.model.Topic
 import com.android.launcher3.organizer.domain.model.TopicClassifiedItem
-import com.android.launcher3.widget.DatabaseWidgetPreviewLoader
-import com.android.launcher3.widgetpicker.shared.model.WidgetId
+import com.android.launcher3.organizer.generator.FakeScreenCreationSession
+import com.android.launcher3.organizer.generator.FakeTopicProvider
+import com.android.launcher3.organizer.ui.viewmodel.ChooseLayoutGridSize
+import com.android.launcher3.organizer.ui.viewmodel.SpaceCreatorViewModel
+import com.android.launcher3.util.MutableDiffAwareRef
+import com.android.launcher3.util.OnColorHintListener
+import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.WallpaperColorHints
 import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +72,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -91,33 +90,38 @@ class SpaceCreatorViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val fakeScreenCreationSession = FakeScreenCreationSession()
-    private val creationSessionFactory = CreationSession.Factory(
-        screenSessionProvider = { fakeScreenCreationSession },
-        folderSessionProvider = { mock() }
-    )
+    private val creationSessionFactory =
+        CreationSession.Factory(
+            screenSessionProvider = { fakeScreenCreationSession },
+            folderSessionProvider = { mock() },
+        )
     private val mockWidgetPreviewRepository: WidgetPreviewRepository = mock()
     private val idp: InvariantDeviceProfile = mock()
     private val deviceProfileRepository = DeviceProfileRepository(idp)
     private val fakeModelWriter = FakeModelWriter()
-    private val bgDataModel = BgDataModel(
-        mock(),
-        { homeScreenRepository },
-        mock {
-            on { register(any()) } doReturn mock<com.android.launcher3.util.SafeCloseable>()
-        },
-        mock()
-    )
+    private val bgDataModel =
+        BgDataModel(
+            mock(),
+            { homeScreenRepository },
+            mock {
+                on { register(any()) } doReturn mock<com.android.launcher3.util.SafeCloseable>()
+            },
+            mock(),
+        )
     private val spaceFinder: WorkspaceItemSpaceFinder = mock {
         on { findSpaceForItem(any(), any(), any(), any()) } doReturn
             WorkspaceItemCoordinates(0, 0, 0)
     }
-    private val workspaceStateRef = MutableDiffAwareRef<WorkspaceData, WorkspaceChangeEvent>(
-        WorkspaceData.ImmutableWorkspaceData(0, 0, SparseArray())
-    )
+    private val workspaceStateRef =
+        MutableDiffAwareRef<WorkspaceData, WorkspaceChangeEvent>(
+            WorkspaceData.ImmutableWorkspaceData(0, 0, SparseArray())
+        )
     private val homeScreenRepository: HomeScreenRepository = mock {
         on { workspaceState } doReturn workspaceStateRef.asListenable()
     }
     private val widgetHolderFactory: WidgetHolderFactory = mock()
+    private val mockWallpaperColorHints: WallpaperColorHints = mock()
+    private var registeredColorHintListener: OnColorHintListener? = null
 
     private var transactionContextDelegateMock: TransactionContext? = null
 
@@ -130,7 +134,7 @@ class SpaceCreatorViewModelTest {
                     spaceFinder = spaceFinder,
                     homeScreenRepository = homeScreenRepository,
                     context = context,
-                    widgetHolderFactory = widgetHolderFactory
+                    widgetHolderFactory = widgetHolderFactory,
                 )
             }
         }
@@ -156,6 +160,12 @@ class SpaceCreatorViewModelTest {
         Dispatchers.setMain(testDispatcher)
         idp.numColumns = 5
         idp.numRows = 6
+        registeredColorHintListener = null
+        whenever(mockWallpaperColorHints.registerOnColorHintsChangedListener(any())).thenAnswer {
+            invocation ->
+            registeredColorHintListener = invocation.getArgument(0) as OnColorHintListener
+            null
+        }
     }
 
     @After
@@ -164,23 +174,25 @@ class SpaceCreatorViewModelTest {
         transactionContextDelegateMock = null
         workspaceStateRef.dispatchValue(
             WorkspaceData.ImmutableWorkspaceData(0, 0, SparseArray()),
-            WorkspaceChangeEvent.FullRefresh("test")
+            WorkspaceChangeEvent.FullRefresh("test"),
         )
     }
 
     private fun createAppInfoWithIcon(index: Int): AppInfo {
         val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-        val appInfo = AppInfo(
-            ComponentName("com.example.app$index", "Activity$index"),
-            "App$index",
-            Process.myUserHandle(),
-            Intent()
-        )
+        val appInfo =
+            AppInfo(
+                ComponentName("com.example.app$index", "Activity$index"),
+                "App$index",
+                Process.myUserHandle(),
+                Intent(),
+            )
         appInfo.bitmap = BitmapInfo.of(bitmap, 0)
         return appInfo
     }
 
-    private fun createViewModel(): SpaceCreatorViewModel {
+    private fun createViewModel(initialHints: Int = 0): SpaceCreatorViewModel {
+        whenever(mockWallpaperColorHints.hints).thenReturn(initialHints)
         return SpaceCreatorViewModel(
             idp,
             creationSessionFactory,
@@ -192,7 +204,8 @@ class SpaceCreatorViewModelTest {
             fakeTopicProvider,
             context,
             statsLogManagerFactory,
-            InstanceId.fakeInstanceId(0)
+            InstanceId.fakeInstanceId(0),
+            mockWallpaperColorHints,
         )
     }
 
@@ -223,16 +236,17 @@ class SpaceCreatorViewModelTest {
             val app7 = createAppInfoWithIcon(7)
             val app8 = createAppInfoWithIcon(8)
 
-            val classifiedItems = listOf(
-                TopicClassifiedItem(app1, topic1),
-                TopicClassifiedItem(app2, topic1),
-                TopicClassifiedItem(app3, topic1),
-                TopicClassifiedItem(app4, topic1),
-                TopicClassifiedItem(app5, topic1),
-                TopicClassifiedItem(app6, topic2),
-                TopicClassifiedItem(app7, topic2),
-                TopicClassifiedItem(app8, topic3),
-            )
+            val classifiedItems =
+                listOf(
+                    TopicClassifiedItem(app1, topic1),
+                    TopicClassifiedItem(app2, topic1),
+                    TopicClassifiedItem(app3, topic1),
+                    TopicClassifiedItem(app4, topic1),
+                    TopicClassifiedItem(app5, topic1),
+                    TopicClassifiedItem(app6, topic2),
+                    TopicClassifiedItem(app7, topic2),
+                    TopicClassifiedItem(app8, topic3),
+                )
             fakeScreenCreationSession.classificationResult = classifiedItems
 
             val viewModel = createViewModel()
@@ -370,8 +384,7 @@ class SpaceCreatorViewModelTest {
 
             // Stub delegate to throw on database operation
             transactionContextDelegateMock = mock {
-                on { addItemToDatabase(any()) } doThrow
-                    RuntimeException("Database persist error")
+                on { addItemToDatabase(any()) } doThrow RuntimeException("Database persist error")
             }
 
             viewModel.addSelectedLayoutToWorkspace()
@@ -436,5 +449,62 @@ class SpaceCreatorViewModelTest {
             verify(statsLogger).log(LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER)
             assertThat(viewModel.chooseLayoutState.layouts).isEqualTo(pages)
             assertThat(viewModel.chooseLayoutState.tailoredPageIndices).containsExactly(0)
+        }
+
+    @Test
+    fun isWorkspaceDarkText_initializesCorrectlyBasedOnWallpaperHints() =
+        runTest(testDispatcher) {
+            // Case 1: Wallpaper supports dark text
+            val viewModel1 = createViewModel(WallpaperColors.HINT_SUPPORTS_DARK_TEXT)
+            advanceUntilIdle()
+            assertThat(viewModel1.chooseLayoutState.isWorkspaceDarkText).isTrue()
+
+            // Case 2: Wallpaper does NOT support dark text
+            val viewModel2 = createViewModel(0)
+            advanceUntilIdle()
+            assertThat(viewModel2.chooseLayoutState.isWorkspaceDarkText).isFalse()
+        }
+
+    @Test
+    fun isWorkspaceDarkText_updatesDynamicallyWhenWallpaperColorHintsChange() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            assertThat(viewModel.chooseLayoutState.isWorkspaceDarkText).isFalse()
+            assertThat(registeredColorHintListener).isNotNull()
+
+            // Trigger color hints changed -> dark text support
+            registeredColorHintListener!!.onColorHintsChanged(
+                WallpaperColors.HINT_SUPPORTS_DARK_TEXT
+            )
+            assertThat(viewModel.chooseLayoutState.isWorkspaceDarkText).isTrue()
+
+            // Trigger color hints changed -> light text support (0 hints)
+            registeredColorHintListener!!.onColorHintsChanged(0)
+            assertThat(viewModel.chooseLayoutState.isWorkspaceDarkText).isFalse()
+        }
+
+    @Test
+    fun onCleared_unregistersWallpaperColorHintsListener() =
+        runTest(testDispatcher) {
+            val store = androidx.lifecycle.ViewModelStore()
+            val factory =
+                object : androidx.lifecycle.ViewModelProvider.Factory {
+                    override fun <T : androidx.lifecycle.ViewModel> create(
+                        modelClass: Class<T>
+                    ): T {
+                        return createViewModel() as T
+                    }
+                }
+            val viewModel =
+                androidx.lifecycle
+                    .ViewModelProvider(store, factory)[SpaceCreatorViewModel::class.java]
+            advanceUntilIdle()
+            assertThat(registeredColorHintListener).isNotNull()
+
+            store.clear()
+
+            verify(mockWallpaperColorHints)
+                .unregisterOnColorsChangedListener(registeredColorHintListener!!)
         }
 }
