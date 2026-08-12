@@ -23,10 +23,10 @@ import androidx.annotation.AnyThread
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherState
 import com.android.launcher3.taskbar.TaskbarIconPositionLocator.Companion.createTaskbarIconLocator
+import com.android.launcher3.util.AsyncAnimator
 import com.android.launcher3.util.AsyncView
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Executors.getTaskbarUiThread
-import com.android.launcher3.util.TaskbarAsyncAnimator
 import com.android.quickstep.GestureState
 import com.android.quickstep.RecentsAnimationCallbacks
 import com.android.quickstep.ViewUtils
@@ -160,14 +160,14 @@ class TaskbarInteractor(private val taskbarUIController: TaskbarUIController) {
      * played on main thread.
      *
      * If enableTaskbarUiThread() is on, this animation will be played on taskbar's ui thread and we
-     * will return a thread safe [TaskbarAsyncAnimator] to Launcher, who will later need to manually
-     * start it with app launch animation.
+     * will return a thread safe [AsyncAnimator] to Launcher, who will later need to manually start
+     * it with app launch animation.
      */
     @AnyThread
-    fun createAnimToApp(appLaunchAnimationSet: AnimatorSet): TaskbarAsyncAnimator? {
+    fun createAnimToApp(appLaunchAnimationSet: AnimatorSet): AsyncAnimator? {
         if (taskbarUIController is LauncherTaskbarUIController) {
             if (enableTaskbarUiThread()) {
-                return TaskbarAsyncAnimator(getTaskbarUiThread(), MAIN_EXECUTOR) {
+                return AsyncAnimator(getTaskbarUiThread(), MAIN_EXECUTOR) {
                     taskbarUIController.createAnimToApp()
                 }
             } else {
