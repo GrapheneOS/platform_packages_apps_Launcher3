@@ -41,6 +41,7 @@ import com.android.launcher3.model.FirstScreenBroadcastHelper.Companion.DISABLE_
 import com.android.launcher3.model.LoaderTask.LoaderTaskFactory
 import com.android.launcher3.model.LoaderTaskTest.TestComponent
 import com.android.launcher3.model.data.AppInfo
+import com.android.launcher3.model.data.AppsListData.Companion.FLAG_HAS_SHORTCUT_PERMISSION
 import com.android.launcher3.model.data.AppsListData.Companion.FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED
 import com.android.launcher3.model.data.AppsListData.Companion.FLAG_QUIET_MODE_ENABLED
 import com.android.launcher3.model.data.AppsListData.Companion.FLAG_WORK_PROFILE_QUIET_MODE_ENABLED
@@ -623,10 +624,15 @@ class LoaderTaskTest {
     }
 
     @Test
+    @MockUser(userType = UserType.MAIN)
     @MockUser(userType = UserType.WORK)
-    fun `loadAllApps completes and binds apps when secondary work profile throws exception`() =
+    fun loadAllAppsCompletesAndBindsAppsWhenSecondaryWorkProfileThrowsException() =
         with(bgDataModel) {
             val launcherApps = context.spyServiceForChildren(LauncherApps::class.java) { mock() }
+            doReturn(true).whenever(launcherApps).hasShortcutHostPermission()
+            doReturn(emptyList<LauncherActivityInfo>()).whenever(launcherApps)
+                .getShortcutConfigActivityList(anyOrNull(), any())
+
             val workUser: UserHandle = contextSpy.get<MockUsersRule>().findUser { it.isWork }
             whenever(launcherApps.getActivityList(anyOrNull<String>(), eq(workUser)))
                 .thenThrow(RuntimeException("UnavailableProfileException: Permission not granted"))
@@ -637,6 +643,7 @@ class LoaderTaskTest {
                 .runSyncOnBackgroundThread()
 
             verify(launcherBinder).bindAllApps()
+            verify(bgAllAppsList).setFlags(eq(FLAG_HAS_SHORTCUT_PERMISSION), eq(true))
         }
 
     @LauncherAppSingleton
