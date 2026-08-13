@@ -642,10 +642,6 @@ constructor(
                     // Use an arbitrarily large z-order since the home task can have multiple
                     // children
                     setRelativeLayer(overviewOverlay, homeTaskOverlay, 1000)
-                } else {
-                    // Use largest possible z-order to make sure it's on top in
-                    // DefaultTaskDisplayArea
-                    setLayer(overviewOverlay, Integer.MAX_VALUE)
                 }
             }
             apply(true)
