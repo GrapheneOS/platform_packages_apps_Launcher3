@@ -28,8 +28,8 @@ import com.android.launcher3.logging.InstanceId
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.statemanager.StateManager.StateListener
+import com.android.launcher3.taskbar.RecentsViewContainerInteractor
 import com.android.launcher3.taskbar.TaskbarInteractor
-import com.android.launcher3.taskbar.TaskbarRecentsViewContainerInteractor
 import com.android.launcher3.taskbar.bubbles.BubbleBarView
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.Executors.IMMEDIATE_EXECUTOR
@@ -48,7 +48,7 @@ import javax.annotation.concurrent.ThreadSafe
 @ThreadSafe
 class LauncherInteractor(
     private val launcher: QuickstepLauncher,
-    private val interactorFactory: TaskbarRecentsViewContainerInteractor.Factory,
+    private val interactorFactory: RecentsViewContainerInteractor.Factory,
 ) : ActivityInteractor(launcher, interactorFactory) {
 
     val executor: Executor = if (enableTaskbarUiThread()) MAIN_EXECUTOR else IMMEDIATE_EXECUTOR

@@ -19,7 +19,7 @@ package com.android.launcher3
 import androidx.annotation.AnyThread
 import com.android.launcher3.Flags.enableUnfoldStateAnimation
 import com.android.launcher3.statemanager.StatefulActivity
-import com.android.launcher3.taskbar.TaskbarRecentsViewContainerInteractor
+import com.android.launcher3.taskbar.RecentsViewContainerInteractor
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.SafeCloseable
 import com.android.quickstep.SystemUiProxy
@@ -32,11 +32,11 @@ import javax.annotation.concurrent.ThreadSafe
 @ThreadSafe
 open class ActivityInteractor(
     private val statefulActivity: StatefulActivity<*>,
-    private val interactorFactory: TaskbarRecentsViewContainerInteractor.Factory,
+    private val interactorFactory: RecentsViewContainerInteractor.Factory,
 ) {
 
     @get:AnyThread
-    open val taskbarRecentsViewContainerInteractor: TaskbarRecentsViewContainerInteractor? by lazy {
+    open val recentsViewContainerInteractor: RecentsViewContainerInteractor? by lazy {
         (statefulActivity as? RecentsViewContainer)?.let { container ->
             interactorFactory.create(displayId = null, container)
         }

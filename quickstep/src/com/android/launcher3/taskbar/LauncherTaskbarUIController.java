@@ -143,7 +143,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
     private final TaskbarLauncherStateController
             mTaskbarLauncherStateController = new TaskbarLauncherStateController();
 
-    private TaskbarRecentsViewContainerInteractor mRecentsViewContainerInteractor;
+    private RecentsViewContainerInteractor mRecentsViewContainerInteractor;
     private @Nullable RecentsViewInteractor mRecentsViewInteractor;
 
     private boolean mIgnoreOverlayUpdateOnHomePress = false;
@@ -161,7 +161,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
         mTaskbarLauncherStateController.init(mControllers, mLauncher, mLauncherUiState,
                 mControllers.getSharedState().sysuiStateFlags, getTaskbarUiThread());
 
-        mRecentsViewContainerInteractor = mLauncher.getTaskbarRecentsViewContainerInteractor();
+        mRecentsViewContainerInteractor = mLauncher.getRecentsViewContainerInteractor();
         if (mRecentsViewContainerInteractor != null) {
             mRecentsViewContainerInteractor.setTaskbarInteractor(new TaskbarInteractor(this));
         }

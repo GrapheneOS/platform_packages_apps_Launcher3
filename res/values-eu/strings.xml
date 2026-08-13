@@ -106,7 +106,7 @@
     <string name="pin_prediction" msgid="4196423321649756498">"Ainguratu iragarpena"</string>
     <string name="bubble" msgid="3072951361014076670">"Burbuila"</string>
     <string name="enable_app_lock" msgid="5606772593969266718">"Aplikazioaren blokeoa"</string>
-    <string name="disable_app_lock" msgid="2252606435270354961">"Kendu aplikazioaren blokeoa"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"Kendu aplik. blokeoa"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Ezarpenak"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Gehitu zereginen barran"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"Kendu zereginen barratik"</string>
@@ -309,8 +309,7 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"Arazoren bat izan da"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Sortzeko pantaila"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Aukeratu kategoria bat telefonoko\naplikazioak eta widgetak gehitzeko"</string>
-    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
-    <skip />
+    <string name="organizer_tailored_badge_text" msgid="6212086787265953695">"Pertsonalizatua"</string>
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"Ene"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"Diseinuak sortzeko, deskargatu aplikazio gehiago"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"Lortu aplikazioak"</string>

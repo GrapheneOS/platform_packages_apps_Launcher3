@@ -36,4 +36,5 @@ data class ChooseLayoutState(
     val cellAspectRatio: Float = 0f,
     val topInsetPx: Int = 0,
     val bottomInsetPx: Int = 0,
+    val isWorkspaceDarkText: Boolean = false,
 )

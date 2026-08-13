@@ -25,6 +25,7 @@ import static com.android.launcher3.InvariantDeviceProfile.TYPE_TABLET;
 import static com.android.launcher3.LauncherPrefs.KEY_SHOW_QSB_ON_HOMESCREEN;
 import static com.android.launcher3.settings.SettingsUtils.EXTRA_FRAGMENT_ROOT_KEY;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
+import static com.android.launcher3.util.PackageManagerHelper.loadPackageName;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -338,8 +339,13 @@ public class SettingsActivity extends FragmentActivity
 
                 case KEY_SEARCH_PROVIDER: {
                     var intent = LauncherComponentProvider.get(getContext())
-                            .getOseWidgetOptionsProvider().getSearchEngineConfigurationIntent();
+                            .getSearchRoleApi().getRoleConfigIntent();
                     if (intent != null) {
+                        String selectedPackage = LauncherComponentProvider.get(getContext())
+                                .getOseManager().getOseInfo().getValue().getPkg();
+                        var label = loadPackageName(getContext(), selectedPackage);
+                        preference.setSummary(label != null ? label
+                                : getContext().getText(R.string.search_provider_none));
                         preference.setIntent(intent);
                         return true;
                     } else {

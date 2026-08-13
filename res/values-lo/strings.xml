@@ -309,8 +309,7 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"ມີບາງຢ່າງຜິດພາດເກີດຂຶ້ນ"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"ສ້າງໜ້າຈໍ"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"ເລືອກໝວດໝູ່ເພື່ອເພີ່ມແອັບ\nແລະ ວິດເຈັດຈາກໂທລະສັບຂອງທ່ານ"</string>
-    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
-    <skip />
+    <string name="organizer_tailored_badge_text" msgid="6212086787265953695">"ປັບແຕ່ງມາແລ້ວ"</string>
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"ຂໍອະໄພ"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"ລອງດາວໂຫຼດແອັບເພີ່ມເພື່ອສ້າງໂຄງຮ່າງ"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"ດາວໂຫຼດແອັບ"</string>

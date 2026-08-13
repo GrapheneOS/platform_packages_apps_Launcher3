@@ -18,7 +18,6 @@ package com.android.launcher3.qsb
 
 import android.app.Activity
 import android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE
-import android.content.Intent
 import android.util.Log
 import androidx.preference.Preference
 import androidx.preference.Preference.OnPreferenceClickListener
@@ -89,9 +88,6 @@ constructor(private val oseWidgetManager: OseWidgetManager, private val prefs: L
 
         return { oseWidgetManager.startConfigActivity(it) }
     }
-
-    /** Returns an [Intent] which can be used to reconfigure the search engine */
-    open fun getSearchEngineConfigurationIntent(): Intent? = null
 
     /** Binds the visible state of [preference] to the availability of customize option */
     fun bindWidgetReconfigureOption(activity: Activity, preference: Preference) {

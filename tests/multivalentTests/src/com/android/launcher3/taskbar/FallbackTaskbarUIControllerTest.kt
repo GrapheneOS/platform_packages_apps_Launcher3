@@ -75,7 +75,7 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
             on { getCachedTopTask(any<Boolean>(), any<Int>()) } doReturn cachedTaskInfo
         }
         val interactor =
-            TaskbarRecentsViewContainerInteractor(
+            RecentsViewContainerInteractor(
                 null,
                 recentsActivity,
                 mock(),
@@ -160,7 +160,7 @@ class FallbackTaskbarUIControllerTest : TaskbarBaseTestCase() {
             on { getCachedTopTask(any<Boolean>(), any<Int>()) } doReturn homeTask
         }
         val interactor =
-            TaskbarRecentsViewContainerInteractor(
+            RecentsViewContainerInteractor(
                 null,
                 recentsActivity,
                 mock(),

@@ -105,8 +105,8 @@
     <string name="dismiss_prediction_label" msgid="3357562989568808658">"Isipendekeze programu"</string>
     <string name="pin_prediction" msgid="4196423321649756498">"Bandika Utabiri"</string>
     <string name="bubble" msgid="3072951361014076670">"Kiputo"</string>
-    <string name="enable_app_lock" msgid="5606772593969266718">"Funga programu"</string>
-    <string name="disable_app_lock" msgid="2252606435270354961">"Ondoa mipangilio ya kufunga programu"</string>
+    <string name="enable_app_lock" msgid="5606772593969266718">"Kufunga programu"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"Ondoa kifunga programu"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Mipangilio"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Weka kwenye Upauzana"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"Ondoa kwenye Upauzana"</string>
@@ -309,8 +309,7 @@
     <string name="something_went_wrong" msgid="1492883246069060632">"Hitilafu fulani imetokea"</string>
     <string name="organizer_create_screen_title" msgid="1052454457895703433">"Anzisha skrini"</string>
     <string name="organizer_create_screen_description" msgid="6627332625811690387">"Chagua aina ili uweke programu\nna wijeti kutoka kwenye simu yako"</string>
-    <!-- no translation found for organizer_tailored_badge_text (6212086787265953695) -->
-    <skip />
+    <string name="organizer_tailored_badge_text" msgid="6212086787265953695">"Imewekwa ikufae"</string>
     <string name="organizer_create_empty_title" msgid="1717172408902508543">"Lo!"</string>
     <string name="organizer_create_empty_description" msgid="578042071969387059">"Jaribu kupakua programu zaidi ili utayarishe miundo"</string>
     <string name="organizer_create_empty_button" msgid="2572140443348651686">"Pata programu"</string>

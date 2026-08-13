@@ -23,6 +23,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
@@ -239,5 +240,17 @@ public class PackageManagerHelper {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public static CharSequence loadPackageName(@NonNull Context context, @Nullable String pkg) {
+        if (pkg == null) return null;
+        try {
+            PackageManager pm = context.getPackageManager();
+            ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
+            return pm.getApplicationLabel(info);
+        } catch (PackageManager.NameNotFoundException e) {
+            Log.e(TAG, "Failed to get OSE app name", e);
+        }
+        return null;
     }
 }
