@@ -45,25 +45,36 @@ class FloatingHeaderViewTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_FLOATING_SEARCH_BAR)
-    fun onHeightUpdated_whenMultiline_thenHeightIsOffset() {
-        vut.setFloatingRowsCollapsed(true)
-        vut.updateSearchBarOffset(HEADER_HEIGHT_OFFSET)
+    @DisableFlags(Flags.FLAG_FLOATING_SEARCH_BAR, Flags.FLAG_ALL_APPS_FLOATING_SEARCH_BAR)
+    fun onHeightUpdated_whenFlagsDisabled_addsSearchBarOffsetToTranslation() {
+        vut.onHeightUpdated()
+        val defaultHeight = vut.maxTranslation
 
+        vut.updateSearchBarOffset(HEADER_HEIGHT_OFFSET)
         vut.onHeightUpdated()
 
-        assertThat(vut.maxTranslation).isEqualTo(HEADER_HEIGHT_OFFSET)
+        assertThat(vut.maxTranslation).isEqualTo(defaultHeight + HEADER_HEIGHT_OFFSET)
     }
 
     @Test
     @EnableFlags(Flags.FLAG_FLOATING_SEARCH_BAR)
-    fun onHeightUpdated_whenFloatingRowsShownAndSingleLine_thenAddsOnlyFloatingRow() {
-        // Collapse floating rows and expand to trigger header height calculation
-        vut.setFloatingRowsCollapsed(true)
-        vut.setFloatingRowsCollapsed(false)
+    fun onHeightUpdated_whenFloatingSearchBarEnabled_doesNotAddSearchBarOffset() {
+        vut.onHeightUpdated()
         val defaultHeight = vut.maxTranslation
-        vut.updateSearchBarOffset(HEADER_HEIGHT_OFFSET)
 
+        vut.updateSearchBarOffset(HEADER_HEIGHT_OFFSET)
+        vut.onHeightUpdated()
+
+        assertThat(vut.maxTranslation).isEqualTo(defaultHeight)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALL_APPS_FLOATING_SEARCH_BAR)
+    fun onHeightUpdated_whenAllAppsFloatingSearchBarEnabled_doesNotAddSearchBarOffset() {
+        vut.onHeightUpdated()
+        val defaultHeight = vut.maxTranslation
+
+        vut.updateSearchBarOffset(HEADER_HEIGHT_OFFSET)
         vut.onHeightUpdated()
 
         assertThat(vut.maxTranslation).isEqualTo(defaultHeight)
