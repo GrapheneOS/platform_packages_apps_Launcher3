@@ -943,3 +943,10 @@ flag {
   description: "Use role manager API instead of secure settings for managing on-device search engine"
   bug: "485781043"
 }
+
+flag {
+  name: "blurred_ose_widget_background"
+  namespace: "launcher"
+  description: "Allow on-device search engine widget to have blurred background"
+  bug: "531891260"
+}
