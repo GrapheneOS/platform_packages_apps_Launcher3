@@ -30,7 +30,6 @@ import static com.android.launcher3.GestureNavContract.EXTRA_ON_FINISH_CALLBACK;
 import static com.android.launcher3.GestureNavContract.EXTRA_REMOTE_CALLBACK;
 import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
 import static com.android.quickstep.OverviewComponentObserver.startHomeIntentSafely;
-import static com.android.quickstep.fallback.RecentsState.HIDDEN;
 
 import android.animation.Animator;
 import android.app.ActivityOptions;
@@ -67,7 +66,6 @@ import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.anim.SpringAnimationBuilder;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
-import com.android.launcher3.states.StateAnimationConfig;
 import com.android.launcher3.util.MSDLPlayerWrapper;
 import com.android.launcher3.util.ObjectWrapper;
 import com.android.launcher3.util.StableViewInfo;
@@ -79,8 +77,8 @@ import com.android.quickstep.RecentsAnimationTargets;
 import com.android.quickstep.RotationTouchHelper;
 import com.android.quickstep.TaskAnimationManager;
 import com.android.quickstep.TaskViewUtils;
-import com.android.quickstep.fallback.SurfaceRecentsView;
 import com.android.quickstep.fallback.RecentsState;
+import com.android.quickstep.fallback.SurfaceRecentsView;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.SurfaceTransaction.SurfaceProperties;
@@ -116,14 +114,12 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
      */
     private static StaticMessageReceiver sMessageReceiver = null;
 
-    private FallbackHomeAnimationFactory mActiveAnimationFactory;
+    private RecentsSurfaceHomeAnimationFactory mActiveAnimationFactory;
     private final RecentsSurfaceManager mRecentsSurfaceManager;
 
     private final boolean mRunningOverHome;
 
     private final Matrix mTmpMatrix = new Matrix();
-
-    private boolean mAppCanEnterPip;
 
     public RecentsSurfaceSwipeHandler(Context context,
              TaskAnimationManager taskAnimationManager,
@@ -173,49 +169,47 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
                         RecentsSurfaceSwipeHandler.this::updateHomeActivityTransformDuringSwipeUp));
     }
 
-    private float getHomeSwipeUpAlpha(float verticalShift) {
-        return mRunningOverHome
-                ? Utilities.mapBoundToRange(
-                        verticalShift,
-                        /* lowerBound= */ 0f,
-                        /* upperBound= */ mDragLengthFactor,
-                        /* toMin= */ 1f,
-                        /* toMax= */ HOME_SWIPE_UP_ALPHA,
-                        /* interpolator= */ HOME_SWIPE_UP_INTERPOLATOR)
-                : 0f;
-    }
-
     private void updateHomeActivityTransformDuringSwipeUp(
             SurfaceProperties builder, RemoteAnimationTarget app, TransformParams params) {
         if (mActiveAnimationFactory != null) {
             return;
         }
-        // The currentShift is already interpolated by the magnetic swipe detach effect
-        float currentShift = getCurrentShiftValue();
-        setHomeScaleAndAlpha(
-                builder,
-                app,
-                currentShift,
-                getHomeSwipeUpAlpha(currentShift));
+        setHomeScaleAndAlpha(builder, app, getCurrentShiftValue());
+    }
+
+    private float getHomeSwipeUpScale(float verticalShift) {
+        return Utilities.mapBoundToRange(
+                verticalShift,
+                /* lowerBound= */ 0f,
+                /* upperBound= */ mDragLengthFactor,
+                /* toMin= */ 1f,
+                /* toMax= */ HOME_SWIPE_UP_SCALE,
+                /* interpolator= */ HOME_SWIPE_UP_INTERPOLATOR);
+    }
+
+    private float getHomeSwipeUpAlpha(float verticalShift) {
+        return Utilities.mapBoundToRange(
+                verticalShift,
+                /* lowerBound= */ 0f,
+                /* upperBound= */ mDragLengthFactor,
+                /* toMin= */ 1f,
+                /* toMax= */ HOME_SWIPE_UP_ALPHA,
+                /* interpolator= */ HOME_SWIPE_UP_INTERPOLATOR);
     }
 
     private void setHomeScaleAndAlpha(
-            SurfaceProperties builder,
-            RemoteAnimationTarget app,
-            float verticalShift,
-            float alpha) {
+            SurfaceProperties builder, RemoteAnimationTarget app, float verticalShift) {
+        float scale = mRunningOverHome ? getHomeSwipeUpScale(verticalShift) : 1f;
+        float alpha = mRunningOverHome ? getHomeSwipeUpAlpha(verticalShift) : 0f;
+
+        setHomeScaleAndAlphaUnchecked(builder, app, scale, alpha);
+    }
+
+    private void setHomeScaleAndAlphaUnchecked(
+            SurfaceProperties builder, RemoteAnimationTarget app, float scale, float alpha) {
         if (app.windowConfiguration.getActivityType() != ACTIVITY_TYPE_HOME) {
             return;
         }
-        float scale = mRunningOverHome
-                ? Utilities.mapBoundToRange(
-                        verticalShift,
-                        /* lowerBound= */ 0f,
-                        /* upperBound= */ mDragLengthFactor,
-                        /* toMin= */ 1f,
-                        /* toMax= */ HOME_SWIPE_UP_SCALE,
-                        /* interpolator= */ HOME_SWIPE_UP_INTERPOLATOR)
-                : 1f;
         mTmpMatrix.setScale(scale, scale,
                 app.localBounds.exactCenterX(), app.localBounds.exactCenterY());
         builder.setMatrix(mTmpMatrix).setAlpha(alpha);
@@ -230,11 +224,17 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
             boolean appCanEnterPip,
             RemoteAnimationTarget runningTaskTarget,
             @Nullable TaskView targetTaskView) {
-        mAppCanEnterPip = appCanEnterPip;
+        mActiveAnimationFactory = appCanEnterPip
+                ? new RecentsSurfaceHomeAnimationFactory(duration, /* appCanEnterPip= */ true)
+                : new RecentsSurfaceAppToIconAnimationFactory(duration, targetTaskView);
         if (appCanEnterPip) {
-            return new FallbackPipToHomeAnimationFactory();
+            Animator animator = mActiveAnimationFactory.mHomeAlpha.animateToValue(1f);
+
+            animator.setDuration(duration);
+            animator.setInterpolator(HOME_SWIPE_UP_INTERPOLATOR);
+
+            animator.start();
         }
-        mActiveAnimationFactory = new FallbackHomeAnimationFactory(duration, targetTaskView);
         startHomeIntent(
                 mActiveAnimationFactory,
                 runningTaskTarget,
@@ -242,16 +242,16 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
                 targetTaskView != null
                         ? null
                         : launchCookies.stream()
-                                .filter(launchCookie ->
-                                        ObjectWrapper.<StableViewInfo>unwrap(launchCookie) != null)
-                                .findFirst()
-                                .orElse(null),
+                        .filter(launchCookie ->
+                                ObjectWrapper.<StableViewInfo>unwrap(launchCookie) != null)
+                        .findFirst()
+                        .orElse(null),
                 "RecentsSurfaceSwipeHandler-home");
         return mActiveAnimationFactory;
     }
 
     private void startHomeIntent(
-            @Nullable FallbackHomeAnimationFactory gestureContractAnimationFactory,
+            @Nullable RecentsSurfaceHomeAnimationFactory gestureContractAnimationFactory,
             @Nullable RemoteAnimationTarget runningTaskTarget,
             @Nullable TaskView targetTaskView,
             @Nullable IBinder launchCookie,
@@ -269,31 +269,19 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
 
                 taskKey = taskInfo == null ? null : new TaskKey(taskInfo);
             }
-            if (taskKey != null) {
-                gestureContractAnimationFactory.addGestureContract(intent, taskKey, launchCookie);
-            }
+            gestureContractAnimationFactory.addGestureContract(intent, taskKey, launchCookie);
         }
         startHomeIntentSafely(mContext, intent, options.toBundle(), reason);
     }
 
     @Override
     protected void finishRecentsControllerToHome(Runnable callback) {
-        final Runnable recentsCallback;
-        // TODO(b/404866791): check if this is actually necessary for this recents-in-window class
-        if (mAppCanEnterPip) {
-            // Make sure Launcher is resumed after auto-enter-pip transition to actually trigger
-            // the PiP task appearing.
-            recentsCallback =
-                    () -> mRecentsSurfaceManager.startHome(/* animated= */ true, callback);
-        } else {
-            recentsCallback = callback;
-        }
         if (mRecentsView != null) {
             mRecentsView.cleanupRemoteTargets();
         }
         mRecentsAnimationController.finish(
                 /* toHome= */ true,
-                recentsCallback,
+                callback,
                 /* sendUserLeaveHint= */ true,
                 /* reason= */ new ActiveGestureLog.CompoundString(
                         "RecentsSurfaceSwipeHandler.finishRecentsControllerToHome"));
@@ -325,52 +313,112 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
         }
     }
 
-    private class FallbackPipToHomeAnimationFactory extends HomeAnimationFactory {
+    private class RecentsSurfaceHomeAnimationFactory extends HomeAnimationFactory {
+
+        private final long mDuration;
+
+        private final AnimatedFloat mHomeAlpha =
+                new AnimatedFloat(this::applyAppSurfaceTransforms);
+
+        private final TransformParams mTransformParams = new TransformParams();
+
+        protected final AnimatedFloat mVerticalShift =
+                new AnimatedFloat(this::applyAppSurfaceTransforms);
+
+        private RecentsSurfaceHomeAnimationFactory(long duration, boolean appCanEnterPip) {
+            mDuration = duration;
+
+            float currentShift = getCurrentShiftValue();
+            mHomeAlpha.value = mRunningOverHome ? getHomeSwipeUpAlpha(currentShift) : 0f;
+            mVerticalShift.value = appCanEnterPip ? 0f : currentShift;
+
+            initTransformParams();
+        }
+
         @NonNull
         @Override
         public AnimatorPlaybackController createActivityAnimationToHome() {
-            // copied from {@link LauncherSwipeHandlerV2.LauncherHomeAnimationFactory}
-            long accuracy = 2 * Math.max(mDp.getDeviceProperties().getWidthPx(),
-                    mDp.getDeviceProperties().getHeightPx());
-            return mRecentsSurfaceManager
-                    .getStateManager()
-                    .createAnimationToNewWorkspace(
-                            HIDDEN,
-                            accuracy,
-                            StateAnimationConfig.SKIP_ALL_ANIMATIONS);
+            return createActivityPendingAnimationToHome().createPlaybackController();
+        }
+
+        @NonNull
+        protected PendingAnimation createActivityPendingAnimationToHome() {
+            PendingAnimation pa = new PendingAnimation(mDuration);
+            pa.setFloat(mHomeAlpha, AnimatedFloat.VALUE, 1f, ACCELERATE);
+            pa.setFloat(mVerticalShift, AnimatedFloat.VALUE, 0f, ACCELERATE);
+            pa.addStartListener(() -> {
+                // Cancel any ongoing state manager animations since this is a non-user
+                // controlled animation to home.
+                mRecentsSurfaceManager.getStateManager().cancelAnimation();
+            });
+            pa.addListener(new AnimationSuccessListener() {
+                @Override
+                public void onAnimationSuccess(Animator animator) {
+                    mRecentsSurfaceManager
+                            .getStateManager()
+                            .moveToRestState(/* isAnimated= */ false);
+                }
+            });
+            return pa;
+        }
+
+        private void initTransformParams() {
+            runActionOnRemoteHandles(remoteTargetHandle ->
+                    remoteTargetHandle.getTransformParams().setHomeBuilderProxy(
+                            this::updateHomeSurfaceTransforms));
+
+            mTransformParams.setHomeBuilderProxy(this::updateHomeSurfaceTransforms);
+            mTransformParams.setTargetSet(mRecentsAnimationTargets);
+        }
+
+        private void updateHomeSurfaceTransforms(
+                SurfaceProperties builder, RemoteAnimationTarget app, TransformParams params) {
+            setHomeScaleAndAlphaUnchecked(
+                    builder,
+                    app,
+                    getHomeSwipeUpScale(mVerticalShift.value),
+                    mHomeAlpha.value);
+        }
+
+        protected void applyAppSurfaceTransforms() {
+            mTransformParams.applySurfaceParams(
+                    mTransformParams.createSurfaceParams(this::setAppSurfaceTransforms));
+        }
+
+        protected void setAppSurfaceTransforms(
+                SurfaceProperties builder, RemoteAnimationTarget app, TransformParams params) {
+            // No-Op
+        }
+
+        protected void addGestureContract(
+                @NonNull Intent intent,
+                @Nullable TaskKey key,
+                @Nullable IBinder launchCookie) {
+            // No-Op
         }
     }
 
-    private class FallbackHomeAnimationFactory extends HomeAnimationFactory
+    private class RecentsSurfaceAppToIconAnimationFactory extends RecentsSurfaceHomeAnimationFactory
             implements Consumer<Message> {
         private final Rect mTempRect = new Rect();
 
-        private final TransformParams mTransformParams = new TransformParams();
-        private final AnimatedFloat mHomeAlpha = new AnimatedFloat(this::updateAppTransforms);
-        private final AnimatedFloat mVerticalShiftForScale =
-                new AnimatedFloat(this::updateAppTransforms);
-        private final AnimatedFloat mRecentsAlpha = new AnimatedFloat(this::updateAppTransforms);
-
+        private final AnimatedFloat mRecentsAlpha =
+                new AnimatedFloat(this::applyAppSurfaceTransforms);
         private final RectF mTargetRect = new RectF();
+
         private SurfaceControl mSurfaceControl;
 
         private boolean mAnimationFinished;
         private Message mOnFinishCallback;
 
-        private final long mDuration;
         @Nullable private final TaskView mTargetTaskView;
 
         private RectFSpringAnim mSpringAnim;
-        FallbackHomeAnimationFactory(long duration, @Nullable TaskView targetTaskView) {
-            mDuration = duration;
+
+        RecentsSurfaceAppToIconAnimationFactory(long duration, @Nullable TaskView targetTaskView) {
+            super(duration, /* appCanEnterPip= */ false);
             mTargetTaskView = targetTaskView;
-
-            float currentShift = getCurrentShiftValue();
-            mVerticalShiftForScale.value = currentShift;
-            mHomeAlpha.value = getHomeSwipeUpAlpha(currentShift);
-            mRecentsAlpha.value = mRunningOverHome ? 0 : 1;
-
-            initTransformParams();
+            mRecentsAlpha.value = mRunningOverHome ? 0f : 1f;
         }
 
         @Nullable
@@ -390,25 +438,12 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
 
         @NonNull
         @Override
-        public AnimatorPlaybackController createActivityAnimationToHome() {
-            // TODO(b/377678992): Implement a new AtomicAnimationFactory for RecentsSurfaceManager
-            PendingAnimation pa = new PendingAnimation(mDuration);
-            pa.setFloat(mRecentsAlpha, AnimatedFloat.VALUE, 0, ACCELERATE);
-            pa.setFloat(mHomeAlpha, AnimatedFloat.VALUE, 1, ACCELERATE);
-            pa.addStartListener(() -> {
-                // Cancel any ongoing state manager animations since this is a non-user
-                // controlled animation to home.
-                mRecentsSurfaceManager.getStateManager().cancelAnimation();
-            });
-            pa.addListener(new AnimationSuccessListener() {
-                @Override
-                public void onAnimationSuccess(Animator animator) {
-                    mRecentsSurfaceManager
-                            .getStateManager()
-                            .moveToRestState(/* isAnimated= */ false);
-                }
-            });
-            return pa.createPlaybackController();
+        protected PendingAnimation createActivityPendingAnimationToHome() {
+            PendingAnimation pa = super.createActivityPendingAnimationToHome();
+
+            pa.setFloat(mRecentsAlpha, AnimatedFloat.VALUE, 0f, ACCELERATE);
+
+            return pa;
         }
 
         @Override
@@ -418,13 +453,13 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
             }
             // Spring back launcher scale
             new SpringAnimationBuilder(mContext)
-                    .setStartValue(mVerticalShiftForScale.value)
+                    .setStartValue(mVerticalShift.value)
                     .setEndValue(0)
                     .setStartVelocity(-velocity / mTransitionDragLength)
                     .setMinimumVisibleChange(1f / mDp.getDeviceProperties().getHeightPx())
                     .setDampingRatio(0.6f)
                     .setStiffness(800)
-                    .build(mVerticalShiftForScale, AnimatedFloat.VALUE)
+                    .build(mVerticalShift, AnimatedFloat.VALUE)
                     .start();
         }
 
@@ -434,35 +469,15 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
             mSpringAnim.addAnimatorListener(forEndCallback(this::onRectAnimationEnd));
         }
 
-        private void initTransformParams() {
-            runActionOnRemoteHandles(remoteTargetHandle ->
-                    remoteTargetHandle.getTransformParams().setHomeBuilderProxy(
-                            FallbackHomeAnimationFactory.this
-                                    ::updateHomeActivityTransformDuringHomeAnim));
-
-            mTransformParams.setHomeBuilderProxy(FallbackHomeAnimationFactory.this
-                    ::updateHomeActivityTransformDuringHomeAnim);
-            mTransformParams.setTargetSet(mRecentsAnimationTargets);
-        }
-
-        private void updateAppTransformDuringHomeAnim(SurfaceProperties builder,
-                RemoteAnimationTarget app, TransformParams params) {
+        @Override
+        protected void setAppSurfaceTransforms(
+                SurfaceProperties builder, RemoteAnimationTarget app, TransformParams params) {
+            super.setAppSurfaceTransforms(builder, app, params);
             if (mRecentsAnimationTargets != null
                     && app.mode != mRecentsAnimationTargets.targetMode) {
                 return;
             }
             builder.setAlpha(mRecentsAlpha.value);
-        }
-
-        private void updateAppTransforms() {
-            mTransformParams.applySurfaceParams(
-                    mTransformParams.createSurfaceParams(FallbackHomeAnimationFactory.this
-                            ::updateAppTransformDuringHomeAnim));
-        }
-
-        private void updateHomeActivityTransformDuringHomeAnim(SurfaceProperties builder,
-                RemoteAnimationTarget app, TransformParams params) {
-            setHomeScaleAndAlpha(builder, app, mVerticalShiftForScale.value, mHomeAlpha.value);
         }
 
         private void onRectAnimationEnd() {
@@ -513,11 +528,21 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
             }
         }
 
-        private void addGestureContract(
+        @Override
+        protected void addGestureContract(
                 @NonNull Intent intent,
-                @NonNull TaskKey key,
+                @Nullable TaskKey key,
                 @Nullable IBinder launchCookie) {
+            super.addGestureContract(intent, key, launchCookie);
+            Bundle gestureNavContract = new Bundle();
             if (mRunningOverHome) {
+                // Disable the ScalingWorkspaceRevealAnim
+                gestureNavContract.putBoolean(EXTRA_ENABLE_GESTURE_CONTRACT, false);
+
+                intent.putExtra(EXTRA_GESTURE_CONTRACT, gestureNavContract);
+                return;
+            }
+            if (key == null) {
                 return;
             }
             if (key.getComponent() == null) {
@@ -526,8 +551,6 @@ public class RecentsSurfaceSwipeHandler extends AbsSwipeUpHandler<
             if (sMessageReceiver == null) {
                 sMessageReceiver = new StaticMessageReceiver();
             }
-            Bundle gestureNavContract = new Bundle();
-
             gestureNavContract.putBoolean(
                     EXTRA_ENABLE_GESTURE_CONTRACT, mRemoteTargetHandles.length <= 1);
             gestureNavContract.putBinder(EXTRA_LAUNCH_COOKIE, launchCookie);
