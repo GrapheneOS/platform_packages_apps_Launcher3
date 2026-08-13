@@ -31,6 +31,7 @@ import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.display.DisplayController
+import com.android.launcher3.display.DisplayControllerImpl
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.display.LauncherDisplayInfo.Companion.CHANGE_DENSITY
 import com.android.launcher3.display.LauncherDisplayInfo.Companion.CHANGE_ROTATION
@@ -176,6 +177,21 @@ class DisplayControllerTest {
         displayController.notifyConfigChange(DEFAULT_DISPLAY)
 
         verify(displayInfoChangeListener).invoke(eq(CHANGE_DENSITY))
+    }
+
+    @Test
+    fun onDisplayAdded_dispatchesDisplayIdToAddedDisplays() {
+        val addedDisplaysListener: (Int) -> Unit = mock()
+        displayController.addedDisplays.forEach(IMMEDIATE_EXECUTOR, addedDisplaysListener)
+
+        val newDisplayId = DEFAULT_DISPLAY + 1
+        val newDisplay: Display = mock()
+        whenever(newDisplay.displayId).thenReturn(newDisplayId)
+        whenever(displayManager.getDisplay(newDisplayId)).thenReturn(newDisplay)
+
+        (displayController as DisplayControllerImpl).onDisplayAdded(newDisplayId)
+
+        verify(addedDisplaysListener).invoke(eq(newDisplayId))
     }
 
     @Test
