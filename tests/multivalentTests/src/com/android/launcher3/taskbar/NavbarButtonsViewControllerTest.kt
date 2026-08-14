@@ -36,6 +36,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.launcher3.util.rule.MockUsersRule.MockUser
@@ -69,7 +70,7 @@ class NavbarButtonsViewControllerTest {
     @get:Rule(order = 0) val animatorTestRule = TaskbarAnimatorTestRule(this)
     @get:Rule(order = 1) val setFlagsRule = SetFlagsRule()
     @get:Rule(order = 2) val context = TaskbarWindowSandboxContext.create()
-    @get:Rule(order = 3) val mockUsers = MockUsersRule { context.base }
+    @get:Rule(order = 3) val mockUsers = lazyRule { MockUsersRule(context.base) }
     @get:Rule(order = 4) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 5) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
