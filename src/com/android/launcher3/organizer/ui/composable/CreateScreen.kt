@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,8 +64,8 @@ import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.launcher3.R
 import com.android.launcher3.organizer.domain.model.Topic
-import com.android.launcher3.organizer.ui.viewmodel.SpaceCreatorViewModel
 import com.android.launcher3.organizer.ui.viewmodel.CreateScreenState
+import com.android.launcher3.organizer.ui.viewmodel.SpaceCreatorViewModel
 import com.android.launcher3.organizer.ui.viewmodel.TopicData
 
 @Composable
@@ -258,6 +259,7 @@ fun TopicPreview(
     modifier: Modifier = Modifier,
     numberOfIconsToShow: Int = 4,
 ) {
+    val topicBackgroundColor = colorResource(R.color.materialColorPrimaryFixed).copy(alpha = 0.28f)
     Column(
         modifier = modifier.clickable(onClick = { onTopicClick(topic) }),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -269,7 +271,7 @@ fun TopicPreview(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(CreateScreenDimens.topicRadius))
                     .background(
-                        color = CreateScreenDimens.topicPreviewBackgroundColor,
+                        color = topicBackgroundColor,
                         shape = RoundedCornerShape(CreateScreenDimens.topicRadius),
                     )
                     .padding(
@@ -294,14 +296,15 @@ fun TopicPreview(
                 }
             }
         }
-        val label = if (topic.labelRes != 0) {
-            stringResource(topic.labelRes)
-        } else {
-            topic.labelText ?: ""
-        }
+        val label =
+            if (topic.labelRes != 0) {
+                stringResource(topic.labelRes)
+            } else {
+                topic.labelText ?: ""
+            }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = label,
@@ -315,7 +318,7 @@ fun TopicPreview(
                     painter = painterResource(R.drawable.ic_sparkle),
                     contentDescription = "Suggested for you",
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }
@@ -328,7 +331,6 @@ object CreateScreenDimens {
     val topicPadding = 20.dp
     val topicRadius = 60.dp
     val topicSpacing = 8.dp
-    val topicPreviewBackgroundColor = Color.White.copy(alpha = 0.32f)
     val bubbleWidth = 168.dp
     val gap = 16.dp
     val minPadding = 16.dp

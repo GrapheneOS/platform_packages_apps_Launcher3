@@ -474,7 +474,7 @@ fun LazyGridItemScope.reorderableItem(
 private fun Modifier.workspacePageContainer(
     pageWidth: Dp,
     pageHeight: Dp,
-    backgroundColor: Color = WorkspaceOrganizerDimens.workspacePageBackgroundColor,
+    backgroundColor: Color,
     organizerChromeAlpha: () -> Float = { 1f },
 ) =
     this.width(pageWidth)
@@ -526,6 +526,9 @@ private fun WorkspaceOrganizerPage(
     val interactionSource = remember { MutableInteractionSource() }
     LaunchedEffect(page.pageId) { onLoadPreview() }
 
+    val pageBackgroundColor = colorResource(R.color.materialColorPrimaryFixed).copy(alpha = 0.28f)
+    val cornerShape = RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize)
+
     Box(
         modifier =
             modifier
@@ -534,7 +537,7 @@ private fun WorkspaceOrganizerPage(
                     pageHeight = pageHeight,
                     backgroundColor =
                         if (isSelectable) {
-                            WorkspaceOrganizerDimens.workspacePageBackgroundColor
+                            pageBackgroundColor
                         } else {
                             Color.Transparent
                         },
@@ -545,12 +548,10 @@ private fun WorkspaceOrganizerPage(
                         Modifier.border(
                             width = 1.dp,
                             color =
-                                WorkspaceOrganizerDimens.workspacePageBackgroundColor.copy(
-                                    alpha =
-                                        WorkspaceOrganizerDimens.workspacePageBackgroundColor
-                                            .alpha * organizerChromeAlpha()
+                                pageBackgroundColor.copy(
+                                    alpha = pageBackgroundColor.alpha * organizerChromeAlpha()
                                 ),
-                            shape = RoundedCornerShape(WorkspaceOrganizerDimens.workspaceCornerSize),
+                            shape = cornerShape,
                         )
                     } else {
                         Modifier
@@ -606,6 +607,8 @@ private fun WorkspaceOrganizerAddPage(
     pageWidth: Dp,
     pageHeight: Dp,
 ) {
+    val addPageBackgroundColor =
+        colorResource(R.color.materialColorPrimaryFixed).copy(alpha = 0.28f)
     Box(
         contentAlignment = Alignment.Center,
         modifier =
@@ -616,7 +619,7 @@ private fun WorkspaceOrganizerAddPage(
                 .workspacePageContainer(
                     pageWidth = pageWidth,
                     pageHeight = pageHeight,
-                    backgroundColor = WorkspaceOrganizerDimens.workspacePageBackgroundColor,
+                    backgroundColor = addPageBackgroundColor,
                     organizerChromeAlpha = organizerChromeAlpha,
                 )
                 .clickable { onAddClick() },
@@ -717,7 +720,6 @@ private fun NavigationArrows(
     onPrevClick: () -> Unit,
     onNextClick: () -> Unit,
 ) {
-
     if (isFirstPage && isLastPage) {
         return
     }
@@ -848,7 +850,6 @@ object WorkspaceOrganizerDimens {
     val contentVerticalPadding = 24.dp
     val workspacePageHeight = 278.dp
     val workspacePageWidth = 170.dp
-    val workspacePageBackgroundColor = Color.White.copy(alpha = 0.24f)
     val workspaceOrganizerSpacing = 16.dp
     val workspaceAddButtonSize = 24.dp
     val floatingMenuIconSize = 24.dp
