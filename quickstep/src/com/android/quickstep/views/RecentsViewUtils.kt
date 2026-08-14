@@ -80,7 +80,6 @@ import com.android.quickstep.views.RecentsView.TAG
 import com.android.quickstep.views.RecentsView.TASK_THUMBNAIL_SPLASH_ALPHA
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
-import com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition
 import com.android.wm.shell.shared.GroupedTaskInfo
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import dagger.assisted.Assisted
@@ -587,29 +586,11 @@ constructor(
         }
     }
 
-    override fun onActiveDeskChanged(displayId: Int, newActiveDesk: Int, oldActiveDesk: Int) {
-        if (betterDeskDeactivationInRecentsTransition()) return
-        if (!desktopState.shouldShowHomeBehindDesktop(displayId)) return
-        if (displayId != this.displayId) return
-        if (oldActiveDesk != INACTIVE_DESK_ID || newActiveDesk == INACTIVE_DESK_ID) return
-        // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
-        if (taskAnimationManager.isRecentsAnimationRunning) return
-        // Desktop launch will close Recents when transition is finished.
-        if (recentsView.desktopRecentsController?.isDesktopLaunchOngoing() == true) return
-
-        Log.d(
-            TAG,
-            "onActiveDeskChanged - closing RecentsView because desk $newActiveDesk is activated",
-        )
-        recentsView.stateManager.moveToRestState(/* animated= */ false)
-    }
-
     override fun onTaskAppearingInDeskWithOverviewShowing(
         taskId: Int,
         displayId: Int,
         deskId: Int,
     ) {
-        if (!betterDeskDeactivationInRecentsTransition()) return
         if (!desktopState.shouldShowHomeBehindDesktop(displayId)) return
         if (displayId != this.displayId) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
@@ -1092,7 +1073,6 @@ constructor(
 
     /** Called when a transition to a new state finishes. */
     fun onStateTransitionComplete(finalState: BaseState<*>) {
-        if (!betterDeskDeactivationInRecentsTransition()) return
         if (!isInOverview && finalState.isInOverview) {
             systemUiProxy.onOverviewShown(displayId)
         } else if (isInOverview && !finalState.isInOverview) {
