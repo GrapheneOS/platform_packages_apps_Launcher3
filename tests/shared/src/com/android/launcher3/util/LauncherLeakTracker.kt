@@ -184,6 +184,7 @@ object LauncherLeakTracker {
                     val registry =
                         getRef(wrapper, LIFECYCLE_WRAPPER_CLASS, "base") ?: return@add false
                     val state = getRef(registry, LIFECYCLE_REGISTRY_CLASS, "state")
+                        ?: getRef(registry, LIFECYCLE_REGISTRY_CLASS, "internalState")
                     if (state != null) {
                         val name = getRef(state, ENUM_CLASS, "name")
                         if (name != null && "DESTROYED" == name.readAsJavaString()) {
