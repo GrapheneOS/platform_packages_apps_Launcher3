@@ -892,14 +892,6 @@ flag {
   description: "Enable showing desktop specific work profile education card."
   bug: "537619650"
 }
-
-flag {
-  name: "isolate_workspace_organizer"
-  namespace: "launcher"
-  description: "Isolate workspace organizer by removing creation flows"
-  bug: "538239305"
-}
-
 flag {
   name: "enable_recents_window_visible_state"
   namespace: "launcher"
@@ -950,3 +942,11 @@ flag {
   description: "Allow on-device search engine widget to have blurred background"
   bug: "531891260"
 }
+
+flag {
+  name: "condo_planner_just_overview"
+  namespace: "launcher"
+  description: "Enable condo planner but only show the workspace overview, hiding creation flows."
+  bug: "538239305"
+}
+
