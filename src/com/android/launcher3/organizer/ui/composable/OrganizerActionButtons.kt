@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,26 +60,41 @@ fun OrganizerBackButton(onClick: () -> Unit) {
 /** Common back button for all organizer screens. */
 @Composable
 fun OrganizerCloseButton(onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Box(
-        contentAlignment = Alignment.Center,
+    IconButton(
+        onClick = onClick,
         modifier =
-            Modifier.background(
+            Modifier.size(OrganizerActionButtons.buttonSize)
+                .background(
                     color = colorResource(R.color.materialColorSurfaceDim),
                     shape = OrganizerActionButtons.circleShape,
-                )
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    onClick = onClick,
-                )
-                .height(40.dp)
-                .padding(horizontal = 16.dp),
+                ),
     ) {
-        Text(
-            text = stringResource(R.string.organizer_close_button_text),
-            color = colorResource(R.color.materialColorOnSurface),
-            style = MaterialTheme.typography.labelLarge,
+        Icon(
+            imageVector = Icons.Rounded.Close,
+            contentDescription = stringResource(R.string.organizer_close_button_text),
+            modifier = Modifier.size(OrganizerActionButtons.iconSize),
+            tint = colorResource(R.color.materialColorOnSurface),
+        )
+    }
+}
+
+/** Button to undo the last action in the Organizer space. */
+@Composable
+fun OrganizerUndoButton(onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier =
+            Modifier.size(OrganizerActionButtons.buttonSize)
+                .background(
+                    color = colorResource(R.color.materialColorPrimaryContainer),
+                    shape = OrganizerActionButtons.circleShape,
+                ),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_undo),
+            contentDescription = stringResource(R.string.undo),
+            modifier = Modifier.size(OrganizerActionButtons.iconSize),
+            tint = colorResource(R.color.materialColorOnPrimaryContainer),
         )
     }
 }

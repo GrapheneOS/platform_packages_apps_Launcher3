@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.launcher3.ModelReloader
+import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundContext
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
 import com.android.launcher3.dagger.ApplicationContext
@@ -63,6 +64,8 @@ constructor(
         statsLogManagerFactory.create(context).withDefaultInstanceId(sessionInstanceId)
     var uiState: WorkspaceOrganizerUiState by mutableStateOf(WorkspaceOrganizerUiState())
         private set
+
+    private val pendingActions = ArrayDeque<PendingAction>()
 
     init {
         viewModelScope.launch { loadPages() }
@@ -150,6 +153,8 @@ constructor(
         if (fromIndex == -1 || fromIndex == toIndex) return
         if (fromIndex == 0) return
 
+        commitPendingAction()
+
         val slotIds = originalPages.map { it.screenId }
         uiState =
             uiState.copy(pages = originalPages.reorderedWithSlots(fromIndex, toIndex, slotIds))
@@ -182,6 +187,7 @@ constructor(
         if (currentIndex == -1 || currentIndex == 0) return
 
         val pageToRemove = originalPages[currentIndex]
+        val originalSelectedPageId = uiState.selectedPageId
 
         // Calculate new selection before removing
         val newSelectedPageId =
@@ -206,22 +212,98 @@ constructor(
                             else it
                         },
                 selectedPageId = newSelectedPageId,
+                hasPendingAction = true,
             )
+
+        pendingActions.addLast(
+            object : PendingAction {
+                override fun revert() {
+                    uiState =
+                        uiState.copy(
+                            pages = originalPages,
+                            selectedPageId = originalSelectedPageId,
+                        )
+                }
+
+                override fun executeInTransaction(context: OrganizerTransactionContext) {
+                    context.deleteScreen(pageToRemove.screenId)
+                }
+
+                override fun logSuccess(statsLogManager: StatsLogManager) {
+                    statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
+                }
+
+                override fun logFailure(statsLogManager: StatsLogManager) {
+                    statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE_FAILED)
+                }
+            }
+        )
+    }
+
+    fun undo() {
+        val action = pendingActions.removeLastOrNull() ?: return
+        action.revert()
+        uiState = uiState.copy(hasPendingAction = pendingActions.isNotEmpty())
+    }
+
+    fun commitPendingAction() {
+        if (pendingActions.isEmpty()) return
+        val actions = pendingActions.toList()
+        pendingActions.clear()
+        uiState = uiState.copy(hasPendingAction = false)
 
         viewModelScope.launch {
             try {
                 withContext(lightweightBackgroundContext) {
                     modelWriter.scheduleTransactionSuspending {
                         val context = organizerTransactionContextFactory.create(it)
-                        context.deleteScreen(pageToRemove.screenId)
+                        for (action in actions) {
+                            action.executeInTransaction(context)
+                        }
                     }
                 }
                 modelReloader.reloadIfActive()
-                statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
+                for (action in actions) {
+                    action.logSuccess(statsLogManager)
+                }
             } catch (e: Exception) {
-                uiState = uiState.copy(pages = originalPages, selectedPageId = pageToRemove.pageId)
-                statsLogManager.logger().log(LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE_FAILED)
+                for (action in actions) {
+                    action.logFailure(statsLogManager)
+                }
             }
         }
+    }
+
+    override fun onCleared() {
+        // Force commit if there is any pending action
+        if (pendingActions.isEmpty()) return
+        val actions = pendingActions.toList()
+        pendingActions.clear()
+        modelWriter.scheduleTransaction(null) {
+            val context = organizerTransactionContextFactory.create(it)
+            for (action in actions) {
+                action.executeInTransaction(context)
+            }
+        }
+    }
+
+    /**
+     * Represents an in-memory undoable action that has been optimistically applied to the UI but
+     * not yet committed to the database.
+     */
+    private interface PendingAction {
+        /** Reverts the optimistic UI changes made by this action. */
+        fun revert()
+
+        /**
+         * Executes the corresponding database operations within the given [context] transaction.
+         */
+        fun executeInTransaction(context: OrganizerTransactionContext)
+
+        /** Logs telemetry metrics when this action is successfully committed to the database. */
+        fun logSuccess(statsLogManager: StatsLogManager)
+
+        /** Logs telemetry metrics when committing this action to the database fails. */
+        fun logFailure(statsLogManager: StatsLogManager)
     }
 }
