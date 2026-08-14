@@ -72,7 +72,6 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     private final TaskbarInteractionPolicyController mInteractionPolicyController;
 
     private final int mStashedTaskbarHeight;
-    private final TaskbarUIController mUiController;
 
     private @Nullable TaskbarSearchSessionController mSearchSessionController;
 
@@ -97,8 +96,11 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
         // Apply the blur or blur fallback style to the current theme.
         getTheme().applyStyle(R.style.AllAppsBlurStyle, true);
 
-        mUiController = controllers.uiController;
         onViewCreated();
+    }
+
+    private TaskbarUIController getUiController() {
+        return mTaskbarContext.getControllers().uiController;
     }
 
     /** Called when the controller is destroyed. */
@@ -188,12 +190,12 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
 
     @Override
     public SplitPositionOption getSupportedSplitPosition() {
-        return mUiController.getSupportedSplitPosition();
+        return getUiController().getSupportedSplitPosition();
     }
 
     @Override
     public void startSplitSelection(SplitSelectSource splitSelectSource) {
-        mUiController.startSplitSelection(splitSelectSource);
+        getUiController().startSplitSelection(splitSelectSource);
     }
 
     @Override
@@ -238,7 +240,7 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
 
     @Override
     public boolean canAddWorkspaceShortcut() {
-        return mUiController.canAddWorkspaceShortcut();
+        return getUiController().canAddWorkspaceShortcut();
     }
 
     @Override
@@ -293,6 +295,6 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
     @Override
     public void addToWorkspace(
             ItemInfo item, boolean accessibility, @Nullable Consumer<Boolean> callback) {
-        mUiController.addToWorkspace(item, accessibility, callback);
+        getUiController().addToWorkspace(item, accessibility, callback);
     }
 }
