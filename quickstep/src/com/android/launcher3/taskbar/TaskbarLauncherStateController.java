@@ -71,6 +71,7 @@ import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.quickstep.BaseContainerInterface;
+import com.android.quickstep.HomeVisibilityState;
 import com.android.quickstep.OverviewComponentObserver;
 import com.android.quickstep.RecentsAnimationCallbacks;
 import com.android.quickstep.RecentsAnimationController;
@@ -192,6 +193,7 @@ public class TaskbarLauncherStateController {
     private AnimatedFloat mTaskbarCornerRoundness;
     private MultiProperty mTaskbarAlphaForHome;
     private LauncherInteractor mLauncher;
+    private HomeVisibilityState mHomeState;
     private LauncherUiState mLauncherUiState;
 
     private boolean mIsDestroyed = false;
@@ -379,6 +381,7 @@ public class TaskbarLauncherStateController {
         mControllers = controllers;
         mLauncher = launcher;
         mLauncherUiState = launcherUiState;
+        mHomeState = launcher.getHomeVisibilityState();
 
         mIsQsbInline = getDeviceProfile().getHotseatProfile().isQsbInline();
 
@@ -691,17 +694,17 @@ public class TaskbarLauncherStateController {
                     if (mControllers.taskbarActivityContext.isDestroyed()) {
                         return;
                     }
-                    // Show the bubble bar when on launcher home (hotseat icons visible) or in
-                    // overview
+                    // Show the bubble bar when on launcher home or in overview
                     boolean onOverview = isInLauncher && mLauncherState == LauncherState.OVERVIEW;
-                    boolean hotseatIconsVisible =
-                            isInLauncher
-                                    && mLauncherState.areElementsVisible(
-                                            mLauncherUiState, HOTSEAT_ICONS);
+                    boolean hotseatIconsVisible = isInLauncher
+                            && mLauncherState.areElementsVisible(mLauncherUiState, HOTSEAT_ICONS);
+                    boolean isOnHome = com.android.wm.shell.Flags.bubblesFixLauncherHome()
+                            ? mHomeState.isHomeVisible()
+                            : hotseatIconsVisible;
                     BubbleLauncherState state =
                             onOverview
                                     ? BubbleLauncherState.OVERVIEW
-                                    : hotseatIconsVisible
+                                    : isOnHome
                                             ? BubbleLauncherState.HOME
                                             : BubbleLauncherState.IN_APP;
                     controllers.bubbleStashController.setLauncherState(state);
