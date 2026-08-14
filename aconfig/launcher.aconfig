@@ -950,3 +950,12 @@ flag {
   bug: "538239305"
 }
 
+flag {
+  name: "enable_restore_wait_for_widget_id_remapping"
+  namespace: "launcher"
+  description: "Enables a post-restore waiting window for widget id remapping to arrive."
+  bug: "431948786"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
