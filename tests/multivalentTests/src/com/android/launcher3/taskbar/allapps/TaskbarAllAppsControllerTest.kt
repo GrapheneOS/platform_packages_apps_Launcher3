@@ -18,7 +18,6 @@ package com.android.launcher3.taskbar.allapps
 
 import android.app.StatusBarManager
 import android.content.ComponentName
-import android.content.Intent
 import android.os.Process
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -27,6 +26,7 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
+import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags
 import com.android.launcher3.Flags.FLAG_FIX_NOTIFICATION_SHADE_INTEGRATION
@@ -35,20 +35,21 @@ import com.android.launcher3.LauncherModel
 import com.android.launcher3.appprediction.PredictionRowView
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.dot.DotInfo
-import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.notification.NotificationKeyData
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
-import com.android.launcher3.util.createAppInfo
 import com.android.launcher3.util.ModelTestExtensions.preloadAppList
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.TestUtil
+import com.android.launcher3.util.createAppInfo
+import com.android.launcher3.views.ListenerView
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -68,6 +69,20 @@ class TaskbarAllAppsControllerTest {
 
     private val allAppsController by taskbarUnitTestRule.delegate { it.taskbarAllAppsController }
     private val overlayController by taskbarUnitTestRule.delegate { it.taskbarOverlayController }
+
+    @Test
+    fun testShow_closesRemoteAppsPanel() {
+        val didCloseRemoteAppsPanel = AtomicBoolean(false)
+
+        runOnTaskbarUiThreadSync {
+            val remoteAppsPanel = ListenerView(context, AbstractFloatingView.TYPE_REMOTE_APPS_PANEL)
+            remoteAppsPanel.setListener { didCloseRemoteAppsPanel.set(true) }
+            taskbarUnitTestRule.activityContext.dragLayer.addView(remoteAppsPanel)
+            allAppsController.show(/* animate= */ false, /* showKeyboard= */ false)
+        }
+
+        assertThat(didCloseRemoteAppsPanel.get()).isTrue()
+    }
 
     @Test
     fun testToggle_once_showsAllApps() {

@@ -79,6 +79,7 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
             TYPE_NUDGE,
             TYPE_TASKBAR_OVERFLOW,
             TYPE_DIALOG_LISTENER,
+            TYPE_REMOTE_APPS_PANEL,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface FloatingViewType {}
@@ -110,6 +111,7 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
     public static final int TYPE_NUDGE = 1 << 24;
     public static final int TYPE_TASKBAR_OVERFLOW = 1 << 25;
     public static final int TYPE_DIALOG_LISTENER = 1 << 26;
+    public static final int TYPE_REMOTE_APPS_PANEL = 1 << 27;
 
     public static final int TYPE_ALL = TYPE_FOLDER | TYPE_ACTION_POPUP
             | TYPE_WIDGETS_BOTTOM_SHEET | TYPE_WIDGET_RESIZE_FRAME
@@ -119,7 +121,7 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
             | TYPE_TASKBAR_EDUCATION_DIALOG | TYPE_TASKBAR_ALL_APPS | TYPE_OPTIONS_POPUP_DIALOG
             | TYPE_ADD_TO_HOME_CONFIRMATION | TYPE_TASKBAR_OVERLAY_PROXY
             | TYPE_TASKBAR_PINNING_POPUP | TYPE_PIN_IME_POPUP | TYPE_ONE_GRID_MIGRATION_EDU
-            | TYPE_NUDGE | TYPE_TASKBAR_OVERFLOW | TYPE_DIALOG_LISTENER;
+            | TYPE_NUDGE | TYPE_TASKBAR_OVERFLOW | TYPE_DIALOG_LISTENER | TYPE_REMOTE_APPS_PANEL;
 
     // Type of popups which should be kept open during launcher rebind
     public static final int TYPE_REBIND_SAFE = TYPE_WIDGETS_BOTTOM_SHEET
@@ -132,7 +134,7 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
     public static final int TYPE_ACCESSIBLE = TYPE_ALL & ~TYPE_DISCOVERY_BOUNCE & ~TYPE_LISTENER
             & ~TYPE_ALL_APPS_EDU & ~TYPE_TASKBAR_ALL_APPS & ~TYPE_PIN_IME_POPUP
             & ~TYPE_WIDGET_RESIZE_FRAME & ~TYPE_ONE_GRID_MIGRATION_EDU & ~TYPE_ON_BOARD_POPUP
-            & ~TYPE_TASKBAR_OVERLAY_PROXY & ~TYPE_DIALOG_LISTENER;
+            & ~TYPE_TASKBAR_OVERLAY_PROXY & ~TYPE_DIALOG_LISTENER & ~TYPE_REMOTE_APPS_PANEL;
 
     // These view all have particular operation associated with swipe down interaction.
     public static final int TYPE_STATUS_BAR_SWIPE_DOWN_DISALLOW = TYPE_WIDGETS_BOTTOM_SHEET |
@@ -145,7 +147,8 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
 
     // Floating views that a TouchController should not try to intercept touches from.
     public static final int TYPE_TOUCH_CONTROLLER_NO_INTERCEPT = TYPE_ALL & ~TYPE_DISCOVERY_BOUNCE
-            & ~TYPE_LISTENER & ~TYPE_TASKBAR_OVERLAYS & ~TYPE_DIALOG_LISTENER;
+            & ~TYPE_LISTENER & ~TYPE_TASKBAR_OVERLAYS & ~TYPE_DIALOG_LISTENER
+            & ~TYPE_REMOTE_APPS_PANEL;
 
     protected boolean mIsOpen;
 
