@@ -28,6 +28,7 @@ import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_GROUP
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.LauncherSettings.Favorites.TABLE_NAME
+import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
@@ -49,7 +50,6 @@ import com.android.launcher3.model.data.IconRequestInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.provider.RestoreStateManager
-import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.AllModulesForTest
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.LauncherLayoutBuilder
@@ -72,7 +72,6 @@ import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
-import dagger.BindsInstance
 import dagger.Component
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletableFuture.completedFuture
@@ -88,7 +87,6 @@ import org.mockito.ArgumentCaptor
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.Mockito.RETURNS_MOCKS
-import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
 import org.mockito.Mockito.`when`
 import org.mockito.junit.MockitoJUnit
@@ -99,6 +97,7 @@ import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -106,11 +105,10 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @MutatedComponent(target = TestComponent::class)
 class LoaderTaskTest {
-    @get:Rule val setFlagsRule = SetFlagsRule()
-    @get:Rule val mockitoRule = MockitoJUnit.rule()
-    @get:Rule
-    val contextSpy =
-        lazyRule({ spy(SandboxApplication().withModelDependency()) }, { MockUsersRule(it.get()) })
+    @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
+    @get:Rule(order = 1) val mockitoRule = MockitoJUnit.rule()
+    @get:Rule(order = 2) val contextRule = SandboxApplication().withModelDependency()
+    @get:Rule(order = 3) val mockUsers = MockUsersRule(contextRule)
 
     private val expectedBroadcastModel =
         FirstScreenBroadcastModel(
@@ -125,26 +123,25 @@ class LoaderTaskTest {
         )
 
     @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
+    @BindValue @Mock lateinit var bgAllAppsList: AllAppsList
+    @BindValue @Mock lateinit var broadcastHelper: FirstScreenBroadcastHelper
+    @BindValue @Mock lateinit var launcherModel: LauncherModel
+    @BindValue @Mock lateinit var iconCache: IconCache
+    @BindValue @Mock lateinit var settingsCache: SettingsCache
+    @BindValue @ApplicationContext val context: SandboxApplication by lazy { spy(contextRule) }
 
-    @Mock private lateinit var bgAllAppsList: AllAppsList
     @Mock private lateinit var modelDelegate: ModelDelegate
-    @Mock private lateinit var launcherModel: LauncherModel
-    @Mock private lateinit var iconCache: IconCache
     @Mock private lateinit var modelDbController: ModelDbController
-    @Mock private lateinit var broadcastHelper: FirstScreenBroadcastHelper
 
     @Mock private lateinit var launcherBinder: BaseLauncherBinder
     @Mock private lateinit var transaction: LoaderTransaction
     @Mock private lateinit var iconCacheUpdateHandler: IconCacheUpdateHandler
-    @Mock private lateinit var settingsCache: SettingsCache
-
-    private val context: SandboxApplication by contextSpy
 
     private val testComponent: TestComponent
         get() = context.appComponent as TestComponent
 
     private val bgDataModel: BgDataModel
-        get() = testComponent.getDataModel()
+        get() = context.appComponent.testableModelState.dataModel
 
     private val inMemoryDb: SQLiteDatabase by lazy {
         SQLiteDatabase.createInMemory(SQLiteDatabase.OpenParams.Builder().build()).also {
@@ -191,14 +188,7 @@ class LoaderTaskTest {
 
         whenever(homeScreenFilesProvider.onReady()).thenReturn(CompletableFuture())
 
-        context.initDaggerComponent(
-            mutatedComponentBuilder()
-                .bindIconCache(iconCache)
-                .bindLauncherModel(launcherModel)
-                .bindAllAppsList(bgAllAppsList)
-                .bindSettingsCache(settingsCache)
-                .bindBroadcastHelper(broadcastHelper)
-        )
+        context.initDaggerComponent(mutatedComponentBuilder())
         context.appComponent.idp.apply {
             numRows = 5
             numColumns = 6
@@ -630,10 +620,11 @@ class LoaderTaskTest {
         with(bgDataModel) {
             val launcherApps = context.spyServiceForChildren(LauncherApps::class.java) { mock() }
             doReturn(true).whenever(launcherApps).hasShortcutHostPermission()
-            doReturn(emptyList<LauncherActivityInfo>()).whenever(launcherApps)
+            doReturn(emptyList<LauncherActivityInfo>())
+                .whenever(launcherApps)
                 .getShortcutConfigActivityList(anyOrNull(), any())
 
-            val workUser: UserHandle = contextSpy.get<MockUsersRule>().findUser { it.isWork }
+            val workUser: UserHandle = mockUsers.findUser { it.isWork }
             whenever(launcherApps.getActivityList(anyOrNull<String>(), eq(workUser)))
                 .thenThrow(RuntimeException("UnavailableProfileException: Permission not granted"))
 
@@ -652,20 +643,8 @@ class LoaderTaskTest {
 
         fun getLoaderTaskFactory(): LoaderTaskFactory
 
-        fun getDataModel(): BgDataModel
-
         @Component.Builder
         interface Builder : LauncherAppComponent.Builder {
-            @BindsInstance fun bindLauncherModel(model: LauncherModel): Builder
-
-            @BindsInstance fun bindIconCache(iconCache: IconCache): Builder
-
-            @BindsInstance fun bindAllAppsList(list: AllAppsList): Builder
-
-            @BindsInstance fun bindSettingsCache(cache: SettingsCache): Builder
-
-            @BindsInstance fun bindBroadcastHelper(helper: FirstScreenBroadcastHelper): Builder
-
             override fun build(): TestComponent
         }
     }
