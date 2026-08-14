@@ -17,9 +17,6 @@
 package com.android.launcher3.taskbar.overlay
 
 import android.app.ActivityManager.RunningTaskInfo
-import android.content.Intent
-import android.graphics.Color
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -27,62 +24,37 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
-import androidx.core.graphics.drawable.toDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingView.TYPE_OPTIONS_POPUP
-import com.android.launcher3.AbstractFloatingView.TYPE_REMOTE_APPS_PANEL
 import com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_ALL_APPS
 import com.android.launcher3.AbstractFloatingView.TYPE_TASKBAR_OVERLAY_PROXY
 import com.android.launcher3.AbstractFloatingView.hasOpenView
-import com.android.launcher3.AbstractFloatingViewHelper
 import com.android.launcher3.Flags
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnMainSync
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter
-import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageIcon
-import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageInfo
-import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageProvider
-import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageTask
-import com.android.launcher3.taskbar.rules.SandboxParams
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
-import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
-import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.TestUtil.createKeyEvent
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.systemui.shared.system.TaskStackChangeListeners
-import com.android.tools.dagger.mutation.annotations.BindValue
-import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
 @RunWith(AndroidJUnit4::class)
-@MutatedComponent(target = TaskbarWindowSandboxContext_ModifiedComponent::class)
 class TaskbarOverlayControllerTest {
 
-    private val remoteAppsPackageInfo = MutableListenableRef<RemoteAppsPackageInfo?>(null)
-
-    @BindValue
-    val remoteAppsPackageProvider: RemoteAppsPackageProvider = mock {
-        on { packageInfo } doReturn remoteAppsPackageInfo
-    }
-
     @get:Rule(order = 0) val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
-    @get:Rule(order = 1)
-    val context =
-        TaskbarWindowSandboxContext.create(
-            params = SandboxParams(builderBase = mutatedComponentBuilder())
-        )
+    @get:Rule(order = 1) val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 2) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 3) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
@@ -403,29 +375,6 @@ class TaskbarOverlayControllerTest {
         TaskStackChangeListeners.getInstance().listenerImpl.onTaskStackChanged()
 
         runOnMainSync { runOnTaskbarUiThreadSync { assertThat(overlay.isOpen).isFalse() } }
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_REMOTE_APPS)
-    fun testTaskStackChanged_remoteAppsPanelClosing_overlayStaysOpen() {
-        val overlay = getOnTaskbarUiThread {
-            TestOverlayView.show(overlayController.requestWindow())
-        }
-
-        runOnTaskbarUiThreadSync {
-            // Simulate remote apps panel being shown.
-            val drawable = Color.RED.toDrawable().constantState!!
-            val icon = RemoteAppsPackageIcon(drawable, isMonochrome = false)
-            val task = RemoteAppsPackageTask(taskId = 1, displayId = taskbarContext.displayId)
-            val packageInfo = RemoteAppsPackageInfo(icon, Intent(), "Remote App", listOf(task))
-            remoteAppsPackageInfo.dispatchValue(packageInfo)
-
-            // Simulate remote apps panel being closed.
-            AbstractFloatingViewHelper.closeOpenViews(taskbarContext, false, TYPE_REMOTE_APPS_PANEL)
-        }
-
-        TaskStackChangeListeners.getInstance().listenerImpl.onTaskStackChanged()
-        runOnTaskbarUiThreadSync { assertThat(overlay.isOpen).isTrue() }
     }
 
     @Test

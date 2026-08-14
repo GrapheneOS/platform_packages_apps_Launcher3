@@ -21,7 +21,6 @@ import android.content.Intent
 import android.graphics.Insets
 import android.graphics.Rect
 import android.util.AttributeSet
-import android.util.Log
 import android.util.Size
 import androidx.core.content.res.ResourcesCompat
 import com.android.launcher3.R
@@ -71,10 +70,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     init {
         setOnClickListener {
-            // NOTE: The remote apps panel is modal, clicking outside of it results in dismissal
-            // via the [AbstractFloatingView] framework. As a result, this click handler should
-            // only ever be used to show the remote apps panel, not to hide it.
-            showPanel(fullscreen = !taskbarActivityContext.isTaskbarShowingDesktopTasks)
+            togglePanel(fullscreen = !taskbarActivityContext.isTaskbarShowingDesktopTasks)
         }
         updatePadding()
         width = spaceNeeded
@@ -166,28 +162,13 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
     }
 
-    private fun showPanel(fullscreen: Boolean) {
+    private fun togglePanel(fullscreen: Boolean) {
         val intent = packageInfo?.intent ?: return
-
-        // Don't try to show the panel if it is already showing on the associated display. Doing
-        // so would result in visual jank as the panel is closed and then immediately reopened.
-        if (
-            display != null &&
-                packageInfo
-                    ?.taskList
-                    ?.map(RemoteAppsPackageTask::displayId)
-                    ?.contains(display.displayId) == true
-        ) {
-            return
-        }
-
         val launchIntent =
             Intent(intent).apply {
                 sourceBounds = Utilities.getViewBounds(this@TaskbarRemoteAppsButtonContainer)
                 putExtra(EXTRA_IS_FULL_SCREEN, fullscreen)
             }
-
-        runCatching { context.startActivity(launchIntent) }
-            .onFailure { Log.e(TAG, "Failed to show remote apps panel", it) }
+        context.startActivity(launchIntent)
     }
 }
