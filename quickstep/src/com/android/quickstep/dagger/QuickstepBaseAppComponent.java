@@ -59,7 +59,6 @@ import com.android.quickstep.util.ContextualSearchHapticManager;
 import com.android.quickstep.util.ContextualSearchStateManager;
 import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.quickstep.window.RecentsSurfaceTracker;
-import com.android.systemui.shared.system.ActivityManagerWrapper;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 
 import java.util.Set;
@@ -160,9 +159,6 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
 
     /** Returns the LiveDataIntentCreator for CueBar. */
     LiveDataIntentCreator getLiveDataIntentCreator();
-
-    /** Returns the singleton activity manager wrapper. */
-    ActivityManagerWrapper getActivityManagerWrapper();
 
     void inject(CueBarInsightRendererService service);
 }

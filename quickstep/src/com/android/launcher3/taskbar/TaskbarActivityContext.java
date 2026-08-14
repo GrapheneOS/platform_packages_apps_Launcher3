@@ -122,7 +122,6 @@ import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.config.FeatureFlags;
-import com.android.launcher3.dagger.LauncherAppComponent;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.desktop.DesktopAppLaunchTransition;
 import com.android.launcher3.desktop.DesktopAppLaunchTransition.AppLaunchType;
@@ -459,10 +458,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         Optional<TaskbarRemoteAppsController> taskbarRemoteAppsControllerOptional =
                 Optional.empty();
         if (enableTaskbarRemoteApps()) {
-            final LauncherAppComponent component = LauncherComponentProvider.get(this);
             taskbarRemoteAppsControllerOptional = Optional.of(new TaskbarRemoteAppsController(
-                    this, component.getActivityManagerWrapper(),
-                    component.getRemoteAppsPackageProvider()));
+                    LauncherComponentProvider.get(this).getRemoteAppsPackageProvider()));
         }
 
         mControllers = new TaskbarControllers(this,
