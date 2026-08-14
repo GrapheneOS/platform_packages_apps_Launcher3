@@ -185,7 +185,7 @@ object WorkspaceLongPressOptions {
     }
 
     private fun MutableList<PopupData>.addFolderCreationOption() {
-        if (Flags.condoPlanner() && !Flags.isolateWorkspaceOrganizer()) {
+        if (Flags.condoPlanner()) {
             add(
                 PopupData(
                     R.drawable.ic_create_app_groups,
@@ -204,7 +204,7 @@ object WorkspaceLongPressOptions {
     }
 
     private fun MutableList<PopupData>.addHomeOrganizerOption() {
-        if (Flags.condoPlanner()) {
+        if (Flags.condoPlanner() || Flags.condoPlannerJustOverview()) {
             add(
                 PopupData(
                     R.drawable.condo_planner_icon,

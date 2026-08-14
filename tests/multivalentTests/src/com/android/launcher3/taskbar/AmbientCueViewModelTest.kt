@@ -247,10 +247,11 @@ class AmbientCueViewModelTest {
     fun onUnfilteredActionsChange_mapsOnLiveDataRequested() = runTest {
         setupViewModel()
         var onLiveDataRequestedCalledWith: String? = null
-        val action = createMockAction(
-            actionType = "richcard",
-            onLiveDataRequested = { onLiveDataRequestedCalledWith = it },
-        )
+        val action =
+            createMockAction(
+                actionType = "richcard",
+                onLiveDataRequested = { onLiveDataRequestedCalledWith = it },
+            )
 
         updateActions(listOf(action))
 
@@ -264,10 +265,8 @@ class AmbientCueViewModelTest {
     fun onUnfilteredActionsChange_mapsOnLiveDataRequested_deduplicatesSameHintId() = runTest {
         setupViewModel()
         var invocationCount = 0
-        val action = createMockAction(
-            actionType = "richcard",
-            onLiveDataRequested = { invocationCount++ },
-        )
+        val action =
+            createMockAction(actionType = "richcard", onLiveDataRequested = { invocationCount++ })
 
         updateActions(listOf(action))
 
@@ -334,6 +333,7 @@ class AmbientCueViewModelTest {
         assertThat(viewModel.actions[0].label).isEqualTo("IME OK")
 
         updateImeVisible(false)
+        testScheduler.advanceUntilIdle()
         assertThat(viewModel.isVisible).isTrue()
         assertThat(viewModel.actions).hasSize(2)
     }
@@ -515,11 +515,12 @@ class AmbientCueViewModelTest {
     fun onPillClicked_oneTapEnabledAndSingleAction_invokesOnPerformActionWithDelay() = runTest {
         setupViewModel()
         var actionPerformed = false
-        val action = createMockAction(
-            onPerformAction = { actionPerformed = true },
-            oneTapEnabled = true,
-            oneTapDelayMs = 100L,
-        )
+        val action =
+            createMockAction(
+                onPerformAction = { actionPerformed = true },
+                oneTapEnabled = true,
+                oneTapDelayMs = 100L,
+            )
         updateActions(listOf(action))
 
         viewModel.onPillClicked(oneTapEnabled = true)
@@ -539,12 +540,13 @@ class AmbientCueViewModelTest {
     fun onPillClicked_richCardActionPresent_invokesOnTriggerAndExpands() = runTest {
         setupViewModel()
         var triggerPerformed = false
-        val richCardAction = createMockAction(
-            label = "Rich Card",
-            actionType = "richcard",
-            onPerformAction = { triggerPerformed = true }, // onTrigger calls onPerformAction
-            oneTapDelayMs = 200L,
-        )
+        val richCardAction =
+            createMockAction(
+                label = "Rich Card",
+                actionType = "richcard",
+                onPerformAction = { triggerPerformed = true }, // onTrigger calls onPerformAction
+                oneTapDelayMs = 200L,
+            )
         updateActions(listOf(richCardAction))
 
         viewModel.onPillClicked(oneTapEnabled = false)
@@ -560,11 +562,12 @@ class AmbientCueViewModelTest {
     fun onPillClicked_cancelClick_cancelsAction() = runTest {
         setupViewModel()
         var actionPerformed = false
-        val action = createMockAction(
-            onPerformAction = { actionPerformed = true },
-            oneTapEnabled = true,
-            oneTapDelayMs = 100L,
-        )
+        val action =
+            createMockAction(
+                onPerformAction = { actionPerformed = true },
+                oneTapEnabled = true,
+                oneTapDelayMs = 100L,
+            )
         updateActions(listOf(action))
 
         viewModel.onPillClicked(oneTapEnabled = true)

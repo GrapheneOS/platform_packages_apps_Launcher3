@@ -18,7 +18,9 @@ package com.android.launcher3.taskbar
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Utilities
+import com.android.launcher3.display.DisplayControllerImpl
 import com.android.launcher3.statehandlers.DesktopVisibilityController
+import com.android.launcher3.taskbar.PerDisplayTaskbarResource.Companion.RELEVANT_DISPLAY_CHANGES
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
@@ -35,6 +37,7 @@ import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_B
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
 import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
+import java.util.function.IntConsumer
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -42,6 +45,11 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.reset
 import org.mockito.junit.MockitoJUnit
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -325,5 +333,61 @@ class TaskbarManagerTest {
         val expectedFlags = testFlags and KEYGUARD_SYSUI_FLAGS
 
         assertThat(resource!!.sharedState.sysuiStateFlags).isEqualTo(expectedFlags)
+    }
+
+    @Test
+    fun setDisplayChangeListener_displayNotYetAdded_waitsForAddedDisplaysAndTriggersReload() {
+        val untrackedDisplayId = 9999
+        val otherDisplayId = 8888
+        val callback: IntConsumer = mock()
+
+        runOnTaskbarUiThreadSync {
+            val resource =
+                PerDisplayTaskbarResource(
+                    windowContext = context.base,
+                    displayId = untrackedDisplayId,
+                    navButtonController = mock(),
+                    isExternalDisplay = true,
+                    systemUiProxy = context.systemUiProxy,
+                    configChangeCallback = { _, _ -> },
+                )
+
+            resource.setDisplayChangeListener(callback)
+
+            // 1. Verify callback is not called initially
+            verify(callback, never()).accept(anyInt())
+
+            // 2. Another display gets added -> Should be ignored
+            val displayController =
+                context.base.appComponent.displayController as DisplayControllerImpl
+            displayController.onDisplayAdded(otherDisplayId)
+            verify(callback, never()).accept(anyInt())
+
+            // 3. Target display gets added -> Should trigger RELEVANT_DISPLAY_CHANGES to reload
+            displayController.onDisplayAdded(untrackedDisplayId)
+            verify(callback, times(1)).accept(eq(RELEVANT_DISPLAY_CHANGES))
+        }
+    }
+
+    @Test
+    fun setDisplayChangeListener_displayAlreadyAdded_doesNotListenToAddedDisplays() {
+        val displayId = context.virtualDisplayRule.add()
+        val callback: IntConsumer = mock()
+
+        runOnTaskbarUiThreadSync {
+            val resource = checkNotNull(taskbarManager.getPerDisplayResourceForTest(displayId))
+            resource.setDisplayChangeListener(callback)
+
+            // 1. Verify it does not trigger initial reload if already tracked
+            verify(callback, never()).accept(anyInt())
+
+            // 2. Dispatching onDisplayAdded should NOT trigger reload because the resource
+            // was already tracked and did not subscribe to the addedDisplays stream
+            val displayController =
+                context.base.appComponent.displayController as DisplayControllerImpl
+            displayController.onDisplayAdded(displayId)
+
+            verify(callback, never()).accept(anyInt())
+        }
     }
 }

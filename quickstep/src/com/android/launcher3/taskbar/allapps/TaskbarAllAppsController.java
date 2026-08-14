@@ -26,6 +26,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.launcher3.AbstractFloatingView;
+import com.android.launcher3.AbstractFloatingViewHelper;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
@@ -214,6 +216,13 @@ public final class TaskbarAllAppsController {
         if (mAppsView != null) {
             return;
         }
+
+        // Explicitly close the remote apps panel, if it's open, as the remote apps panel should
+        // never show at the same time as the All Apps view.
+        AbstractFloatingViewHelper.INSTANCE.closeOpenViews(
+                mControllers.taskbarActivityContext, /* animate= */ false,
+                AbstractFloatingView.TYPE_REMOTE_APPS_PANEL);
+
         // Explicitly close the keyboard quick switch view to prevent it showing below the All
         // apps view.
         mControllers.keyboardQuickSwitchController.closeQuickSwitchView();

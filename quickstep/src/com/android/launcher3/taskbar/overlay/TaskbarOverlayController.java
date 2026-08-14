@@ -65,6 +65,7 @@ import com.android.launcher3.taskbar.TaskbarControllers;
 import com.android.launcher3.taskbar.allapps.TaskbarAllAppsSlideInView;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter.Listener;
+import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsController;
 import com.android.systemui.shared.system.BlurUtils;
 import com.android.systemui.shared.system.TaskStackChangeListener;
 import com.android.systemui.shared.system.TaskStackChangeListeners;
@@ -112,6 +113,17 @@ public final class TaskbarOverlayController
 
         @Override
         public void onTaskStackChanged() {
+            final boolean isRemoteAppsPanelClosing =
+                    mControllers.taskbarRemoteAppsController
+                        .map(TaskbarRemoteAppsController::isRemoteAppsPanelClosing).orElse(false);
+
+            // Don't hide the window if the task stack change comes from closing the remote apps
+            // panel. When this occurs, the user is toggling between the remote apps panel and the
+            // All Apps view.
+            if (isRemoteAppsPanelClosing) {
+                return;
+            }
+
             getTaskbarUiThread().execute(() -> {
                 // Skip hiding the window if the task stack change comes from the home activity.
                 if (!mControllers.taskbarStashController.isInApp()) {

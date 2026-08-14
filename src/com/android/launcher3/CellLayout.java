@@ -37,6 +37,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Parcelable;
+import android.os.Trace;
 import android.util.ArrayMap;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
@@ -372,7 +373,21 @@ public class CellLayout extends ViewGroup {
     }
 
     public void enableHardwareLayer(boolean hasLayer) {
-        mShortcutsAndWidgets.setLayerType(hasLayer ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, sPaint);
+        Trace.beginSection(hasLayer
+                ? "CellLayout#enableHardwareLayer:true"
+                : "CellLayout#enableHardwareLayer:false");
+        try {
+            if (Flags.enableIndividualHwLayersOnSwipe()) {
+                int hwLayerCount = mShortcutsAndWidgets.setWidgetLayersEnabled(hasLayer);
+                Trace.setCounter("Workspace#individualHwLayers", hwLayerCount);
+            } else {
+                mShortcutsAndWidgets.setLayerType(
+                        hasLayer ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, sPaint);
+                Trace.setCounter("Workspace#containerHwLayers", hasLayer ? 1 : 0);
+            }
+        } finally {
+            Trace.endSection();
+        }
     }
 
     public boolean isHardwareLayerEnabled() {

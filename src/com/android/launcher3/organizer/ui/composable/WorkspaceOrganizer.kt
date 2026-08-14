@@ -50,7 +50,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -130,7 +129,10 @@ fun WorkspaceOrganizer(
         remember(uiState.selectedPageId, uiState.pages) {
             uiState.pages.indexOfFirst { it.pageId == uiState.selectedPageId }.coerceAtLeast(0)
         }
-    val gridState = rememberLazyGridState(selectedPageIndex)
+    val gridState =
+        remember(uiState.pages.isNotEmpty()) {
+            LazyGridState(firstVisibleItemIndex = selectedPageIndex)
+        }
     val density = LocalDensity.current
     val maxOffsetPx = with(density) { WorkspaceOrganizerDimens.contentVerticalPadding.toPx() }
 
@@ -244,7 +246,7 @@ fun WorkspaceOrganizer(
                     title = {},
                     navigationIcon = { OrganizerCloseButton(::runExitAnimation) },
                     actions = {
-                        if (!Flags.isolateWorkspaceOrganizer()) {
+                        if (Flags.condoPlanner()) {
                             OrganizerAddScreenButton(onNavigateToSpaceCreator)
                         }
                     },
@@ -371,7 +373,7 @@ private fun WorkspaceOrganizerContent(
                             ),
                 )
             }
-            if (!Flags.isolateWorkspaceOrganizer()) {
+            if (Flags.condoPlanner()) {
                 item {
                     WorkspaceOrganizerAddPage(
                         progress = progress,

@@ -101,7 +101,11 @@ public class FallbackRecentsStateController implements StateHandler<RecentsState
                 }
             });
         }
-        mRecentsView.updateEmptyMessage();
+        // Prevent making EmptyRecentsMessageView visible for Recents States when empty message
+        // cannot be shown, e.g. going Home after dismissing last remaining app in recents
+        if (toState.canShowEmptyMessage()) {
+            mRecentsView.updateEmptyMessage();
+        }
 
         setProperties(toState, config, setter);
     }

@@ -892,14 +892,6 @@ flag {
   description: "Enable showing desktop specific work profile education card."
   bug: "537619650"
 }
-
-flag {
-  name: "isolate_workspace_organizer"
-  namespace: "launcher"
-  description: "Isolate workspace organizer by removing creation flows"
-  bug: "538239305"
-}
-
 flag {
   name: "enable_recents_window_visible_state"
   namespace: "launcher"
@@ -942,4 +934,28 @@ flag {
   namespace: "launcher"
   description: "Use role manager API instead of secure settings for managing on-device search engine"
   bug: "485781043"
+}
+
+flag {
+  name: "blurred_ose_widget_background"
+  namespace: "launcher"
+  description: "Allow on-device search engine widget to have blurred background"
+  bug: "531891260"
+}
+
+flag {
+  name: "condo_planner_just_overview"
+  namespace: "launcher"
+  description: "Enable condo planner but only show the workspace overview, hiding creation flows."
+  bug: "538239305"
+}
+
+flag {
+  name: "enable_restore_wait_for_widget_id_remapping"
+  namespace: "launcher"
+  description: "Enables a post-restore waiting window for widget id remapping to arrive."
+  bug: "431948786"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }

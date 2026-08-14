@@ -17,6 +17,7 @@ package com.android.launcher3;
 
 import android.content.Context;
 import android.graphics.Rect;
+import android.text.Editable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -258,6 +259,18 @@ public class ExtendedEditText extends EditText {
      */
     public void addOnFocusChangeListener(OnFocusChangeListener listener) {
         mOnFocusChangeListeners.add(listener);
+    }
+
+    /**
+     * Replaces current text with new text and moves cursor to the end.
+     */
+    public void replace(CharSequence newText) {
+        Editable text = getText();
+        if (text == null) {
+            return;
+        }
+        text.replace(0, text.length(), newText);
+        setSelection(text.length());
     }
 
     /**
