@@ -112,6 +112,14 @@
     <dimen name="min_page_snap_velocity">1500dp</dimen>
 
     <!-- All Apps -->
+    <dimen name="floating_search_bar_horizontal_margin">12dp</dimen>
+    <dimen name="floating_search_bar_bottom_margin">16dp</dimen>
+    <dimen name="floating_search_bar_padding_horizontal">16dp</dimen>
+    <dimen name="floating_search_bar_padding_vertical">10dp</dimen>
+    <dimen name="floating_search_bar_icon_size">32sp</dimen>
+    <dimen name="floating_search_bar_input_margin_start">8dp</dimen>
+    <dimen name="floating_search_bar_text_size">22sp</dimen>
+    <dimen name="floating_search_bar_height">48dp</dimen>
     <dimen name="all_apps_search_bar_field_height">48dp</dimen>
     <!-- all_apps_search_bar_field_height / 2 -->
     <dimen name="all_apps_search_bar_content_overlap">24dp</dimen>

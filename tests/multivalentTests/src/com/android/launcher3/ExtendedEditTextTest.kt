@@ -38,6 +38,7 @@ import com.android.launcher3.util.ViewCache
 import com.android.launcher3.util.WeakCleanupSet
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.BaseDragLayer
+import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Assume
 import org.junit.Before
@@ -308,6 +309,28 @@ class ExtendedEditTextTest {
         // Assert: should show after connection is created
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         verify(mockImm, times(1)).showSoftInput(extendedEditText, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    @Test
+    fun replace_replacesTextAndMovesCursorToEnd() {
+        runOnMain {
+            extendedEditText.setText("initial")
+            extendedEditText.replace("new text")
+        }
+        assertThat(extendedEditText.text.toString()).isEqualTo("new text")
+        assertThat(extendedEditText.selectionStart).isEqualTo("new text".length)
+        assertThat(extendedEditText.selectionEnd).isEqualTo("new text".length)
+    }
+
+    @Test
+    fun replace_whenEmpty_setsTextAndMovesCursorToEnd() {
+        runOnMain {
+            extendedEditText.setText("")
+            extendedEditText.replace("hello")
+        }
+        assertThat(extendedEditText.text.toString()).isEqualTo("hello")
+        assertThat(extendedEditText.selectionStart).isEqualTo(5)
+        assertThat(extendedEditText.selectionEnd).isEqualTo(5)
     }
 
     private fun <T> runOnMain(block: () -> T): T {
