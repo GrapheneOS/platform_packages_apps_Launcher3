@@ -470,6 +470,13 @@ flag {
 }
 
 flag {
+    name: "gesture_papercuts_part2"
+    namespace: "launcher"
+    description: "Improved gestures tuning: additional improvements"
+    bug: "546547315"
+}
+
+flag {
   name: "bind_model_using_repository"
   namespace: "launcher"
   description: "Change model binding to use repositories instead of model callbacks"
