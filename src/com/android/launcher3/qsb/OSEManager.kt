@@ -68,8 +68,18 @@ constructor(
 
     private val executor: LooperExecutor = OSE_LOOPER
 
-    private val packageAvailableReceiver =
-        SimpleBroadcastReceiver(context, executor) { reloadOse() }
+    @VisibleForTesting
+    val packageAvailableReceiver =
+        SimpleBroadcastReceiver(context, executor) { intent ->
+            if (
+                intent.action == ACTION_PACKAGE_REMOVED &&
+                    intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            ) {
+                return@SimpleBroadcastReceiver
+            }
+            reloadOse()
+        }
+
     @VisibleForTesting var tracker: InstallSessionTracker? = null
 
     private val defaultSearchPackage =
