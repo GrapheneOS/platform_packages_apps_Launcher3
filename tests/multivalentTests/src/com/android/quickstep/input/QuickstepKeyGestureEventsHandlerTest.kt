@@ -33,7 +33,6 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.SettingsCache
@@ -69,9 +68,9 @@ class QuickstepKeyGestureEventsHandlerTest {
 
     @get:Rule val setFlagsRule = SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT)
     @get:Rule val mockito = MockitoJUnit.rule()
-    @get:Rule val contextSpy = lazyRule { spy(SandboxApplication()) }
+    @get:Rule val contextRule = SandboxApplication()
 
-    private val context: SandboxApplication by contextSpy
+    private val context: SandboxApplication by lazy { spy(contextRule) }
     private lateinit var inputManager: InputManager
 
     private val keyGestureEventsCaptor: KArgumentCaptor<List<Int>> = argumentCaptor()

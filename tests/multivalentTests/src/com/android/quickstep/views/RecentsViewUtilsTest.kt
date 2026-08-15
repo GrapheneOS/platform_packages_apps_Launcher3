@@ -136,7 +136,6 @@ class RecentsViewUtilsTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
     fun onStateTransitionComplete_stateChange_notifiesSystemUiProxy() {
         utils.onStateTransitionComplete(DEFAULT) // Default is considered in Overview.
         verify(systemUiProxy).onOverviewShown(DISPLAY_ID)
@@ -150,7 +149,6 @@ class RecentsViewUtilsTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
     fun onStateTransitionComplete_noOverviewChange_doesNotNotifySystemUiProxy() {
         utils.onStateTransitionComplete(DEFAULT) // Default is considered in Overview.
         clearInvocations(systemUiProxy)

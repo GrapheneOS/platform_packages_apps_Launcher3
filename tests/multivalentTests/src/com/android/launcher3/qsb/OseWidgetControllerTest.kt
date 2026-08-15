@@ -103,6 +103,24 @@ class OseWidgetControllerTest {
     }
 
     @Test
+    fun when_providerInfo_changes_differentProvider() {
+        OseWidgetController.applyTo(mockView)
+        reset(mockView)
+        attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
+        verify(mockView).setAppWidget(INVALID_APPWIDGET_ID, widgetInfo)
+
+        val newWidgetInfo =
+            WidgetUtils.createAppWidgetProviderInfo(
+                android.content.ComponentName("com.other.search", "SearchProvider")
+            )
+        mockProviderInfo.dispatchValue(newWidgetInfo)
+
+        verify(mockView).setAppWidget(INVALID_APPWIDGET_ID, newWidgetInfo)
+        // Verify that setAppWidget is followed by broken remoteView call.
+        verify(mockView, atLeastOnce()).updateAppWidget(any())
+    }
+
+    @Test
     fun when_providerInfo_changesToNull() {
         OseWidgetController.applyTo(mockView)
         reset(mockView)

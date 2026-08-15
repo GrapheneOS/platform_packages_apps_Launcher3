@@ -421,14 +421,6 @@ constructor(
             systemUiProxy?.startScreenPinning(taskId)
         }
 
-    fun onOverviewShown(fromHome: Boolean, tag: String = TAG) =
-        executeWithErrorLog(
-            { "Failed call onOverviewShown from: ${(if (fromHome) "home" else "app")}" },
-            tag = tag,
-        ) {
-            systemUiProxy?.onOverviewShownDeprecated(fromHome)
-        }
-
     fun onOverviewShown(displayId: Int, tag: String = TAG) =
         executeWithErrorLog({ "Failed call onOverviewShown in displayId=$displayId" }, tag = tag) {
             systemUiProxy?.onOverviewShown(displayId)

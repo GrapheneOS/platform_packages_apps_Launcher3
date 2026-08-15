@@ -19,6 +19,7 @@ package com.android.launcher3.organizer.ui.viewmodel
 import android.content.Context
 import android.graphics.RenderNode
 import android.util.SparseArray
+import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.ModelReloader
@@ -32,6 +33,7 @@ import com.android.launcher3.model.data.WorkspaceChangeEvent
 import com.android.launcher3.model.data.WorkspaceData.ImmutableWorkspaceData
 import com.android.launcher3.model.repository.HomeScreenRepository
 import com.android.launcher3.model.testing.FakeModelWriter
+import com.android.launcher3.model.testing.WriterAction
 import com.android.launcher3.organizer.data.OrganizerTransactionContext
 import com.android.launcher3.organizer.ui.view.WorkspacePreviewLoader
 import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
@@ -49,7 +51,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -254,7 +258,7 @@ class WorkspaceOrganizerViewModelTest {
         }
 
     @Test
-    fun removeSelectedWorkspacePage_optimisticallyRemovesAndShifts() =
+    fun removeSelectedWorkspacePage_buffersDeleteAndUpdatesUI() =
         runTest(testDispatcher) {
             advanceUntilIdle()
             // Select page 1 (screenId 1, pageId 1)
@@ -263,8 +267,8 @@ class WorkspaceOrganizerViewModelTest {
             viewModel.removeSelectedWorkspacePage()
             advanceUntilIdle()
 
-            verify(statsLogger)
-                .log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
+            verifyNoInteractions(statsLogger)
+            assertThat(viewModel.uiState.hasPendingAction).isTrue()
 
             val pages = viewModel.uiState.pages
             assertThat(pages).hasSize(2)
@@ -274,6 +278,14 @@ class WorkspaceOrganizerViewModelTest {
             // screenId should shift down for subsequent pages
             assertThat(pages[0].screenId).isEqualTo(0)
             assertThat(pages[1].screenId).isEqualTo(1) // was screenId 2
+
+            // Now commit
+            viewModel.commitPendingAction()
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.hasPendingAction).isFalse()
+            verify(statsLogger)
+                .log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
         }
 
     @Test
@@ -496,5 +508,222 @@ class WorkspaceOrganizerViewModelTest {
             advanceUntilIdle()
 
             org.mockito.kotlin.verifyNoInteractions(previewLoader)
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_undo_revertsChanges() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val originalPages = viewModel.uiState.pages
+            viewModel.selectPage(1)
+
+            viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+
+            // Verify it was removed in UI
+            assertThat(viewModel.uiState.pages).hasSize(2)
+            assertThat(viewModel.uiState.hasPendingAction).isTrue()
+
+            // Undo
+            viewModel.undo()
+            advanceUntilIdle()
+
+            // Verify restored
+            assertThat(viewModel.uiState.pages).isEqualTo(originalPages)
+            assertThat(viewModel.uiState.selectedPageId).isEqualTo(1)
+            assertThat(viewModel.uiState.hasPendingAction).isFalse()
+            verifyNoInteractions(statsLogger)
+        }
+
+    @Test
+    fun newAction_commitsPendingAction() =
+        runTest(testDispatcher) {
+            val items = SparseArray<ItemInfo>()
+            items.put(1, createItem(1, 0))
+            items.put(2, createItem(2, 1))
+            items.put(3, createItem(3, 2))
+            items.put(4, createItem(4, 3))
+
+            homeScreenRepository.dispatchWorkspaceDataChange(
+                ImmutableWorkspaceData(1, 0, items),
+                WorkspaceChangeEvent.FullRefresh("4 pages load"),
+            )
+            viewModel = WorkspaceOrganizerViewModel(
+                context,
+                statsLogManagerFactory,
+                InstanceId.fakeInstanceId(0),
+                homeScreenRepository,
+                fakeModelWriter,
+                modelReloader,
+                organizerTransactionContextFactory,
+                previewLoader,
+                testDispatcher,
+            )
+            advanceUntilIdle()
+            viewModel.selectPage(1)
+
+            // 1. Delete page 1 (buffered)
+            viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+            verifyNoInteractions(statsLogger)
+            assertThat(viewModel.uiState.hasPendingAction).isTrue()
+
+            // 2. Move page 3 (should auto-commit delete)
+            viewModel.moveWorkspacePage(3, 1)
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.hasPendingAction).isFalse()
+
+            // Verify delete was committed and logged
+            verify(statsLogger)
+                .log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
+            // Verify move IS committed immediately and logged
+            verify(statsLogger)
+                .log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_MOVE_PAGE)
+        }
+
+    @Test
+    fun onCleared_commitsPendingActions() =
+        runTest(testDispatcher) {
+            val store = ViewModelStore()
+            store.put("key", viewModel)
+
+            advanceUntilIdle()
+            viewModel.selectPage(1)
+            viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+
+            // Verify no actions in fakeModelWriter yet (delete is pending)
+            assertThat(fakeModelWriter.actions).isEmpty()
+
+            // Clear the store to trigger onCleared
+            store.clear()
+            advanceUntilIdle()
+
+            // Verify delete was committed to DB (fakeModelWriter has actions)
+            assertThat(fakeModelWriter.actions).isNotEmpty()
+            // Specifically, it should have DeleteItem action for item on screen 1 (which has ID 2)
+            val deleteActions = fakeModelWriter.actions.filterIsInstance<WriterAction.DeleteItem>()
+            assertThat(deleteActions.any { it.item.id == 2 }).isTrue()
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_multipleDeletes_undoStacksBackToOriginalState() =
+        runTest(testDispatcher) {
+            val items = SparseArray<ItemInfo>()
+            items.put(1, createItem(1, 0))
+            items.put(2, createItem(2, 1))
+            items.put(3, createItem(3, 2))
+            items.put(4, createItem(4, 3))
+
+            homeScreenRepository.dispatchWorkspaceDataChange(
+                ImmutableWorkspaceData(1, 0, items),
+                WorkspaceChangeEvent.FullRefresh("4 pages load"),
+            )
+            viewModel = WorkspaceOrganizerViewModel(
+                context,
+                statsLogManagerFactory,
+                InstanceId.fakeInstanceId(0),
+                homeScreenRepository,
+                fakeModelWriter,
+                modelReloader,
+                organizerTransactionContextFactory,
+                previewLoader,
+                testDispatcher,
+            )
+            advanceUntilIdle()
+            val initialPages = viewModel.uiState.pages
+            assertThat(initialPages).hasSize(4)
+
+            // 1. Delete page 1
+            viewModel.selectPage(1)
+            viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.pages).hasSize(3)
+            assertThat(viewModel.uiState.hasPendingAction).isTrue()
+
+            // 2. Delete page 2 (which is now selected)
+            viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.pages).hasSize(2)
+            assertThat(viewModel.uiState.hasPendingAction).isTrue()
+
+            // 3. Delete page 3
+            viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.pages).hasSize(1)
+            assertThat(viewModel.uiState.hasPendingAction).isTrue()
+
+            // Undo 3rd deletion (restore page 3)
+            viewModel.undo()
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.pages).hasSize(2)
+            assertThat(viewModel.uiState.hasPendingAction).isTrue()
+
+            // Undo 2nd deletion (restore page 2)
+            viewModel.undo()
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.pages).hasSize(3)
+            assertThat(viewModel.uiState.hasPendingAction).isTrue()
+
+            // Undo 1st deletion (restore page 1 - original state)
+            viewModel.undo()
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.pages).isEqualTo(initialPages)
+            assertThat(viewModel.uiState.hasPendingAction).isFalse()
+
+            // No DB writes occurred during the entire delete/undo cycle
+            verifyNoInteractions(statsLogger)
+            assertThat(fakeModelWriter.actions).isEmpty()
+        }
+
+    @Test
+    fun removeSelectedWorkspacePage_multipleDeletes_commitsAllInBatch() =
+        runTest(testDispatcher) {
+            val items = SparseArray<ItemInfo>()
+            items.put(1, createItem(1, 0))
+            items.put(2, createItem(2, 1))
+            items.put(3, createItem(3, 2))
+            items.put(4, createItem(4, 3))
+
+            homeScreenRepository.dispatchWorkspaceDataChange(
+                ImmutableWorkspaceData(1, 0, items),
+                WorkspaceChangeEvent.FullRefresh("4 pages load"),
+            )
+            viewModel = WorkspaceOrganizerViewModel(
+                context,
+                statsLogManagerFactory,
+                InstanceId.fakeInstanceId(0),
+                homeScreenRepository,
+                fakeModelWriter,
+                modelReloader,
+                organizerTransactionContextFactory,
+                previewLoader,
+                testDispatcher,
+            )
+            advanceUntilIdle()
+
+            // 1. Delete page 1
+            viewModel.selectPage(1)
+            viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+
+            // 2. Delete page 2
+            viewModel.removeSelectedWorkspacePage()
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.pages).hasSize(2)
+            assertThat(viewModel.uiState.hasPendingAction).isTrue()
+            assertThat(fakeModelWriter.actions).isEmpty()
+
+            // Commit all
+            viewModel.commitPendingAction()
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.hasPendingAction).isFalse()
+            assertThat(fakeModelWriter.actions).isNotEmpty()
+            // Verify 2 delete events were logged
+            verify(statsLogger, org.mockito.kotlin.times(2))
+                .log(StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_ORGANIZER_DELETE_PAGE)
         }
 }

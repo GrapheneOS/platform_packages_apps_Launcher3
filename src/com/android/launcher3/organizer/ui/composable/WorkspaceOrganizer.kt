@@ -89,6 +89,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -118,6 +119,7 @@ fun WorkspaceOrganizer(
     onMoveWorkspacePage: (Int, Int) -> Unit,
     onMoveSelectedWorkspacePage: (Int) -> Unit,
     onRemoveSelectedWorkspacePage: () -> Unit,
+    onUndo: () -> Unit,
 ) {
     val pageSynchronizer = remember { WorkspacePageSynchronizer() }
 
@@ -244,7 +246,15 @@ fun WorkspaceOrganizer(
                             scrolledContainerColor = Color.Transparent,
                         ),
                     title = {},
-                    navigationIcon = { OrganizerCloseButton(::runExitAnimation) },
+                    navigationIcon = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OrganizerCloseButton(::runExitAnimation)
+                            if (uiState.hasPendingAction) {
+                                Spacer(modifier = Modifier.width(24.dp))
+                                OrganizerUndoButton(onUndo)
+                            }
+                        }
+                    },
                     actions = {
                         if (Flags.condoPlanner()) {
                             OrganizerAddScreenButton(onNavigateToSpaceCreator)

@@ -29,13 +29,13 @@ import androidx.test.annotation.UiThreadTest
 import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherPrefs.Companion.TASKBAR_PINNING_IN_TOUCH_FIRST_MODE
+import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.DisplayControllerImpl
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.display.LauncherDisplayInfo.Companion.CHANGE_DENSITY
 import com.android.launcher3.display.LauncherDisplayInfo.Companion.CHANGE_ROTATION
-import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.Executors.IMMEDIATE_EXECUTOR
 import com.android.launcher3.util.window.CachedDisplayInfo
 import com.android.launcher3.util.window.WindowManagerProxy
@@ -43,7 +43,6 @@ import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
 import kotlin.math.min
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -65,10 +64,9 @@ import org.mockito.stubbing.Answer
 @MutatedComponent(target = LauncherAppComponent::class)
 class DisplayControllerTest {
 
-    @get:Rule val contextSpy = lazyRule { spy(SandboxApplication()) }
+    @get:Rule val contextRule = SandboxApplication()
 
-    private val context: SandboxApplication by contextSpy
-
+    @BindValue @ApplicationContext val context = spy(contextRule)
     @BindValue val windowManagerProxy: WindowManagerProxy = mock()
     @BindValue val launcherPrefs: LauncherPrefs = mock()
 
@@ -143,11 +141,6 @@ class DisplayControllerTest {
         displayController.listenable
             ?.changes
             ?.forEach(IMMEDIATE_EXECUTOR, displayInfoChangeListener)
-    }
-
-    @After
-    fun tearDown() {
-        context.onDestroy()
     }
 
     @Test

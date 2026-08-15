@@ -93,9 +93,16 @@ constructor(
 
     /** Called when the root view is created for this context */
     fun onViewCreated() {
+        onViewDetached()
+
         val view = rootView
         view.setViewTreeLifecycleOwner(this@BaseContext)
         view.setViewTreeSavedStateRegistryOwner(this@BaseContext)
+        viewDetachActions.add {
+            view.setViewTreeLifecycleOwner(null)
+            view.setViewTreeSavedStateRegistryOwner(null)
+        }
+
         val attachListener =
             object : OnAttachStateChangeListener {
 
