@@ -29,6 +29,7 @@ import kotlin.math.abs
 data class WorkspaceOrganizerUiState(
     val pages: List<WorkspacePage> = emptyList(),
     val selectedPageId: Int = -1,
+    val hasPendingAction: Boolean = false,
 )
 
 /** State for the drag and drop reordering of workspace pages. */

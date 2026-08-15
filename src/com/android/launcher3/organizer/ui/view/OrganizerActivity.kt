@@ -112,8 +112,12 @@ class OrganizerActivity : ComponentActivity() {
                             WorkspaceOrganizer(
                                 uiState = workspaceViewModel.uiState,
                                 onTransitionProgress = blurController::updateBlurAndDim,
-                                onArrowBack = { activity.finish() },
+                                onArrowBack = {
+                                    workspaceViewModel.commitPendingAction()
+                                    activity.finish()
+                                },
                                 onNavigateToSpaceCreator = {
+                                    workspaceViewModel.commitPendingAction()
                                     navController.navigate(MODE_LOADING_CLASSIFICATION)
                                 },
                                 onLoadPagePreview = workspaceViewModel::loadPagePreview,
@@ -123,6 +127,7 @@ class OrganizerActivity : ComponentActivity() {
                                     workspaceViewModel::moveSelectedWorkspacePage,
                                 onRemoveSelectedWorkspacePage =
                                     workspaceViewModel::removeSelectedWorkspacePage,
+                                onUndo = workspaceViewModel::undo,
                             )
                         }
 
