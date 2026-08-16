@@ -112,7 +112,7 @@
     <string name="toast_split_app_unsupported" msgid="2360229567007828914">"另外选择一个应用才可使用分屏模式"</string>
     <string name="blocked_by_policy" msgid="2071401072261365546">"该应用或您所在的单位不允许执行此操作"</string>
     <string name="blocked_by_app_lock" msgid="8123990905378474461">"已被应用锁停用"</string>
-    <string name="app_screenshot_unavailable" msgid="8508161790303378800">"应用屏幕截图不可用"</string>
+    <string name="app_screenshot_unavailable" msgid="8508161790303378800">"无法对应用进行截屏"</string>
     <string name="split_widgets_not_supported" msgid="1355743038053053866">"目前不支持微件，请选择其他应用"</string>
     <string name="action_image_copy" msgid="6877540054727709339">"复制"</string>
     <string name="action_image_save" msgid="6205538612408306742">"保存"</string>
