@@ -71,7 +71,7 @@
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"Lično"</string>
     <string name="widgets_full_sheet_work_tab" msgid="3767150027110633765">"Posao"</string>
     <string name="widget_category_conversations" msgid="8894438636213590446">"Konverzacije"</string>
-    <string name="widget_category_note_taking" msgid="3469689394504266039">"Pravljenje beležaka"</string>
+    <string name="widget_category_note_taking" msgid="4114968433886142615">"Napomene"</string>
     <string name="widget_cell_tap_to_show_add_button_label" msgid="4354194214317043581">"Prikažite dugme za dodavanje"</string>
     <string name="widget_cell_tap_to_hide_add_button_label" msgid="6117805205101555997">"Sakrijte dugme za dodavanje"</string>
     <string name="widget_add_button_label" msgid="2761267068711937179">"Dodaj"</string>
@@ -105,7 +105,7 @@
     <string name="dismiss_prediction_label" msgid="3357562989568808658">"Ne predlaži aplikaciju"</string>
     <string name="pin_prediction" msgid="4196423321649756498">"Zakači predviđanje"</string>
     <string name="bubble" msgid="3072951361014076670">"Oblačić"</string>
-    <string name="enable_app_lock" msgid="5606772593969266718">"Zaključavanje aplikacija"</string>
+    <string name="enable_app_lock" msgid="5606772593969266718">"Zaključavanje aplikacije"</string>
     <string name="disable_app_lock" msgid="2252606435270354961">"Ukloni zaklj. aplikacije"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Podešavanja"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Dodaj na traku zadataka"</string>
@@ -195,6 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"Prikaži traku za pretragu"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"U dnu početnog ekrana"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Pretraživač"</string>
+    <string name="search_provider_none" msgid="1357701762497202598">"Ništa"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Opcije za programera"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Dodaj ikone aplikacija na početni ekran"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"Dodajte nove aplikacije na početni ekran"</string>
