@@ -46,11 +46,8 @@ import org.mockito.kotlin.whenever
  * [MockUser] annotations. If any [MockUser] annotation is present, it will replace all real users.
  * The first mocked user will always match [android.os.Process.myUserHandle].
  */
-class MockUsersRule(appProvider: () -> SandboxApplication) : TestRule {
+class MockUsersRule(private val app: SandboxApplication) : TestRule {
 
-    constructor(app: SandboxApplication) : this({ app })
-
-    private val app: SandboxApplication by lazy { appProvider.invoke() }
     private val generatedUsers = mutableListOf<GeneratedUserState>()
 
     override fun apply(base: Statement, description: Description): Statement {

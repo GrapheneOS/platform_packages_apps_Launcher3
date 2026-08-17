@@ -57,6 +57,7 @@ import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.H
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider.Companion.MAX_BATCH_SIZE
 import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.SandboxApplication
@@ -110,10 +111,10 @@ class HomeScreenFilesProviderTest {
     private val mediaStore = staticMockHelper<MediaStore>()
 
     @get:Rule val flagsRule = SetFlagsRule()
-    @get:Rule val contextRule = SandboxApplication()
+    @get:Rule val contextSpy = lazyRule { spy(SandboxApplication()) }
     @get:Rule val mockitoRule = StaticMockRule(environment, mediaStore)
 
-    private val context: SandboxApplication by lazy { spy(contextRule) }
+    private val context: SandboxApplication by contextSpy
     @Mock private lateinit var contentResolver: ContentResolver
     @Mock private lateinit var executorService: ScheduledExecutorService
     @Mock private lateinit var fileFactory: FileFactory
