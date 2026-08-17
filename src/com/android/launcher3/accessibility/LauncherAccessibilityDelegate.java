@@ -37,6 +37,7 @@ import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.PendingAddItemInfo;
 import com.android.launcher3.R;
+import com.android.launcher3.FindSpaceOnWorkspace;
 import com.android.launcher3.ShortcutAndWidgetContainer;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.automation.AutomationRepository;
@@ -377,43 +378,8 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
      * Find empty space on the workspace and returns the screenId.
      */
     protected int findSpaceOnWorkspace(ItemInfo info, int[] outCoordinates) {
-        Workspace<?> workspace = mContext.getWorkspace();
-        IntArray workspaceScreens = workspace.getScreenOrder();
-        int screenId;
-
-        // First check if there is space on the current screen.
-        int screenIndex = workspace.getCurrentPage();
-        screenId = workspaceScreens.get(screenIndex);
-        CellLayout layout = (CellLayout) workspace.getPageAt(screenIndex);
-
-        boolean found = layout.findCellForSpan(outCoordinates, info.spanX, info.spanY);
-        screenIndex = 0;
-        while (!found && screenIndex < workspaceScreens.size()) {
-            screenId = workspaceScreens.get(screenIndex);
-            layout = (CellLayout) workspace.getPageAt(screenIndex);
-            found = layout.findCellForSpan(outCoordinates, info.spanX, info.spanY);
-            screenIndex++;
-        }
-
-        if (found) {
-            return screenId;
-        }
-
-        workspace.addExtraEmptyScreens();
-        IntSet emptyScreenIds = workspace.commitExtraEmptyScreens();
-        if (emptyScreenIds.isEmpty()) {
-            // Couldn't create extra empty screens for some reason (e.g. Workspace is loading)
-            return -1;
-        }
-
-        screenId = emptyScreenIds.getArray().get(0);
-        layout = workspace.getScreenWithId(screenId);
-        found = layout.findCellForSpan(outCoordinates, info.spanX, info.spanY);
-
-        if (!found) {
-            Log.wtf(TAG, "Not enough space on an empty screen");
-        }
-        return screenId;
+        return FindSpaceOnWorkspace.findSpace(mContext.getWorkspace(), outCoordinates, info.spanX,
+                info.spanY);
     }
 
     /**
