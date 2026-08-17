@@ -2648,7 +2648,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             UI_HELPER_EXECUTOR.execute(
                     createToggleTaskRunnable(taskState.getTaskId(),
                             remoteTransition, DesktopTaskToFrontReason.TASKBAR_TAP,
-                            DesktopModeTransitionSource.TASKBAR, !info.isInAllApps()));
+                            DesktopModeTransitionSource.TASKBAR, info.isInHotseat()));
             return;
         }
         // There is no task associated with this launch - launch a new task through an intent

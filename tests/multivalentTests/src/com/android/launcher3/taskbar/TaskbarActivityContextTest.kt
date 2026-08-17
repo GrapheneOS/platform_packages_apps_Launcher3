@@ -36,6 +36,7 @@ import android.window.RemoteTransition
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.FLAG_ENABLE_COLLAPSE_SYSUI_PANELS_ON_TASKBAR_CLICK
+import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.TaskItemInfo
@@ -54,6 +55,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
+import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.util.MultiTranslateDelegate
 import com.android.launcher3.util.NavigationMode
@@ -61,6 +63,7 @@ import com.android.launcher3.util.TaskKeyUtil
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.SystemUiProxy
+import com.android.quickstep.TopTaskTracker
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SlideInRemoteTransition
@@ -78,6 +81,7 @@ import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Assert
 import org.junit.Assert.assertSame
 import org.junit.Before
@@ -108,6 +112,10 @@ class TaskbarActivityContextTest {
     @BindValue val activityManagerWrapper: ActivityManagerWrapper = mock()
     @BindValue val desktopState: DesktopState = fakeDesktopState
 
+    private var originalTopTaskTrackerInstance: DaggerSingletonObject<TopTaskTracker>? = null
+    private lateinit var mockCachedTaskInfo: TopTaskTracker.CachedTaskInfo
+    private lateinit var mockTopTaskTracker: TopTaskTracker
+
     @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
 
     @get:Rule(order = 1)
@@ -135,6 +143,14 @@ class TaskbarActivityContextTest {
 
     @Before
     fun setUp() {
+        mockCachedTaskInfo = mock()
+        mockTopTaskTracker = mock {
+            on { getCachedTopTask(any<Boolean>(), any<Int>()) } doReturn mockCachedTaskInfo
+            on { getRunningSplitTaskIds(any<Int>()) } doReturn intArrayOf()
+        }
+        originalTopTaskTrackerInstance = TopTaskTracker.INSTANCE
+        TopTaskTracker.INSTANCE = mock { on { get(any()) } doReturn mockTopTaskTracker }
+
         activityContext.setUIController(uiController)
 
         spiedActivityContext =
@@ -145,6 +161,11 @@ class TaskbarActivityContextTest {
                 )
                 .windowContext
         launcherAppsService = context.base.spyServiceForChildren<LauncherApps>()
+    }
+
+    @After
+    fun tearDown() {
+        originalTopTaskTrackerInstance?.let { TopTaskTracker.INSTANCE = it }
     }
 
     @Test
@@ -383,6 +404,138 @@ class TaskbarActivityContextTest {
                 eq(task.key.id),
                 eq(DesktopModeTransitionSource.TASKBAR),
             )
+        verify(systemUiProxy, never()).showDesktopApp(any(), anyOrNull(), any())
+        verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+    }
+
+    /**
+     * Verifies that clicking an All Apps icon for an app already running while in desktop mode
+     * activates the desk and does not minimize the app.
+     */
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    fun onTaskbarIconClicked_allAppsAppInfo_runningFreeformTask_activatesDesk_doesNotMinimize() {
+        val task = createTask("freeformapppackage", WINDOWING_MODE_FREEFORM)
+        val desktopTask = DesktopTask(deskId = 0, context.displayId, listOf(task))
+        val appInfo =
+            AppInfo().apply {
+                intent = task.key.baseIntent
+                componentName = task.key.component
+                container = LauncherSettings.Favorites.CONTAINER_ALL_APPS
+            }
+        val icon = View(context).apply { tag = appInfo }
+
+        whenever(mockCachedTaskInfo.topGroupedTaskContainsTask(task.key.id)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(desktopTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+        // Starting an activity is posted to the UI helper executor, so we need to wait until it
+        // processes the request.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
+
+        verify(systemUiProxy)
+            .activateDesk(
+                eq(0),
+                anyOrNull(),
+                eq(task.key.id),
+                eq(DesktopModeTransitionSource.TASKBAR),
+            )
+        verify(systemUiProxy, never()).minimizeDesktopApp(any())
+        verify(systemUiProxy, never()).showDesktopApp(any(), anyOrNull(), any())
+        verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+    }
+
+    /**
+     * Verifies that clicking a search result icon for an app already running while in desktop mode
+     * activates the desk and does not minimize the app.
+     */
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    fun onTaskbarIconClicked_searchResultAppInfo_runningFreeformTask_activatesDesk_doesNotMinimize() {
+        val task = createTask("freeformapppackage", WINDOWING_MODE_FREEFORM)
+        val desktopTask = DesktopTask(deskId = 0, context.displayId, listOf(task))
+        val appInfo =
+            AppInfo().apply {
+                intent = task.key.baseIntent
+                componentName = task.key.component
+                container = LauncherSettings.Favorites.EXTENDED_CONTAINERS
+            }
+        val icon = View(context).apply { tag = appInfo }
+
+        whenever(mockCachedTaskInfo.topGroupedTaskContainsTask(task.key.id)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(desktopTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+        // Starting an activity is posted to the UI helper executor, so we need to wait until it
+        // processes the request.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
+
+        verify(systemUiProxy)
+            .activateDesk(
+                eq(0),
+                anyOrNull(),
+                eq(task.key.id),
+                eq(DesktopModeTransitionSource.TASKBAR),
+            )
+        verify(systemUiProxy, never()).minimizeDesktopApp(any())
+        verify(systemUiProxy, never()).showDesktopApp(any(), anyOrNull(), any())
+        verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
+        verify(activityManagerWrapper, never())
+            .startActivityFromRecents(any<TaskKey>(), any<ActivityOptions>())
+    }
+
+    /**
+     * Verifies that clicking a hotseat icon for an app already running as the top task while in
+     * desktop mode minimizes the desktop app.
+     */
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(FLAG_ENABLE_TASKBAR_ICON_DESKTOP_CLICKS)
+    fun onTaskbarIconClicked_hotseatAppInfo_runningTopFreeformTask_minimizesDesktopApp() {
+        val task = createTask("freeformapppackage", WINDOWING_MODE_FREEFORM)
+        val desktopTask = DesktopTask(deskId = 0, context.displayId, listOf(task))
+        val appInfo =
+            AppInfo().apply {
+                intent = task.key.baseIntent
+                componentName = task.key.component
+                container = LauncherSettings.Favorites.CONTAINER_HOTSEAT
+            }
+        val icon = View(context).apply { tag = appInfo }
+
+        whenever(mockCachedTaskInfo.topGroupedTaskContainsTask(task.key.id)).thenReturn(true)
+
+        runOnTaskbarUiThreadSync {
+            activityContext.controllers.taskbarRecentAppsController.canShowRunningApps = true
+            mockRecentsModelHelper.updateRecentTasks(listOf(desktopTask))
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+
+            activityContext.onTaskbarIconClicked(icon)
+            mockRecentsModelHelper.resolvePendingTaskRequests()
+        }
+        // Starting an activity is posted to the UI helper executor, so we need to wait until it
+        // processes the request.
+        UI_HELPER_EXECUTOR.waitForIdleSync()
+
+        verify(systemUiProxy).minimizeDesktopApp(eq(task.key.id))
+        verify(systemUiProxy, never()).activateDesk(any(), anyOrNull(), any(), any())
         verify(systemUiProxy, never()).showDesktopApp(any(), anyOrNull(), any())
         verify(systemUiProxy, never()).moveToFullscreen(any(), any(), anyOrNull())
         verify(activityManagerWrapper, never())
@@ -1063,7 +1216,9 @@ class TaskbarActivityContextTest {
     @TaskbarMode(DESKTOP_TASKBAR)
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_TASKBAR_IN_FULLSCREEN_MODE)
     fun testSuspendAutohideOnDesktopTaskbarHover() {
-        runOnTaskbarUiThreadSync { doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId) }
+        runOnTaskbarUiThreadSync {
+            doReturn(false).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+        }
 
         var stashController = activityContext.controllers.taskbarStashController
         stashController.updateStateForFlag(FLAG_IN_APP.toLong(), true)
