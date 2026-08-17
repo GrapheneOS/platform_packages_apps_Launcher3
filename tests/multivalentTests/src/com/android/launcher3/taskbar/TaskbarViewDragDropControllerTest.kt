@@ -158,11 +158,13 @@ class TaskbarViewDragDropControllerTest {
 
     private val taskbarViewController by taskbarUnitTestRule.delegate { it.taskbarViewController }
     private val taskbarDragController by taskbarUnitTestRule.delegate { it.taskbarDragController }
-    private val recentAppsController by
-        taskbarUnitTestRule.delegate { it.taskbarRecentAppsController }
+    private val recentAppsController by taskbarUnitTestRule.delegate {
+        it.taskbarRecentAppsController
+    }
 
-    private val taskbarViewDragDropController by
-        taskbarUnitTestRule.delegate { it.taskbarViewDragDropController }
+    private val taskbarViewDragDropController by taskbarUnitTestRule.delegate {
+        it.taskbarViewDragDropController
+    }
 
     private val overflowIconRect = Rect(0, 0, 20, 20)
 
@@ -175,7 +177,9 @@ class TaskbarViewDragDropControllerTest {
     @Test
     fun pinned_onDropWithNewAppInfo_addOrMoveItemInDatabase() {
         val dragObject = createDragObject(TEST_APP)
-        taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        }
 
         val action = modelWriter.actions.last() as WriterAction.AddItem
         assertThat(action.item.targetComponent).isEqualTo(TEST_APP.componentName)
@@ -191,7 +195,9 @@ class TaskbarViewDragDropControllerTest {
 
         val dragObject = createDragObject(TEST_WORKSPACE_ITEM)
 
-        taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        }
 
         val action = modelWriter.actions.last() as WriterAction.ModifyItem
         assertThat(action.item.targetComponent).isEqualTo(TEST_WORKSPACE_ITEM.targetComponent)
@@ -217,7 +223,9 @@ class TaskbarViewDragDropControllerTest {
         val dragObject = createDragObject(itemA)
         taskbarViewDragDropController.targetPinIndex = 2
 
-        taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        }
 
         assertThat(modelWriter.actions).hasSize(3)
         assertThat((modelWriter.actions[0] as WriterAction.ModifyItem).item).isEqualTo(itemC)
@@ -246,7 +254,9 @@ class TaskbarViewDragDropControllerTest {
         val dragObject = createDragObject(itemA)
         taskbarViewDragDropController.targetPinIndex = 3
 
-        taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        }
 
         assertThat(modelWriter.actions).hasSize(3)
         assertThat((modelWriter.actions[0] as WriterAction.ModifyItem).item).isEqualTo(itemD)
@@ -275,7 +285,9 @@ class TaskbarViewDragDropControllerTest {
         val dragObject = createDragObject(itemC)
         taskbarViewDragDropController.targetPinIndex = 0
 
-        taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        }
 
         assertThat(modelWriter.actions).hasSize(3)
         assertThat((modelWriter.actions[0] as WriterAction.ModifyItem).item).isEqualTo(itemA)
@@ -304,7 +316,9 @@ class TaskbarViewDragDropControllerTest {
         val dragObject = createDragObject(itemD)
         taskbarViewDragDropController.targetPinIndex = 0
 
-        taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        }
 
         assertThat(modelWriter.actions).hasSize(3)
         assertThat((modelWriter.actions[0] as WriterAction.ModifyItem).item).isEqualTo(itemA)
@@ -330,7 +344,9 @@ class TaskbarViewDragDropControllerTest {
         // Action: Drag New App to Index 0
         val dragObject = createDragObject(TEST_APP)
         taskbarViewDragDropController.targetPinIndex = 0
-        taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        }
 
         assertThat(modelWriter.actions).hasSize(3)
         assertThat((modelWriter.actions[0] as WriterAction.ModifyItem).item).isEqualTo(itemA)
@@ -357,7 +373,9 @@ class TaskbarViewDragDropControllerTest {
         // Action: Drag New App to Index 2
         val dragObject = createDragObject(TEST_APP)
         taskbarViewDragDropController.targetPinIndex = 2
-        taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        }
 
         val modifiedItems = modelWriter.actions.take(2).map { (it as WriterAction.ModifyItem).item }
         assertThat(modifiedItems).containsExactly(itemA, itemB)
@@ -387,7 +405,9 @@ class TaskbarViewDragDropControllerTest {
         // Action: Drag D (Index 5) to Index 2 (Empty)
         val dragObject = createDragObject(itemD)
         taskbarViewDragDropController.targetPinIndex = 2
-        taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        runOnTaskbarUiThreadSync {
+            taskbarViewDragDropController.taskbarPinningDropTarget.onDrop(dragObject, null)
+        }
 
         assertThat(modelWriter.actions).hasSize(1)
         val action = modelWriter.actions[0] as WriterAction.ModifyItem
