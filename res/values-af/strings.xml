@@ -71,7 +71,7 @@
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"Persoonlik"</string>
     <string name="widgets_full_sheet_work_tab" msgid="3767150027110633765">"Werk"</string>
     <string name="widget_category_conversations" msgid="8894438636213590446">"Gesprekke"</string>
-    <string name="widget_category_note_taking" msgid="3469689394504266039">"Neem notas"</string>
+    <string name="widget_category_note_taking" msgid="4114968433886142615">"Notas"</string>
     <string name="widget_cell_tap_to_show_add_button_label" msgid="4354194214317043581">"Wys Voeg By-knoppie"</string>
     <string name="widget_cell_tap_to_hide_add_button_label" msgid="6117805205101555997">"Versteek Voeg By-knoppie"</string>
     <string name="widget_add_button_label" msgid="2761267068711937179">"Voeg by"</string>
@@ -195,6 +195,8 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"Wys soekbalk"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"Onderaan jou tuisskerm"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Soekenjin"</string>
+    <!-- no translation found for search_provider_none (1357701762497202598) -->
+    <skip />
     <string name="developer_options_title" msgid="700788437593726194">"Ontwikkelaaropsies"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Voeg appikone by tuisskerm"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"Voeg nuwe apps by tuisskerm"</string>

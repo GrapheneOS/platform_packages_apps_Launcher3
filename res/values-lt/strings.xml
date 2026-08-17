@@ -71,7 +71,7 @@
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"Asmeniniai"</string>
     <string name="widgets_full_sheet_work_tab" msgid="3767150027110633765">"Darbas"</string>
     <string name="widget_category_conversations" msgid="8894438636213590446">"Pokalbiai"</string>
-    <string name="widget_category_note_taking" msgid="3469689394504266039">"Užrašų kūrimas"</string>
+    <string name="widget_category_note_taking" msgid="4114968433886142615">"Pastabos"</string>
     <string name="widget_cell_tap_to_show_add_button_label" msgid="4354194214317043581">"Rodyti mygtuką „Pridėti“"</string>
     <string name="widget_cell_tap_to_hide_add_button_label" msgid="6117805205101555997">"Slėpti mygtuką „Pridėti“"</string>
     <string name="widget_add_button_label" msgid="2761267068711937179">"Pridėti"</string>
@@ -195,6 +195,8 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"Rodyti paieškos juostą"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"Pagrindinio ekrano apačioje"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Paieškos variklis"</string>
+    <!-- no translation found for search_provider_none (1357701762497202598) -->
+    <skip />
     <string name="developer_options_title" msgid="700788437593726194">"Kūrėjo parinktys"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Pridėti programų piktogramas pagrindiniame ekrane"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"Pridėti naujų programų prie pagrindinio ekrano"</string>
