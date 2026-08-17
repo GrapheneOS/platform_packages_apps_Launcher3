@@ -24,6 +24,7 @@ import android.os.UserHandle
 import androidx.annotation.AnyThread
 import androidx.annotation.WorkerThread
 import androidx.core.graphics.drawable.toDrawable
+import com.android.launcher3.Flags.showTaskDescriptionIconInTaskbar
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.concurrent.annotations.Ui
@@ -229,6 +230,14 @@ constructor(
                 // Skip loading the content description if the activity no longer exists
                 TaskBitmapInfoCacheEntry(bitmapInfo)
             } else {
+                val taskDescriptionLabel = task.taskDescription?.label
+                val label =
+                    if (showTaskDescriptionIconInTaskbar()
+                        && !taskDescriptionLabel.isNullOrEmpty()) {
+                        taskDescriptionLabel
+                    } else {
+                        activityInfo.loadLabel(context.packageManager)
+                    }
                 TaskBitmapInfoCacheEntry(
                     bitmapInfo,
                     getBadgedContentDescription(
@@ -237,7 +246,7 @@ constructor(
                         task.key.userId,
                         task.taskDescription,
                     ),
-                    Utilities.trim(activityInfo.loadLabel(context.packageManager)),
+                    Utilities.trim(label),
                 )
             })
             .also { bitmapInfoCache.put(task.key, it) }
@@ -245,7 +254,16 @@ constructor(
 
     private fun getIcon(desc: ActivityManager.TaskDescription, userId: Int): Bitmap? =
         desc.inMemoryIcon
-            ?: ActivityManager.TaskDescription.loadTaskDescriptionIcon(desc.iconFilename, userId)
+            ?: desc.iconFilename?.let {
+                ActivityManager.TaskDescription.loadTaskDescriptionIcon(it, userId)
+            }
+
+    private fun getIconDrawable(desc: ActivityManager.TaskDescription, userId: Int): Drawable? =
+        desc.getRawIcon()?.loadDrawable(context)
+            ?: desc.iconFilename?.let {
+                ActivityManager.TaskDescription.loadTaskDescriptionIcon(it, userId)
+                    ?.toDrawable(context.resources)
+            }
 
     @WorkerThread
     private fun getBitmapInfo(task: Task): BitmapInfo {
@@ -256,9 +274,50 @@ constructor(
         val user = UserHandle.of(key.userId)
 
         // Load icon
-        val icon = getIcon(desc, key.userId)
         val userInfo = UserCache.INSTANCE.get(context).getUserInfo(user)
 
+        if (showTaskDescriptionIconInTaskbar()) {
+            val activityInfo =
+                PackageManagerWrapper.getInstance().getActivityInfo(key.component, key.userId)
+                    ?: return ic.getDefaultIcon(user)
+            val appInfo = activityInfo.applicationInfo
+
+            var iconDrawableFromDescription: Drawable? =
+                desc?.let { getIconDrawable(it, key.userId) }
+            val iconDrawable =
+                if (iconDrawableFromDescription != null) {
+                    iconDrawableFromDescription
+                } else {
+                    val request = ic.getIconLoadRequest(appInfo, appInfoCachingLogic)
+                    request.getIcon(activityInfo)
+                }
+
+            val badge = desc?.getBadge()
+            val badgeDrawable = badge?.loadDrawable(context)
+            return ic.iconFactory.use { factory ->
+                val mainBitmapInfo =
+                    factory.createBadgedIconBitmap(
+                        iconDrawable,
+                        IconOptions()
+                            .setUser(userInfo)
+                            .setInstantApp(appInfo.isInstantApp)
+                            .setWrapperBackgroundColor(desc?.primaryColor ?: 0),
+                    )
+
+                if (badgeDrawable != null) {
+                    val badgeBitmapInfo =
+                        factory.createBadgedIconBitmap(
+                            badgeDrawable,
+                            IconOptions().setDrawFullBleed(false).setWrapNonAdaptiveIcon(false),
+                        )
+                    mainBitmapInfo.withBadgeInfo(badgeBitmapInfo)
+                } else {
+                    mainBitmapInfo
+                }
+            }
+        }
+
+        val icon = desc?.let { getIcon(it, key.userId) }
         if (icon != null) {
             return ic.iconFactory.use {
                 it.createBadgedIconBitmap(
@@ -279,7 +338,7 @@ constructor(
                 IconOptions()
                     .setUser(userInfo)
                     .setInstantApp(appInfo.isInstantApp)
-                    .setWrapperBackgroundColor(desc.primaryColor)
+                    .setWrapperBackgroundColor(desc?.primaryColor ?: 0)
                     .setSourceHint(request.sourceHint),
             )
         }
