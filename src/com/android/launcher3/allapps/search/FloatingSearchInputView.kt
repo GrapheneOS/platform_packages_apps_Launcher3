@@ -95,4 +95,18 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             getEditText()?.requestFocus()
         }
     }
+
+    open override fun setFocusedResultTitle(
+        title: CharSequence?,
+        subtitle: CharSequence?,
+        showArrow: Boolean,
+    ) {}
+
+    open override fun refreshResults() {
+        searchBarController.refreshSearchResult()
+    }
+
+    open override fun showSuggestions() {}
+
+    open override fun inZeroState(): Boolean = isSearchQueryEmpty()
 }
