@@ -15,23 +15,35 @@
  */
 package com.android.quickstep.util;
 
+import static com.android.launcher3.Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR;
+
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertNotNull;
 import static junit.framework.Assert.assertNull;
 
 import android.content.ComponentName;
 import android.content.Intent;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.launcher3.util.TaskKeyUtil;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.recents.model.ThumbnailData;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.runner.RunWith;
 
 @SmallTest
+@RunWith(AndroidJUnit4.class)
+@EnableFlags(FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
 public class TaskKeyByLastActiveTimeCacheTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private Task.TaskKey createTaskKey(int id, int windowingMode, int userId, long lastActiveTime) {
         return TaskKeyUtil.createTaskKey(id, windowingMode, new Intent(),

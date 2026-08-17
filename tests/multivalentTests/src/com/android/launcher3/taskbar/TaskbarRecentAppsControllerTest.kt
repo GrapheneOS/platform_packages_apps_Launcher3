@@ -79,6 +79,7 @@ import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SplitTask
 import com.android.quickstep.util.TaskVisualsChangeListener
+import com.android.launcher3.Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR
 import com.android.systemui.shared.recents.model.Task
 import com.android.wm.shell.recents.IRecentTasksListener
 import com.android.wm.shell.shared.split.SplitBounds
@@ -2664,6 +2665,88 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
 
         // Verify getTasks() was NOT called again.
         verify(mockRecentsModel, times(1)).getTasks(any(), any<Consumer<List<GroupTask>>>())
+    }
+
+    @Test
+    fun recentTasksChanged_withDescriptionChangedFlag_triggersUpdate() {
+        // getTasks() should have been called once from init().
+        verify(mockRecentsModel, times(1)).getTasks(any(), any<Consumer<List<GroupTask>>>())
+
+        triggerRecentTasksChange(IRecentTasksListener.FLAG_TASK_DESCRIPTION_CHANGED)
+
+        // Verify getTasks() WAS called again (total times 2).
+        verify(mockRecentsModel, times(2)).getTasks(any(), any<Consumer<List<GroupTask>>>())
+    }
+
+    private fun triggerRecentTasksChange(flags: Int = 0) {
+        if (enableTaskbarUiThread()) {
+            recentTasksChangedCallback?.invoke(flags)
+            waitForTaskbarUiThreadSync()
+        } else {
+            recentTasksChangedListener?.onRecentTasksChanged(flags)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun computeShownRunningTasks_taskUpdated_flagEnabled_usesUpdatedTask() {
+        // 1. Initial setup with a running task
+        val task1 = createTask(id = 1, packageName = RUNNING_APP_PACKAGE_1)
+        val task1Group = createDesktopTask(tasks = listOf(task1))
+        whenever(taskbarActivityContext.isTaskbarShowingDesktopTasks).thenReturn(true)
+        setInDesktopMode(true)
+        updateRecentTasks(runningTasks = listOf(task1Group), recentTaskPackages = emptyList())
+
+        // 2. Mock a task list reload where the task's properties have updated
+        val updatedTask1 =
+            createTask(id = 1, packageName = RUNNING_APP_PACKAGE_1).apply {
+                title = "Updated Title"
+            }
+        val updatedTask1Group = createDesktopTask(tasks = listOf(updatedTask1))
+        updateRecentTasks(
+            runningTasks = listOf(updatedTask1Group),
+            recentTaskPackages = emptyList(),
+        )
+
+        // Trigger reload
+        triggerRecentTasksChange(IRecentTasksListener.FLAG_TASK_ORDER)
+
+        // Verify the shownTask uses the new Task object with the updated title
+        val shownTask = recentAppsController.shownTasks.first() as SingleTask
+        assertThat(shownTask.task).isSameInstanceAs(updatedTask1)
+        assertThat(shownTask.task.title).isEqualTo("Updated Title")
+    }
+
+    @Test
+    @DisableFlags(FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun computeShownRunningTasks_taskUpdated_flagDisabled_reusesOldTask() {
+        // 1. Initial setup with a running task
+        val task1 =
+            createTask(id = 1, packageName = RUNNING_APP_PACKAGE_1).apply {
+                title = "Original Title"
+            }
+        val task1Group = createDesktopTask(tasks = listOf(task1))
+        whenever(taskbarActivityContext.isTaskbarShowingDesktopTasks).thenReturn(true)
+        setInDesktopMode(true)
+        updateRecentTasks(runningTasks = listOf(task1Group), recentTaskPackages = emptyList())
+
+        // 2. Mock a task list reload where the task's properties have updated
+        val updatedTask1 =
+            createTask(id = 1, packageName = RUNNING_APP_PACKAGE_1).apply {
+                title = "Updated Title"
+            }
+        val updatedTask1Group = createDesktopTask(tasks = listOf(updatedTask1))
+        updateRecentTasks(
+            runningTasks = listOf(updatedTask1Group),
+            recentTaskPackages = emptyList(),
+        )
+
+        // Trigger reload
+        triggerRecentTasksChange(IRecentTasksListener.FLAG_TASK_ORDER)
+
+        // Verify the shownTask still has the old Task object reused
+        val shownTask = recentAppsController.shownTasks.first() as SingleTask
+        assertThat(shownTask.task).isSameInstanceAs(task1)
     }
 
     private companion object {

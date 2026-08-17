@@ -16,6 +16,7 @@
 package com.android.launcher3.model
 
 import android.content.Context
+import android.content.pm.Flags
 import android.content.pm.LauncherApps
 import android.content.pm.LauncherApps.ShortcutQuery
 import android.content.pm.ShortcutInfo
@@ -137,13 +138,22 @@ constructor(
                 RemoveEvent(ItemInfoMatcher.ofItems(items), owner),
             )
 
-        val hasShortcuts = items.any { it.itemType == ITEM_TYPE_DEEP_SHORTCUT }
-        if (hasShortcuts && owner is ModificationSource.UISurface) {
+        if (Flags.enablePendingRestoreShortcutSyncSuppression()) {
             items
                 .asSequence()
+                .filter { it.itemType == ITEM_TYPE_DEEP_SHORTCUT }
                 .map { it.user }
                 .distinct()
                 .forEach { updateShortcutPinnedState(context, it) }
+        } else {
+            val hasShortcuts = items.any { it.itemType == ITEM_TYPE_DEEP_SHORTCUT }
+            if (hasShortcuts && owner is ModificationSource.UISurface) {
+                items
+                    .asSequence()
+                    .map { it.user }
+                    .distinct()
+                    .forEach { updateShortcutPinnedState(context, it) }
+            }
         }
     }
 
@@ -151,9 +161,7 @@ constructor(
     fun addItems(context: Context, items: List<ItemInfo>, owner: ModificationSource) {
         mutableWorkspaceData.modifyItems { items.forEach { put(it.id, it) } }
 
-        repo
-            .get()
-            .dispatchWorkspaceDataChange(mutableWorkspaceData.copy(), AddEvent(items, owner))
+        repo.get().dispatchWorkspaceDataChange(mutableWorkspaceData.copy(), AddEvent(items, owner))
         items
             .filter { it.itemType == ITEM_TYPE_DEEP_SHORTCUT }
             .map { it.user }

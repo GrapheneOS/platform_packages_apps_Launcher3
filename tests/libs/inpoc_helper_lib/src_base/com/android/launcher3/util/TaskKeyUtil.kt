@@ -20,6 +20,7 @@ import android.app.WindowConfiguration
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.view.Display
 import com.android.systemui.shared.recents.model.Task
 
@@ -42,6 +43,8 @@ object TaskKeyUtil {
         isActivityStackTransparent: Boolean = false,
         @WindowConfiguration.ActivityType topActivityType: Int = ACTIVITY_TYPE_STANDARD,
         isTopActivityTransparent: Boolean = false,
+        taskDescriptionIcon: Icon? = null,
+        taskDescriptionLabel: String? = null,
     ): Task.TaskKey =
         Task.TaskKey(
             taskId,
@@ -58,5 +61,7 @@ object TaskKeyUtil {
             isActivityStackTransparent,
             topActivityType,
             isTopActivityTransparent,
+            taskDescriptionIcon,
+            taskDescriptionLabel,
         )
 }

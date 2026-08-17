@@ -20,6 +20,7 @@ import android.os.HandlerThread
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.SafeCloseable
@@ -33,14 +34,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
+import org.mockito.kotlin.spy
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class OverlayChangeHandlerTest {
 
     @get:Rule val mockitoRule = MockitoJUnit.rule()
-    @get:Rule val context = SandboxApplication()
+    @get:Rule val contextSpy = lazyRule { spy(SandboxApplication()) }
 
+    private val context: SandboxApplication by contextSpy
     @Mock private lateinit var lifecycle: DaggerSingletonTracker
 
     private lateinit var uiThread: HandlerThread
@@ -50,7 +53,9 @@ class OverlayChangeHandlerTest {
     @Before
     fun setup() {
         uiThread =
-            HandlerThread("test-ui-executor", Process.THREAD_PRIORITY_DEFAULT).apply { start() }
+            HandlerThread("test-ui-executor", Process.THREAD_PRIORITY_DEFAULT).apply {
+                start()
+            }
         uiExecutor = LooperExecutor(uiThread.looper, Process.THREAD_PRIORITY_DEFAULT)
         underTest = OverlayChangeHandler(context, uiExecutor, lifecycle)
     }
@@ -87,7 +92,9 @@ class OverlayChangeHandlerTest {
             // Re-entrant add during iteration
             underTest.addCallback { executedCallbacks.add("cb3") }
         }
-        val callback2 = Runnable { executedCallbacks.add("cb2") }
+        val callback2 = Runnable {
+            executedCallbacks.add("cb2")
+        }
 
         underTest.addCallback(callback1)
         closeable2 = underTest.addCallback(callback2)

@@ -16,6 +16,7 @@
 package com.android.launcher3.provider
 
 import androidx.test.core.app.ApplicationProvider.getApplicationContext
+import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.FakeLauncherPrefs
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherPrefs
@@ -28,6 +29,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 
 @RunWith(LauncherMultivalentJUnit::class)
 class RestoreStateManagerTest {
@@ -113,5 +117,45 @@ class RestoreStateManagerTest {
         restoreStateManager.removeAppWidgetIdMapping()
         assertThat(launcherPrefs.has(LauncherPrefs.APP_WIDGET_IDS)).isFalse()
         assertThat(launcherPrefs.has(LauncherPrefs.OLD_APP_WIDGET_IDS)).isFalse()
+    }
+
+    @Test
+    fun addOnAppWidgetIdMappingCallback_notifiesCallbackWhenAppWidgetIdsChange() {
+        val callback: Runnable = mock()
+        val closeable = restoreStateManager.addOnAppWidgetIdMappingCallback(callback)
+
+        getInstrumentation().runOnMainSync {
+            launcherPrefs.put(LauncherPrefs.APP_WIDGET_IDS, "1,2")
+        }
+
+        verify(callback).run()
+        closeable.close()
+    }
+
+    @Test
+    fun addOnAppWidgetIdMappingCallback_notifiesCallbackWhenOldAppWidgetIdsChange() {
+        val callback: Runnable = mock()
+        val closeable = restoreStateManager.addOnAppWidgetIdMappingCallback(callback)
+
+        getInstrumentation().runOnMainSync {
+            launcherPrefs.put(LauncherPrefs.OLD_APP_WIDGET_IDS, "3,4")
+        }
+
+        verify(callback).run()
+        closeable.close()
+    }
+
+    @Test
+    fun addOnAppWidgetIdMappingCallback_closeableUnregistersListener() {
+        val callback: Runnable = mock()
+        val closeable = restoreStateManager.addOnAppWidgetIdMappingCallback(callback)
+        closeable.close()
+
+        getInstrumentation().runOnMainSync {
+            launcherPrefs.put(LauncherPrefs.APP_WIDGET_IDS, "1,2")
+            launcherPrefs.put(LauncherPrefs.OLD_APP_WIDGET_IDS, "3,4")
+        }
+
+        verify(callback, never()).run()
     }
 }

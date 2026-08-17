@@ -24,6 +24,7 @@ import com.android.launcher3.taskbar.PerDisplayTaskbarResource.Companion.RELEVAN
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
@@ -55,9 +56,11 @@ import org.mockito.kotlin.whenever
 class TaskbarManagerTest {
 
     @get:Rule(order = 0) val context = TaskbarWindowSandboxContext.create()
-    @get:Rule(order = 1) val mockUsers = MockUsersRule { context.base }
+    @get:Rule(order = 1) val mockUsers = lazyRule { MockUsersRule(context.base) }
     @get:Rule(order = 2) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
     @get:Rule(order = 3) val mockitoRule = MockitoJUnit.rule()
+
+    private val mockerUserRule: MockUsersRule by mockUsers
 
     private val taskbarManager by taskbarUnitTestRule::taskbarManager
     private val activityContext by taskbarUnitTestRule::activityContext
@@ -143,7 +146,7 @@ class TaskbarManagerTest {
     @Test
     @MockUser(userType = UserType.MAIN, isUserUnlocked = false)
     fun onUserUnlocked_directBootStage_taskbarRecreatedOutsideBootAppContext() {
-        mockUsers.unlockMainUser()
+        mockerUserRule.unlockMainUser()
         TestUtil.runOnExecutorSync(getTaskbarUiThread()) {}
 
         assertThat(activityContext.applicationContext).isInstanceOf(SandboxApplication::class.java)
@@ -153,7 +156,7 @@ class TaskbarManagerTest {
     @MockUser(userType = UserType.MAIN, isUserUnlocked = false)
     fun onUserUnlocked_directBootStage_connectedDisplay_taskbarRecreatedOutsideBootAppContext() {
         val displayId = context.virtualDisplayRule.add()
-        mockUsers.unlockMainUser()
+        mockerUserRule.unlockMainUser()
         TestUtil.runOnExecutorSync(getTaskbarUiThread()) {}
 
         val application =

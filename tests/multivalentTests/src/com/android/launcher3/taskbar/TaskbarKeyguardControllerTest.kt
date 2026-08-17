@@ -21,6 +21,7 @@ import android.view.MotionEvent
 import android.view.ViewGroup
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.AbstractFloatingView.TYPE_ACTION_POPUP
 import com.android.launcher3.taskbar.NavbarButtonsViewController.ALPHA_INDEX_KEYGUARD_OR_DISABLE
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.SandboxParams
@@ -30,6 +31,7 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.THREE_BUTTONS
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.launcher3.util.rule.MockUsersRule
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BACK_DISABLED
@@ -60,21 +62,18 @@ class TaskbarKeyguardControllerTest {
                     }
                 )
         )
-    @get:Rule(order = 2) val mockUsers = MockUsersRule { context.base }
+    @get:Rule(order = 2) val mockUsers = lazyRule { MockUsersRule(context.base) }
     @get:Rule(order = 3) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 4) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
-    private val taskbarKeyguardController by taskbarUnitTestRule.delegate {
-        it.taskbarKeyguardController
-    }
+    private val taskbarKeyguardController by
+        taskbarUnitTestRule.delegate { it.taskbarKeyguardController }
 
-    private val navbarButtonsViewController by taskbarUnitTestRule.delegate {
-        it.navbarButtonsViewController
-    }
+    private val navbarButtonsViewController by
+        taskbarUnitTestRule.delegate { it.navbarButtonsViewController }
 
-    private val taskbarDragLayerController by taskbarUnitTestRule.delegate {
-        it.taskbarDragLayerController
-    }
+    private val taskbarDragLayerController by
+        taskbarUnitTestRule.delegate { it.taskbarDragLayerController }
 
     private val keyguardManager: KeyguardManager by lazy {
         context.base.spyServiceForChildren(KeyguardManager::class.java)

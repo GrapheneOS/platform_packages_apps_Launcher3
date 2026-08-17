@@ -731,16 +731,6 @@ flag {
 }
 
 flag {
-  name: "enable_surgical_shortcut_sync"
-  namespace: "launcher"
-  description: "Enables surgical, package-isolated deep shortcut synchronization to prevent accidental unpinning during restoration and prediction updates."
-  bug: "40557224"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "large_screen_popup_menu_animation"
   namespace: "launcher"
   description: "Skips the popup menu animation for large screen devices."
@@ -915,12 +905,21 @@ flag {
   description: "Gates the performance experiment that disables full-page hardware layer caching and moves it to individual shortcuts and widgets during swipes."
   bug: "539409226"
 }
-
 flag {
   name: "enable_taskbar_dropped_pinned_apps_in_recents"
   namespace: "launcher"
   description: "Includes hotseat icons truncated from hotseat in taskbar recents."
   bug: "544461356"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "show_task_description_icon_in_taskbar"
+  namespace: "launcher"
+  description: "Enables showing task description icon in taskbar."
+  bug: "463448974"
   metadata {
     purpose: PURPOSE_BUGFIX
   }

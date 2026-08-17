@@ -55,6 +55,8 @@ import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Companion
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy.Method.COPY_OR_MOVE
+import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyP
+import com.android.launcher3.testutil.rule.LazyInitRule.Companion.lazyRule
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.LooperExecutor
@@ -72,13 +74,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
+import org.mockito.Mockito.spy
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -96,7 +98,8 @@ class FileOperationServiceProxyTest {
     @get:Rule(order = 2)
     val mockito = StaticMockRule(documentsContract, mediaScannerConnection, mediaStore, toast)
 
-    @get:Rule(order = 3) val appRule = SandboxApplication()
+    @get:Rule(order = 3)
+    val lazyInitRule = lazyRule(lazyP(SandboxApplication::class.java) { spy(SandboxApplication()) })
 
     @Mock private lateinit var apiWrapper: ApiWrapper
     @Mock private lateinit var contentResolver: ContentResolver
@@ -106,11 +109,12 @@ class FileOperationServiceProxyTest {
     @Mock private lateinit var threadPoolExecutor: Executor
     @Mock private lateinit var uiExecutor: Executor
 
+    private lateinit var app: SandboxApplication
     private lateinit var proxy: FileOperationServiceProxy
-    private val app: SandboxApplication by lazy { spy(appRule) }
 
     @Before
     fun setUp() {
+        app = lazyInitRule.get()
         initMocks()
         proxy = createProxy()
     }
