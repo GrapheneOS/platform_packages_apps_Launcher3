@@ -16,6 +16,7 @@
 
 package com.android.launcher3.popup
 
+import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.util.Log
 import android.view.View
@@ -38,10 +39,10 @@ import com.android.launcher3.homescreenfiles.isFileSystemFolderItem
 import com.android.launcher3.homescreenfiles.isFileSystemItem
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.util.PendingRequestArgs
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.widget.LauncherAppWidgetHostView
+import com.android.launcher3.widget.LauncherAppWidgetProviderInfo
 import javax.inject.Inject
 
 object PopupDataSource : PopupDataMapper {
@@ -71,8 +72,8 @@ object PopupDataSource : PopupDataMapper {
     }
 }
 
-object AppWidgetSystemShortcuts : PopupDataMapper {
-    private const val TAG = "AppWidgetSystemShortcuts"
+class AppWidgetSystemShortcuts @Inject constructor(private val activity: ActivityContext) :
+    PopupDataMapper {
 
     // Popup data for widget settings shortcut.
     private val widgetSettingsPopupData =
@@ -103,13 +104,15 @@ object AppWidgetSystemShortcuts : PopupDataMapper {
         }
 
     override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? {
-        return if (
-            itemInfo.itemType == ITEM_TYPE_APPWIDGET &&
-                itemInfo is LauncherAppWidgetInfo &&
-                itemInfo.isReconfigurable
-        ) {
-            listOf(widgetSettingsPopupData)
-        } else null
+        if (itemInfo.itemType != ITEM_TYPE_APPWIDGET) return null
+        val widgetInfo =
+            (activity.content.getViewByItemId(itemInfo.id) as? AppWidgetHostView)?.appWidgetInfo
+                as? LauncherAppWidgetProviderInfo ?: return null
+        return if (widgetInfo.isReconfigurable) listOf(widgetSettingsPopupData) else null
+    }
+
+    companion object {
+        private const val TAG = "AppWidgetSystemShortcuts"
     }
 }
 
