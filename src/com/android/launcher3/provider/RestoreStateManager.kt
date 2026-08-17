@@ -17,10 +17,12 @@ package com.android.launcher3.provider
 
 import android.content.Context
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.LauncherPrefChangeListener
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.logging.FileLog
 import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.util.IntArray as LIntArray
+import com.android.launcher3.util.SafeCloseable
 import javax.inject.Inject
 
 /** Encapsulates the handling of the persisted state of Restore operation. */
@@ -38,6 +40,26 @@ class RestoreStateManager @Inject constructor(private val launcherPrefs: Launche
 
     fun removeRestoreFlagSync() {
         launcherPrefs.removeSync(LauncherPrefs.RESTORE_DEVICE)
+    }
+
+    /**
+     * Registers a callback to be notified when restored app widget ID mapping is received and
+     * written to preferences. Returns a [SafeCloseable] to unregister the callback.
+     */
+    fun addOnAppWidgetIdMappingCallback(callback: Runnable): SafeCloseable {
+        val prefListener = LauncherPrefChangeListener { callback.run() }
+        launcherPrefs.addListener(
+            prefListener,
+            LauncherPrefs.APP_WIDGET_IDS,
+            LauncherPrefs.OLD_APP_WIDGET_IDS,
+        )
+        return SafeCloseable {
+            launcherPrefs.removeListener(
+                prefListener,
+                LauncherPrefs.APP_WIDGET_IDS,
+                LauncherPrefs.OLD_APP_WIDGET_IDS,
+            )
+        }
     }
 
     fun hasPendingAppWidgetIdMapping() =
