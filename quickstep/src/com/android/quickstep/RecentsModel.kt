@@ -15,11 +15,13 @@
  */
 package com.android.quickstep
 
+import android.app.ActivityManager.RunningTaskInfo
 import android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
 import android.content.Context
 import android.content.Intent
 import android.os.UserHandle
 import com.android.launcher3.Flags.enableTaskbarUiThread
+import com.android.launcher3.Flags.showTaskDescriptionIconInTaskbar
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
@@ -183,6 +185,12 @@ constructor(
         removeTask(taskId)
     }
 
+    override fun onTaskDescriptionChanged(taskInfo: RunningTaskInfo) {
+        if (showTaskDescriptionIconInTaskbar()) {
+            taskList.onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_DESCRIPTION_CHANGED)
+        }
+    }
+
     private fun removeTask(taskId: Int) {
         val stubKey =
             Task.TaskKey(
@@ -193,6 +201,8 @@ constructor(
                 /* userId= */ 0,
                 /* lastActiveTime= */ 0,
                 /* lastFocusedTime= */ 0,
+                /* taskDescriptionIcon= */ null,
+                /* taskDescriptionLabel= */ null,
             )
         thumbnailCache.remove(stubKey)
         iconCache.onTaskRemoved(stubKey)

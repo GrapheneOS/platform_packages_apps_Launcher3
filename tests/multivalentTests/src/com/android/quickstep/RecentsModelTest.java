@@ -25,9 +25,12 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import static com.android.launcher3.Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR;
 
 import android.app.ActivityManager;
 import android.content.Context;
@@ -184,7 +187,7 @@ public class RecentsModelTest {
         mRecentsModel.unregisterRecentTasksChangedListener(listener1);
 
         mTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_ROUNDED_CORNERS);
-        verify(listener1, times(0)).onRecentTasksChanged(IRecentTasksListener.FLAG_ROUNDED_CORNERS);
+        verify(listener1, never()).onRecentTasksChanged(IRecentTasksListener.FLAG_ROUNDED_CORNERS);
         verify(listener2, times(1)).onRecentTasksChanged(IRecentTasksListener.FLAG_ROUNDED_CORNERS);
 
         mRecentsModel.unregisterRecentTasksChangedListener(listener2);
@@ -192,6 +195,24 @@ public class RecentsModelTest {
         mTasksList.onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_ORDER);
         verify(listener1, times(2)).onRecentTasksChanged(anyInt());
         verify(listener2, times(2)).onRecentTasksChanged(anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    public void onTaskDescriptionChanged_flagEnabled_notifiesRecentTasksChanged() {
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.taskId = 123;
+        mRecentsModel.onTaskDescriptionChanged(taskInfo);
+        verify(mTasksList).onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_DESCRIPTION_CHANGED);
+    }
+
+    @Test
+    @DisableFlags(FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    public void onTaskDescriptionChanged_flagDisabled_doesNotNotifyRecentTasksChanged() {
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.taskId = 123;
+        mRecentsModel.onTaskDescriptionChanged(taskInfo);
+        verify(mTasksList, never()).onRecentTasksChanged(anyInt());
     }
 
     private RecentTasksList.TaskLoadResult getTaskResult() {

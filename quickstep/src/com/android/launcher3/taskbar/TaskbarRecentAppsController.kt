@@ -23,6 +23,7 @@ import androidx.annotation.VisibleForTesting
 import com.android.launcher3.BubbleTextView.RunningAppState
 import com.android.launcher3.Flags
 import com.android.launcher3.Flags.enableTaskbarUiThread
+import com.android.launcher3.Flags.showTaskDescriptionIconInTaskbar
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
 import com.android.launcher3.graphics.ThemeManager
@@ -177,8 +178,9 @@ constructor(
         if (runningTask != null) {
             return TaskState(RunningAppState.RUNNING, runningTask.key.id)
         }
-        val minimizedTask =
-            appTasks.find { getRunningAppState(it.key.id) == RunningAppState.MINIMIZED }
+        val minimizedTask = appTasks.find {
+            getRunningAppState(it.key.id) == RunningAppState.MINIMIZED
+        }
         if (minimizedTask != null) {
             return TaskState(RunningAppState.MINIMIZED, taskId = minimizedTask.key.id)
         }
@@ -261,7 +263,10 @@ constructor(
 
     private val recentTasksChangedListener =
         RecentsModel.RecentTasksChangedListener { updatedFlags ->
-            if ((updatedFlags and IRecentTasksListener.FLAG_TASK_ORDER) != 0) {
+            val flagsToCheck =
+                IRecentTasksListener.FLAG_TASK_ORDER or
+                    IRecentTasksListener.FLAG_TASK_DESCRIPTION_CHANGED
+            if ((updatedFlags and flagsToCheck) != 0) {
                 reloadRecentTasksIfNeeded()
             }
         }
@@ -566,53 +571,79 @@ constructor(
 
         val newShownTasks =
             if (Flags.enableMultiInstanceMenuTaskbar()) {
-                val deduplicatedRunningTasks =
-                    runningTasks.distinctBy { Pair(it.task.key.packageName, it.task.key.userId) }
+                val deduplicatedRunningTasks = runningTasks.distinctBy {
+                    Pair(it.task.key.packageName, it.task.key.userId)
+                }
                 val activityContext = controllers.taskbarActivityContext
-
-                shownTasks
-                    .filter {
-                        it is SingleTask &&
-                            it.task.key.id in deduplicatedRunningTasks.map { it.task.key.id } &&
-                            (!activityContext.isTaskbarShowingDesktopTasks ||
-                                hotseatApps.none { hotseatItem ->
-                                    it.containsPackage(
-                                        hotseatItem.targetPackage,
-                                        hotseatItem.user.identifier,
-                                    )
-                                })
-                    }
-                    .toMutableList()
-                    .apply {
-                        addAll(
-                            deduplicatedRunningTasks.filter { currentTask ->
-                                val currentTaskKey = currentTask.task.key
-                                currentTaskKey.id !in shownTaskIds &&
+                if (showTaskDescriptionIconInTaskbar()) {
+                    deduplicatedRunningTasks
+                        .filter { currentTask ->
+                            currentTask is SingleTask &&
+                                deduplicatedRunningTasks.any { task ->
+                                    task.containsTask(currentTask.task.key.id)
+                                } &&
+                                (!activityContext.isTaskbarShowingDesktopTasks ||
                                     hotseatApps.none { hotseatItem ->
                                         currentTask.containsPackage(
                                             hotseatItem.targetPackage,
                                             hotseatItem.user.identifier,
                                         )
-                                    }
-                            }
-                        )
-                    }
+                                    })
+                        }
+                        .toMutableList()
+                } else {
+                    shownTasks
+                        .filter {
+                            it is SingleTask &&
+                                it.task.key.id in deduplicatedRunningTasks.map { it.task.key.id } &&
+                                (!activityContext.isTaskbarShowingDesktopTasks ||
+                                    hotseatApps.none { hotseatItem ->
+                                        it.containsPackage(
+                                            hotseatItem.targetPackage,
+                                            hotseatItem.user.identifier,
+                                        )
+                                    })
+                        }
+                        .toMutableList()
+                        .apply {
+                            addAll(
+                                deduplicatedRunningTasks.filter { currentTask ->
+                                    val currentTaskKey = currentTask.task.key
+                                    currentTaskKey.id !in shownTaskIds &&
+                                        hotseatApps.none { hotseatItem ->
+                                            currentTask.containsPackage(
+                                                hotseatItem.targetPackage,
+                                                hotseatItem.user.identifier,
+                                            )
+                                        }
+                                }
+                            )
+                        }
+                }
             } else {
-                val taskIds = runningTasks.map { it.task.key.id }
                 val shownHotseatItemTaskIds =
                     shownHotseatItems.mapNotNull { it as? TaskItemInfo }.map { it.taskId }
+                if (showTaskDescriptionIconInTaskbar()) {
+                    runningTasks
+                        .filter { it is SingleTask && it.task.key.id !in shownHotseatItemTaskIds }
+                        .toMutableList()
+                } else {
+                    val taskIds = runningTasks.map { it.task.key.id }
 
-                shownTasks
-                    .filter { it is SingleTask && it.task.key.id in taskIds }
-                    .toMutableList()
-                    .apply {
-                        addAll(
-                            runningTasks.filter { runningTask ->
-                                runningTask.task.key.id !in shownTaskIds
+                    shownTasks
+                        .filter { it is SingleTask && it.task.key.id in taskIds }
+                        .toMutableList()
+                        .apply {
+                            addAll(
+                                runningTasks.filter { runningTask ->
+                                    runningTask.task.key.id !in shownTaskIds
+                                }
+                            )
+                            removeAll {
+                                it is SingleTask && it.task.key.id in shownHotseatItemTaskIds
                             }
-                        )
-                        removeAll { it is SingleTask && it.task.key.id in shownHotseatItemTaskIds }
-                    }
+                        }
+                }
             }
 
         return newShownTasks
@@ -622,12 +653,11 @@ constructor(
         if (!canShowRecentApps || allRecentTasks.isEmpty()) {
             return emptyList()
         }
-        val tasksIncludedInRecents =
-            allRecentTasks.filter {
-                it !is SingleTask ||
-                    !it.task.key.isTopActivityTransparent ||
-                    it.task.key.baseIntent.flags and FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS == 0
-            }
+        val tasksIncludedInRecents = allRecentTasks.filter {
+            it !is SingleTask ||
+                !it.task.key.isTopActivityTransparent ||
+                it.task.key.baseIntent.flags and FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS == 0
+        }
         // Dedupe tasks with multiple instances, keeping the most recent one, in order to avoid the
         // ambiguity of having the same icon repeated. Apply this filter to the current task too.
         var nextShownTasks = takeLatestTaskInstances(tasksIncludedInRecents).dropLast(1)
@@ -640,8 +670,9 @@ constructor(
         val desktops = nextShownTasks.filter { it.taskViewType == DESKTOP }
         if (desktops.size > 1) {
             val mostRecentDesktop = desktops.last()
-            nextShownTasks =
-                nextShownTasks.filter { it.taskViewType != DESKTOP || it === mostRecentDesktop }
+            nextShownTasks = nextShownTasks.filter {
+                it.taskViewType != DESKTOP || it === mostRecentDesktop
+            }
         }
 
         nextShownTasks = nextShownTasks.takeLast(MAX_RECENT_TASKS)
@@ -705,21 +736,20 @@ constructor(
     private fun updateHotseatItemsFromRunningTasks(
         groupTasks: List<GroupTask>,
         shownHotseatItems: List<ItemInfo>,
-    ): List<ItemInfo> =
-        shownHotseatItems.map { itemInfo ->
-            if (itemInfo is TaskItemInfo || itemInfo.itemType == ITEM_TYPE_DEEP_SHORTCUT) {
-                itemInfo
-            } else {
-                val foundTask =
-                    groupTasks
-                        .flatMap { it.tasks }
-                        .find { task ->
-                            task.key.packageName == itemInfo.targetPackage &&
-                                task.key.userId == itemInfo.user.identifier
-                        } ?: return@map itemInfo
-                TaskItemInfo(foundTask.key.id, itemInfo as WorkspaceItemInfo)
-            }
+    ): List<ItemInfo> = shownHotseatItems.map { itemInfo ->
+        if (itemInfo is TaskItemInfo || itemInfo.itemType == ITEM_TYPE_DEEP_SHORTCUT) {
+            itemInfo
+        } else {
+            val foundTask =
+                groupTasks
+                    .flatMap { it.tasks }
+                    .find { task ->
+                        task.key.packageName == itemInfo.targetPackage &&
+                            task.key.userId == itemInfo.user.identifier
+                    } ?: return@map itemInfo
+            TaskItemInfo(foundTask.key.id, itemInfo as WorkspaceItemInfo)
         }
+    }
 
     override fun dumpLogs(prefix: String, pw: PrintWriter) {
         pw.println("$prefix TaskbarRecentAppsController:")
