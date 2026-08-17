@@ -355,9 +355,8 @@ public class SplitSelectStateController {
                     final ResolvedTargetInfo resolvedTargetInfo = resolvedTargetInfos.get(i);
                     final ComponentKey key = resolvedTargetInfo.getTargetComponentKey();
                     if (key == null) {
-                        Log.e(TAG, "findLastActiveTasksAndRunCallback ComponentKey is null");
-                        callback.accept(new Task[]{});
-                        return;
+                        Log.d(TAG, "findLastActiveTasksAndRunCallback ComponentKey is null");
+                        continue;
                     }
                     Task lastActiveTask = null;
                     // Loop through tasks in reverse, since they are ordered with recent tasks last
@@ -407,7 +406,7 @@ public class SplitSelectStateController {
             final ComponentKey resolvedTargetComponentKey =
                     resolvedTargetInfo.getTargetComponentKey();
             if (resolvedTargetComponentKey == null) {
-                break;
+                continue;
             }
             final String resolvedDestinationPackage =
                     mSplitScreenAppResolver.getResolvedDestinationPackage(
