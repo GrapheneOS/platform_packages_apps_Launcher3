@@ -20,45 +20,39 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="bottom"
+    android:minHeight="@dimen/floating_search_bar_height"
+    android:background="@drawable/bg_all_apps_searchbox"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="@dimen/floating_search_bar_padding_horizontal"
+    android:paddingVertical="@dimen/floating_search_bar_padding_vertical"
     android:clickable="true"
     android:focusable="true">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <ImageView
+        android:layout_width="@dimen/floating_search_bar_icon_size"
+        android:layout_height="@dimen/floating_search_bar_icon_size"
+        android:src="@drawable/ic_allapps_search"
+        android:tint="?android:attr/textColorSecondary"
+        android:importantForAccessibility="no" />
+
+    <com.android.launcher3.ExtendedEditText
+        android:id="@+id/input"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:minHeight="@dimen/floating_search_bar_height"
-        android:background="@drawable/bg_all_apps_searchbox"
-        android:orientation="horizontal"
+        android:layout_weight="1"
+        android:layout_marginStart="@dimen/floating_search_bar_input_margin_start"
+        android:background="@null"
         android:gravity="center_vertical"
-        android:paddingHorizontal="@dimen/floating_search_bar_padding_horizontal"
-        android:paddingVertical="@dimen/floating_search_bar_padding_vertical">
-
-        <ImageView
-            android:layout_width="@dimen/floating_search_bar_icon_size"
-            android:layout_height="@dimen/floating_search_bar_icon_size"
-            android:src="@drawable/ic_allapps_search"
-            android:tint="?android:attr/textColorSecondary"
-            android:importantForAccessibility="no" />
-
-        <com.android.launcher3.ExtendedEditText
-            android:id="@+id/input"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="@dimen/floating_search_bar_input_margin_start"
-            android:background="@null"
-            android:gravity="center_vertical"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:hint="@string/all_apps_search_bar_hint"
-            android:imeOptions="actionSearch|flagNoExtractUi"
-            android:inputType="textCapWords|textAutoCorrect"
-            android:maxLines="1"
-            android:singleLine="true"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textColorHint="?android:attr/textColorSecondary"
-            android:textSize="@dimen/floating_search_bar_text_size" />
-
-    </LinearLayout>
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:hint="@string/all_apps_search_bar_hint"
+        android:imeOptions="actionSearch|flagNoExtractUi"
+        android:inputType="textCapWords|textAutoCorrect"
+        android:maxLines="1"
+        android:singleLine="true"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textColorHint="?android:attr/textColorSecondary"
+        android:textSize="@dimen/floating_search_bar_text_size" />
 
 </com.android.launcher3.allapps.search.FloatingSearchInputView>

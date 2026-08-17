@@ -19,9 +19,11 @@ import android.content.Context
 import android.graphics.Insets
 import android.graphics.Rect
 import android.view.LayoutInflater
+import android.view.View
 import android.view.WindowInsets
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.ExtendedEditText
 import com.android.launcher3.R
 import com.android.launcher3.allapps.ActivityAllAppsContainerView
@@ -335,5 +337,19 @@ class FloatingSearchInputViewTest {
         val expectedOffset = -(imeHeight + imeBottomMargin - restingBottomMargin).toFloat()
         assertThat(handled).isTrue()
         assertThat(vut.translationY).isEqualTo(expectedOffset)
+    }
+
+    @Test
+    fun measuredHeight_matchesExpectedCalculatedHeight() {
+        val expectedHeight = FloatingSearchInputView.calculateTotalHeight(vut.resources)
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val widthSpec = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)
+            val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            vut.measure(widthSpec, heightSpec)
+        }
+
+        // Allow up to 1px difference for float-to-int pixel rounding across display densities
+        assertThat(Math.abs(vut.measuredHeight - expectedHeight)).isAtMost(1)
     }
 }

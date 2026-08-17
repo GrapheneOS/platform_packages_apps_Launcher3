@@ -32,15 +32,13 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.Path.Direction;
 import android.graphics.Point;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.os.Process;
@@ -78,6 +76,7 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.allapps.search.AllAppsSearchUiDelegate;
+import com.android.launcher3.allapps.search.FloatingSearchInputView;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.keyboard.FocusedItemDecorator;
 import com.android.launcher3.keyboard.ViewGroupFocusHelper;
@@ -152,8 +151,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private final Paint mNavBarScrimPaint;
     private final int mHeaderProtectionColor;
     private final int mPrivateSpaceBottomExtraSpace;
-    private final Path mTmpPath = new Path();
-    private final RectF mTmpRectF = new RectF();
     protected AllAppsPagedView mViewPager;
     protected FloatingHeaderView mHeader;
     protected final List<AllAppsRow> mAdditionalHeaderRows = new ArrayList<>();
@@ -164,7 +161,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     /**
      * View that defines the search box. Result is rendered inside {@link #mSearchRecyclerView}.
      */
-    protected View mSearchContainer;
+    protected @NonNull View mSearchContainer;
     protected SearchUiManager mSearchUiManager;
     protected boolean mUsingTabs;
     protected RecyclerViewFastScroller mTouchHandler;
@@ -183,6 +180,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private int mHeaderColor;
     private int mTabsProtectionAlpha;
     @Nullable private AllAppsTransitionController mAllAppsTransitionController;
+    private final int mFloatingSearchBarTotalHeight;
+    private final int mFloatingSearchBarBottomMargin;
+    private final int mFastScrollFloatingSearchMargin;
 
     public ActivityAllAppsContainerView(Context context) {
         this(context, null);
@@ -200,6 +200,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mHeaderThreshold = getResources().getDimensionPixelSize(
                 R.dimen.dynamic_grid_cell_border_spacing);
         mHeaderProtectionColor = Themes.getAttrColor(context, R.attr.allappsHeaderProtectionColor);
+        Resources res = getResources();
+        mFloatingSearchBarTotalHeight = FloatingSearchInputView.calculateTotalHeight(res);
+        mFloatingSearchBarBottomMargin = res.getDimensionPixelSize(
+                R.dimen.floating_search_bar_bottom_margin);
+        mFastScrollFloatingSearchMargin = res.getDimensionPixelSize(
+                R.dimen.fastscroll_bottom_margin_floating_search);
 
         mWorkManager = new WorkProfileManager(
                 this,
@@ -297,17 +303,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             lp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
             int marginHorizontal = getResources().getDimensionPixelSize(
                     R.dimen.floating_search_bar_horizontal_margin);
-            int marginBottom = getResources().getDimensionPixelSize(
-                    R.dimen.floating_search_bar_bottom_margin);
-            lp.setMargins(marginHorizontal, 0, marginHorizontal, marginBottom);
+            lp.setMargins(marginHorizontal, 0, marginHorizontal, mFloatingSearchBarBottomMargin);
             addView(mSearchContainer, lp);
             mSearchContainer.setFocusedByDefault(true);
-            mSearchContainer.addOnLayoutChangeListener(
-                    (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                        if (bottom - top != oldBottom - oldTop) {
-                            applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
-                        }
-                    });
         } else if (!isSearchBarFloating()) {
             // Add the search box above everything else in this container (if the flag is enabled,
             // it's added to drag layer in onAttach instead).
@@ -1333,6 +1331,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
+    private int getFloatingSearchBarBottomOffset() {
+        return mFloatingSearchBarTotalHeight + mFloatingSearchBarBottomMargin;
+    }
+
     private void updateFastScrollerMarginForBottomSearchBar() {
         if (mFastScroller == null || !Flags.allAppsFloatingSearchBar()) {
             return;
@@ -1342,14 +1344,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (scrollerLayoutParams == null) {
             return;
         }
-        MarginLayoutParams searchParams = mSearchContainer != null
-                ? (MarginLayoutParams) mSearchContainer.getLayoutParams() : null;
-        int searchContainerHeight = mSearchContainer != null ? mSearchContainer.getHeight() : 0;
-        int searchContainerBottomMargin = searchParams != null ? searchParams.bottomMargin : 0;
-        scrollerLayoutParams.bottomMargin = searchContainerHeight
-                + searchContainerBottomMargin
-                + getResources().getDimensionPixelSize(
-                R.dimen.fastscroll_bottom_margin_floating_search);
+        scrollerLayoutParams.bottomMargin =
+                getFloatingSearchBarBottomOffset() + mFastScrollFloatingSearchMargin;
     }
 
     /** Sets padding and invokes applyPadding on the adapter holder. */
@@ -1502,6 +1498,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     @Override
+    public boolean hasOverlappingRendering() {
+        return false;
+    }
+
+    @Override
     public void getDrawingRect(Rect outRect) {
         super.getDrawingRect(outRect);
         outRect.offset(0, (int) getTranslationY());
@@ -1560,14 +1561,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mHeaderPaint.setColor(backgroundColor);
         mHeaderPaint.setAlpha((int) (backgroundAlpha * 255));
 
-        mTmpRectF.set(
+        drawBottomSheetBackground(
+                canvas,
                 leftWithScale,
                 topWithScale,
                 rightWithScale,
-                bottomWithOffset);
-        mTmpPath.reset();
-        mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
-        canvas.drawPath(mTmpPath, mHeaderPaint);
+                bottomWithOffset,
+                mHeaderPaint);
 
         // TODO (b/414671116): Apply header protection whenever search bar is focused.
         // applyHeaderProtection(canvas, scale, backgroundAlpha, topNoScale, topWithScale,
@@ -1601,14 +1601,21 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         final FloatingHeaderView headerView = getFloatingHeaderView();
         // Start adding header protection if search bar or tabs will attach to the top.
         if (!isSearchBarFloating() || mUsingTabs) {
-            mTmpRectF.set(
+            // Clip to headerBottom because drawBottomSheetBackground extends the bottom edge
+            // by cornerRadius when bottom corners are flat. In header protection, headerBottom
+            // is in the middle of the screen, so clipping is required to prevent the bottom
+            // rounded corners from visibly bleeding into the app list below.
+            canvas.save();
+            canvas.clipRect(leftWithScale, topWithScale, rightWithScale,
+                    headerBottomWithScaleOnTablet);
+            drawBottomSheetBackground(
+                    canvas,
                     leftWithScale,
                     topWithScale,
                     rightWithScale,
-                    headerBottomWithScaleOnTablet);
-            mTmpPath.reset();
-            mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
-            canvas.drawPath(mTmpPath, mHeaderPaint);
+                    headerBottomWithScaleOnTablet,
+                    mHeaderPaint);
+            canvas.restore();
         }
 
         // If tab exist (such as work profile), extend header with tab height
@@ -1631,6 +1638,33 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     tabBottomWithScale,
                     mHeaderPaint);
         }
+    }
+
+    /**
+     * Draws a rounded rectangle for the bottom sheet background using {@link Canvas#drawRoundRect}
+     * with Skia's analytical fast GPU shader.
+     */
+    private void drawBottomSheetBackground(
+            Canvas canvas,
+            float left,
+            float top,
+            float right,
+            float bottom,
+            Paint paint) {
+        float cornerRadius = mBottomSheetCornerRadii[0];
+        // Index 4 is the bottom-right corner radius (bottomRightX). When 0, the bottom sheet has
+        // rounded top corners and square/flat bottom corners.
+        final boolean isBottomFlat = mBottomSheetCornerRadii[4] == 0;
+        if (isBottomFlat) {
+            // Android's native Canvas.drawRoundRect applies uniform rounding to all four corners
+            // and uses Skia's analytical fast GPU shader (GrRRectOp) without expensive CPU/GPU
+            // path vertex tessellation. Since Canvas lacks a single-call API for independent
+            // per-corner radii, we extend the bottom boundary downward by (+ cornerRadius) so that
+            // the rounded bottom corners fall below the visible viewport/panel bounds, leaving the
+            // top corners rounded and the visible bottom edge completely flat.
+            bottom += cornerRadius;
+        }
+        canvas.drawRoundRect(left, top, right, bottom, cornerRadius, cornerRadius, paint);
     }
 
     /**
@@ -1748,12 +1782,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                         bottomOffset = mPrivateSpaceBottomExtraSpace;
                     }
                 }
-                if (Flags.allAppsFloatingSearchBar() && mSearchContainer != null) {
-                    MarginLayoutParams lp = (MarginLayoutParams) mSearchContainer.getLayoutParams();
-                    int topMargin = lp != null ? lp.topMargin : 0;
-                    int bottomMargin = lp != null ? lp.bottomMargin : 0;
-                    bottomOffset += mSearchContainer.getHeight() + topMargin + bottomMargin;
-                } else if (isSearchBarFloating() && mSearchContainer != null) {
+                if (Flags.allAppsFloatingSearchBar()) {
+                    bottomOffset += getFloatingSearchBarBottomOffset();
+                } else if (isSearchBarFloating()) {
                     bottomOffset += mSearchContainer.getHeight();
                 }
                 mRecyclerView.setPadding(mPadding.left, mPadding.top, mPadding.right,
