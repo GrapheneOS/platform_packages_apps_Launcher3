@@ -16,6 +16,7 @@
 
 package com.android.quickstep
 
+import android.app.ActivityManager
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.TaskInfo
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
@@ -41,19 +42,19 @@ import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.quickstep.TopTaskTracker.HISTORY_SIZE
 import com.android.quickstep.util.FakeTaskFactory
 import com.android.quickstep.util.binder.OneWayBinderList
+import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.android.window.flags.Flags.FLAG_NOTIFY_RECENTS_TO_BACK
 import com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING
 import com.android.wm.shell.shared.GroupedTaskInfo
 import com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK
 import com.android.wm.shell.shared.GroupedTaskInfo.TYPE_FULLSCREEN
 import com.android.wm.shell.shared.GroupedTaskInfo.TYPE_SPLIT
-import com.android.wm.shell.shared.desktopmode.DesktopState
+import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants
 import com.android.wm.shell.splitscreen.ISplitScreenListener
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,9 +62,8 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
-
-private const val SECONDARY_DISPLAY_ID = 1
+import org.mockito.kotlin.stub
+import org.mockito.kotlin.verifyNoInteractions
 
 /** Test for [TopTaskTracker] */
 @RunWith(AndroidJUnit4::class)
@@ -71,36 +71,34 @@ class TopTaskTrackerTest {
 
     @get:Rule val setFlagsRule = SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT)
 
-    private val mockContext = mock<Context>()
     private val mockResources = mock<Resources>()
-    private val mockDesktopState = mock<DesktopState>()
-    private val mockDesktopVisibilityController = mock<DesktopVisibilityController>()
-    private val mockDisplayController = mock<DisplayController>()
+    private val mockContext = mock<Context> { on { resources } doReturn mockResources }
     private val mockDisplayInfo = mock<LauncherDisplayInfo>()
+    private val mockDisplayController =
+        mock<DisplayController> { on { getInfoForDisplay(any()) } doReturn mockDisplayInfo }
+    private val fakeDesktopState = FakeDesktopState()
+    private val mockDesktopVisibilityController = mock<DesktopVisibilityController>()
+    private val mockActivityManagerWrapper =
+        mock<ActivityManagerWrapper> {
+            on { getRunningTasks(any()) } doReturn emptyArray<ActivityManager.RunningTaskInfo>()
+        }
+    private val mockDaggerSingletonTracker = mock<DaggerSingletonTracker>()
+    private val mockSystemUiProxy =
+        mock<SystemUiProxy> {
+            on { splitScreenListeners } doReturn
+                OneWayBinderList(ISplitScreenListener.Stub::asInterface)
+        }
 
-    private lateinit var topTaskTracker: TopTaskTracker
-
-    @Before
-    fun setUp() {
-        doReturn(mockResources).whenever(mockContext).resources
-        doReturn(mockDisplayInfo).whenever(mockDisplayController).getInfoForDisplay(any())
-
-        val mockDaggerSingletonTracker = mock<DaggerSingletonTracker>()
-        val mockSystemUiProxy = mock<SystemUiProxy>()
-        doReturn(OneWayBinderList(ISplitScreenListener.Stub::asInterface))
-            .whenever(mockSystemUiProxy)
-            .splitScreenListeners
-
-        topTaskTracker =
-            TopTaskTracker(
-                mockContext,
-                mockDaggerSingletonTracker,
-                mockSystemUiProxy,
-                mockDesktopVisibilityController,
-                mockDesktopState,
-                mockDisplayController,
-            )
-    }
+    private val topTaskTracker =
+        TopTaskTracker(
+            mockContext,
+            mockDaggerSingletonTracker,
+            mockSystemUiProxy,
+            mockDesktopVisibilityController,
+            fakeDesktopState,
+            mockDisplayController,
+            mockActivityManagerWrapper,
+        )
 
     @After
     fun tearDown() {
@@ -153,7 +151,7 @@ class TopTaskTrackerTest {
     @Test
     @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
     fun getPlaceholderGroupedTaskInfo_shellTopTaskTrackingDisabled_withFullscreenTask() {
-        whenever(mockDesktopState.shouldShowHomeBehindDesktop(DEFAULT_DISPLAY)).thenReturn(true)
+        fakeDesktopState.shouldShowHomeBehindDesktop = true
         val taskInfo = createTaskInfo(1, DEFAULT_DISPLAY)
         val tasks = listOf(taskInfo)
         val cachedTaskInfo =
@@ -169,7 +167,7 @@ class TopTaskTrackerTest {
     @Test
     @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
     fun getPlaceholderGroupedTaskInfo_shellTopTaskTrackingDisabled_withSplitTasks() {
-        whenever(mockDesktopState.shouldShowHomeBehindDesktop(DEFAULT_DISPLAY)).thenReturn(true)
+        fakeDesktopState.shouldShowHomeBehindDesktop = true
         val taskInfo1 = createTaskInfo(1, DEFAULT_DISPLAY)
         val taskInfo2 = createTaskInfo(2, DEFAULT_DISPLAY)
         val tasks = listOf(taskInfo1, taskInfo2)
@@ -188,10 +186,10 @@ class TopTaskTrackerTest {
     @Test
     @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
     fun getPlaceholderGroupedTaskInfo_shellTopTaskTrackingDisabled_withDesktopEnabled_noActiveDesk() {
-        doReturn(true).whenever(mockResources).getBoolean(eq(R.bool.config_isDesktopModeSupported))
-        doReturn(true)
-            .whenever(mockResources)
-            .getBoolean(eq(R.bool.config_canInternalDisplayHostDesktops))
+        mockResources.stub {
+            on { getBoolean(eq(R.bool.config_isDesktopModeSupported)) } doReturn true
+            on { getBoolean(eq(R.bool.config_canInternalDisplayHostDesktops)) } doReturn true
+        }
         val taskInfo = createTaskInfo(1, DEFAULT_DISPLAY, WINDOWING_MODE_FREEFORM)
         val tasks = listOf(taskInfo)
         val cachedTaskInfo =
@@ -208,10 +206,10 @@ class TopTaskTrackerTest {
     @Test
     @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
     fun getPlaceholderGroupedTaskInfo_shellTopTaskTrackingDisabled_withDesktopEnabled_withActiveDesk() {
-        doReturn(true).whenever(mockResources).getBoolean(eq(R.bool.config_isDesktopModeSupported))
-        doReturn(true)
-            .whenever(mockResources)
-            .getBoolean(eq(R.bool.config_canInternalDisplayHostDesktops))
+        mockResources.stub {
+            on { getBoolean(eq(R.bool.config_isDesktopModeSupported)) } doReturn true
+            on { getBoolean(eq(R.bool.config_canInternalDisplayHostDesktops)) } doReturn true
+        }
         val activeDeskId = 10
         val taskInfo = createTaskInfo(1, DEFAULT_DISPLAY, WINDOWING_MODE_FREEFORM)
         val tasks = listOf(taskInfo)
@@ -223,7 +221,7 @@ class TopTaskTrackerTest {
         assertThat(result).isNotNull()
         assertThat(result!!.isBaseType(TYPE_DESK)).isTrue()
         assertThat(result.deskId).isEqualTo(activeDeskId)
-        assertThat(result.getTaskInfoList()).isEqualTo(tasks)
+        assertThat(result.taskInfoList).isEqualTo(tasks)
     }
 
     @Test
@@ -388,14 +386,14 @@ class TopTaskTrackerTest {
         val topTaskSecondary =
             topTaskTracker
                 .getCachedTopTask(/* filterOnlyVisibleRecents= */ false, SECONDARY_DISPLAY_ID)
-                .getLegacyBaseTask()
+                .legacyBaseTask
         assertThat(topTaskSecondary?.taskId).isEqualTo(taskOnSecondaryDisplay.taskId)
 
         // And the task on the default display should remain the top task for the default display.
         val topTaskDefault =
             topTaskTracker
                 .getCachedTopTask(/* filterOnlyVisibleRecents= */ false, DEFAULT_DISPLAY)
-                .getLegacyBaseTask()
+                .legacyBaseTask
         assertThat(topTaskDefault?.taskId).isEqualTo(taskOnDefaultDisplay.taskId)
     }
 
@@ -411,12 +409,12 @@ class TopTaskTrackerTest {
         topTaskTracker.handleTaskMovedToFront(normalTask)
         topTaskTracker.handleTaskMovedToFront(homeTask)
 
-        whenever(mockDesktopVisibilityController.getActiveDeskId(DEFAULT_DISPLAY))
-            .thenReturn(INACTIVE_DESK_ID)
-        whenever(mockDesktopVisibilityController.getDefaultDeskId(DEFAULT_DISPLAY))
-            .thenReturn(DEFAULT_DESK_ID)
-        whenever(mockDesktopState.shouldShowHomeBehindDesktop(DEFAULT_DISPLAY)).thenReturn(true)
-        whenever(mockDisplayInfo.isInDesktopFirstMode).thenReturn(true)
+        mockDesktopVisibilityController.stub {
+            on { getActiveDeskId(DEFAULT_DISPLAY) } doReturn INACTIVE_DESK_ID
+            on { getDefaultDeskId(DEFAULT_DISPLAY) } doReturn DEFAULT_DESK_ID
+        }
+        fakeDesktopState.shouldShowHomeBehindDesktop = true
+        mockDisplayInfo.stub { on { isInDesktopFirstMode } doReturn true }
 
         val cachedTopTask = topTaskTracker.getCachedTopTask(false, DEFAULT_DISPLAY)
         val placeholder = cachedTopTask.getPlaceholderGroupedTaskInfo(null)!!
@@ -438,12 +436,12 @@ class TopTaskTrackerTest {
         topTaskTracker.handleTaskMovedToFront(normalTask)
         topTaskTracker.handleTaskMovedToFront(homeTask)
 
-        whenever(mockDesktopVisibilityController.getActiveDeskId(DEFAULT_DISPLAY))
-            .thenReturn(INACTIVE_DESK_ID)
-        whenever(mockDesktopVisibilityController.getDefaultDeskId(DEFAULT_DISPLAY))
-            .thenReturn(DEFAULT_DESK_ID)
-        whenever(mockDesktopState.shouldShowHomeBehindDesktop(DEFAULT_DISPLAY)).thenReturn(true)
-        whenever(mockDisplayInfo.isInDesktopFirstMode).thenReturn(false)
+        mockDesktopVisibilityController.stub {
+            on { getActiveDeskId(DEFAULT_DISPLAY) } doReturn INACTIVE_DESK_ID
+            on { getDefaultDeskId(DEFAULT_DISPLAY) } doReturn DEFAULT_DESK_ID
+        }
+        fakeDesktopState.shouldShowHomeBehindDesktop = true
+        mockDisplayInfo.stub { on { isInDesktopFirstMode } doReturn false }
 
         val cachedTopTask = topTaskTracker.getCachedTopTask(false, DEFAULT_DISPLAY)
         val placeholder = cachedTopTask.getPlaceholderGroupedTaskInfo(null)!!
@@ -465,12 +463,12 @@ class TopTaskTrackerTest {
         topTaskTracker.handleTaskMovedToFront(normalTask)
         topTaskTracker.handleTaskMovedToFront(homeTask)
 
-        whenever(mockDesktopVisibilityController.getActiveDeskId(DEFAULT_DISPLAY))
-            .thenReturn(INACTIVE_DESK_ID)
-        whenever(mockDesktopVisibilityController.getDefaultDeskId(DEFAULT_DISPLAY))
-            .thenReturn(DEFAULT_DESK_ID)
-        whenever(mockDesktopState.shouldShowHomeBehindDesktop(DEFAULT_DISPLAY)).thenReturn(false)
-        whenever(mockDisplayInfo.isInDesktopFirstMode).thenReturn(true)
+        mockDesktopVisibilityController.stub {
+            on { getActiveDeskId(DEFAULT_DISPLAY) } doReturn INACTIVE_DESK_ID
+            on { getDefaultDeskId(DEFAULT_DISPLAY) } doReturn DEFAULT_DESK_ID
+        }
+        fakeDesktopState.shouldShowHomeBehindDesktop = false
+        mockDisplayInfo.stub { on { isInDesktopFirstMode } doReturn true }
 
         val cachedTopTask = topTaskTracker.getCachedTopTask(false, DEFAULT_DISPLAY)
         val placeholder = cachedTopTask.getPlaceholderGroupedTaskInfo(null)!!
@@ -606,6 +604,98 @@ class TopTaskTrackerTest {
         assertThat(cachedInfo.mAllCachedTasks).containsExactly(task2, task1).inOrder()
     }
 
+    @Test
+    @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    fun onTaskRemoved_taskInList_removesTask() {
+        val task1 = createTaskInfo(taskId = 1)
+        val task2 = createTaskInfo(taskId = 2)
+        val task3 = createTaskInfo(taskId = 3)
+
+        topTaskTracker.handleTaskMovedToFront(task1)
+        topTaskTracker.handleTaskMovedToFront(task2)
+        topTaskTracker.handleTaskMovedToFront(task3)
+
+        topTaskTracker.onTaskRemoved(/* taskId= */ task2.taskId)
+
+        val cachedInfo =
+            topTaskTracker.getCachedTopTask(/* filterOnlyVisibleRecents= */ false, DEFAULT_DISPLAY)
+        assertThat(cachedInfo.mAllCachedTasks).containsExactly(task3, task1).inOrder()
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    fun onTaskRemoved_taskNotInList_doesNothing() {
+        val task1 = createTaskInfo(taskId = 1)
+        val task2 = createTaskInfo(taskId = 2)
+
+        topTaskTracker.handleTaskMovedToFront(task1)
+        topTaskTracker.handleTaskMovedToFront(task2)
+
+        topTaskTracker.onTaskRemoved(/* taskId= */ 3)
+
+        val cachedInfo =
+            topTaskTracker.getCachedTopTask(/* filterOnlyVisibleRecents= */ false, DEFAULT_DISPLAY)
+        assertThat(cachedInfo.mAllCachedTasks).containsExactly(task2, task1).inOrder()
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    fun getCachedTopTask_noTasksForDisplayInList_reinitializesOrderedTaskList() {
+        val staleTask = createTaskInfo(taskId = 1, displayId = DEFAULT_DISPLAY)
+        topTaskTracker.handleTaskMovedToFront(staleTask)
+
+        val freshTaskOnSecondaryDisplay =
+            createTaskInfo(taskId = 2, displayId = SECONDARY_DISPLAY_ID)
+        val freshTaskOnDefaultDisplay = createTaskInfo(taskId = 3, displayId = DEFAULT_DISPLAY)
+        val updatedTasks = arrayOf(freshTaskOnSecondaryDisplay, freshTaskOnDefaultDisplay)
+        mockActivityManagerWrapper.stub { on { getRunningTasks(false) } doReturn updatedTasks }
+
+        // Querying for SECONDARY_DISPLAY_ID when no tasks exist for it in mOrderedTaskList
+        // should cause mOrderedTaskList to be cleared and replaced with up-to-date tasks from
+        // ActivityManagerWrapper.
+        val cachedInfoSecondary =
+            topTaskTracker.getCachedTopTask(
+                /* filterOnlyVisibleRecents= */ false,
+                SECONDARY_DISPLAY_ID,
+            )
+        assertThat(cachedInfoSecondary.mAllCachedTasks)
+            .containsExactly(freshTaskOnSecondaryDisplay)
+            .inOrder()
+
+        // Verifying default display also has the up-to-date tasks.
+        val cachedInfoDefault =
+            topTaskTracker.getCachedTopTask(/* filterOnlyVisibleRecents= */ false, DEFAULT_DISPLAY)
+        assertThat(cachedInfoDefault.mAllCachedTasks)
+            .containsExactly(freshTaskOnDefaultDisplay)
+            .inOrder()
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    fun getCachedTopTask_tasksForDisplayExistInList_doesNotReinitializeOrderedTaskList() {
+        val taskOnDefaultDisplay = createTaskInfo(taskId = 1, displayId = DEFAULT_DISPLAY)
+        val taskOnSecondaryDisplay = createTaskInfo(taskId = 2, displayId = SECONDARY_DISPLAY_ID)
+
+        topTaskTracker.handleTaskMovedToFront(taskOnDefaultDisplay)
+        topTaskTracker.handleTaskMovedToFront(taskOnSecondaryDisplay)
+
+        val cachedInfoSecondary =
+            topTaskTracker.getCachedTopTask(
+                /* filterOnlyVisibleRecents= */ false,
+                SECONDARY_DISPLAY_ID,
+            )
+        assertThat(cachedInfoSecondary.mAllCachedTasks)
+            .containsExactly(taskOnSecondaryDisplay)
+            .inOrder()
+        val cachedInfoDefault =
+            topTaskTracker.getCachedTopTask(/* filterOnlyVisibleRecents= */ false, DEFAULT_DISPLAY)
+        assertThat(cachedInfoDefault.mAllCachedTasks)
+            .containsExactly(taskOnDefaultDisplay)
+            .inOrder()
+
+        verifyNoInteractions(mockActivityManagerWrapper)
+    }
+
     private fun createTaskInfo(
         taskId: Int,
         displayId: Int = DEFAULT_DISPLAY,
@@ -621,24 +711,20 @@ class TopTaskTrackerTest {
             isVisible = isVisible,
         )
 
-    private fun createNotifBubbleTaskInfo(taskId: Int, displayId: Int = DEFAULT_DISPLAY): TaskInfo {
-        val taskInfo = createTaskInfo(taskId, displayId)
-        taskInfo.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_MULTI_WINDOW
-        taskInfo.configuration.windowConfiguration.isAlwaysOnTop = true
-        return taskInfo
-    }
+    private fun createNotifBubbleTaskInfo(taskId: Int, displayId: Int = DEFAULT_DISPLAY) =
+        createTaskInfo(taskId, displayId).apply {
+            configuration.windowConfiguration.windowingMode = WINDOWING_MODE_MULTI_WINDOW
+            configuration.windowConfiguration.isAlwaysOnTop = true
+        }
 
     private fun createAppBubbleTaskInfo(
         taskId: Int,
         parentTaskId: Int,
         displayId: Int = DEFAULT_DISPLAY,
-    ): TaskInfo {
-        val taskInfo = createTaskInfo(taskId, displayId)
-        taskInfo.parentTaskId = parentTaskId
-        return taskInfo
-    }
+    ) = createTaskInfo(taskId, displayId).apply { this.parentTaskId = parentTaskId }
 
     private companion object {
         const val DEFAULT_DESK_ID = 1009
+        const val SECONDARY_DISPLAY_ID = 1
     }
 }

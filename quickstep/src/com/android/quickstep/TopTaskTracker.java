@@ -109,12 +109,17 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
     private final DesktopVisibilityController mDesktopVisibilityController;
     private final DesktopState mDesktopState;
     private final DisplayController mDisplayController;
+    private final ActivityManagerWrapper mActivityManagerWrapper;
 
     @Inject
-    public TopTaskTracker(@ApplicationContext Context context, DaggerSingletonTracker tracker,
-            SystemUiProxy systemUiProxy, DesktopVisibilityController desktopVisibilityController,
+    public TopTaskTracker(
+            @ApplicationContext Context context,
+            DaggerSingletonTracker tracker,
+            SystemUiProxy systemUiProxy,
+            DesktopVisibilityController desktopVisibilityController,
             DesktopState desktopState,
-            DisplayController displayController) {
+            DisplayController displayController,
+            ActivityManagerWrapper activityManagerWrapper) {
         if (!enableShellTopTaskTracking()) {
             mMainStagePosition.stageType = SplitConfigurationOptions.STAGE_TYPE_MAIN;
             mSideStagePosition.stageType = SplitConfigurationOptions.STAGE_TYPE_SIDE;
@@ -130,6 +135,7 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
         mDesktopVisibilityController = desktopVisibilityController;
         mDesktopState = desktopState;
         mDisplayController = displayController;
+        mActivityManagerWrapper = activityManagerWrapper;
     }
 
     @Override
@@ -138,7 +144,9 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
             return;
         }
 
-        mOrderedTaskList.removeIf(rto -> rto.taskId == taskId);
+        if (mOrderedTaskList.removeIf(rto -> rto.taskId == taskId)) {
+            Log.d(TAG, "onTaskRemoved: " + taskId);
+        }
     }
 
     @Override
@@ -151,6 +159,7 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
             return;
         }
 
+        Log.d(TAG, "handleTaskMovedToFront: " + taskInfo);
         mOrderedTaskList.removeIf(rto -> rto.taskId == taskInfo.taskId);
         mOrderedTaskList.addFirst(taskInfo);
 
@@ -195,6 +204,7 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
             return;
         }
 
+        Log.d(TAG, "handleTaskMovedToBack: " + taskInfo);
         final boolean removed = mOrderedTaskList.removeIf(rto -> rto.taskId == taskInfo.taskId);
         if (removed) {
             mOrderedTaskList.addLast(taskInfo);
@@ -361,6 +371,7 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
         final boolean isExcluded = taskInfo.baseIntent != null
                 && (taskInfo.baseIntent.getFlags() & FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0;
         return "id=" + taskInfo.taskId
+                + " displayId=" + taskInfo.displayId
                 + " winMode=" + windowingModeToString(taskInfo.getWindowingMode())
                 + " visReq=" + taskInfo.isVisibleRequested
                 + " vis=" + taskInfo.isVisible
@@ -392,7 +403,7 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
                 // the cache. The second to top task may change while the top task is still the
                 // same.
                 TaskInfo[] runningTasks = TraceHelper.allowIpcs("getCachedTopTask.true", () ->
-                        ActivityManagerWrapper.getInstance().getRunningTasks(true));
+                        mActivityManagerWrapper.getRunningTasks(true));
 
                 // `tasks` ends up as null in launcher robo tests, so fixing the symptom here for
                 //  now instead of introducing a mock / stub.
@@ -405,12 +416,14 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
                         info -> ExternalDisplaysKt.getSafeDisplayId(info)
                                 == displayId).toList();
             } else {
-                if (mOrderedTaskList.isEmpty()) {
+                if (CollectionsKt.none(mOrderedTaskList, it -> it.displayId == displayId)) {
                     RunningTaskInfo[] runningTasks = TraceHelper.allowIpcs(
                             /* rpcName = */ "getCachedTopTask.false",
-                            () -> ActivityManagerWrapper.getInstance().getRunningTasks(
+                            () -> mActivityManagerWrapper.getRunningTasks(
                                     false /* filterOnlyVisibleRecents */));
+                    mOrderedTaskList.clear();
                     Collections.addAll(mOrderedTaskList, runningTasks);
+                    Log.d(TAG, "reinitialize mOrderedTaskList: " + mOrderedTaskList);
                 }
 
                 Stream<TaskInfo> taskStream = mOrderedTaskList.stream()
