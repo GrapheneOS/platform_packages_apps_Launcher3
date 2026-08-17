@@ -16,6 +16,7 @@
 
 package com.android.launcher3.qsb
 
+import android.app.ActivityThread
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
@@ -27,8 +28,12 @@ import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SafeCloseable
 import java.util.concurrent.CopyOnWriteArraySet
 
-/** AppWidgetHost used for QSB */
-abstract class QsbAppWidgetHost(ctx: Context) : AppWidgetHost(WrappedContext(ctx), HOST_ID) {
+// Any fixed integer as long as it doesn't conflict with other widget hosts
+const val QSB_HOST_ID = 1025
+
+/** AppWidgetHost used for QSB, defined as a process level constant */
+object QsbAppWidgetHost :
+    AppWidgetHost(WrappedContext(ActivityThread.currentApplication()), QSB_HOST_ID) {
 
     private val currentState = MutableState()
     private val callbacks = CopyOnWriteArraySet<MutableState>().apply { add(currentState) }
@@ -59,10 +64,14 @@ abstract class QsbAppWidgetHost(ctx: Context) : AppWidgetHost(WrappedContext(ctx
     }
 
     /** Starts an update listener for the [appWidgetId] with [info] */
-    protected abstract fun startUpdateListener(appWidgetId: Int, info: AppWidgetProviderInfo?)
+    private fun startUpdateListener(appWidgetId: Int, info: AppWidgetProviderInfo?) {
+        val listener = DelegateListener(appWidgetId)
+        listener.onUpdateProviderInfo(info)
+        setListener(appWidgetId, listener)
+    }
 
     /** Executes the [update] for all registered callbacks if [appWidgetId] is currently active */
-    protected fun updateAllCallbacks(appWidgetId: Int, update: MutableState.() -> Unit) {
+    private fun updateAllCallbacks(appWidgetId: Int, update: MutableState.() -> Unit) {
         if (appWidgetId == activeWidgetId) callbacks.forEach { update.invoke(it) }
     }
 
@@ -88,13 +97,19 @@ abstract class QsbAppWidgetHost(ctx: Context) : AppWidgetHost(WrappedContext(ctx
         override fun getMainLooper() = OSE_LOOPER.looper
     }
 
+    private class DelegateListener(val widgetId: Int) : AppWidgetHostListener {
+
+        override fun onUpdateProviderInfo(info: AppWidgetProviderInfo?) =
+            updateAllCallbacks(widgetId) { providerInfo.dispatchValue(info) }
+
+        override fun updateAppWidget(remoteViews: RemoteViews?) =
+            updateAllCallbacks(widgetId) { views.dispatchValue(remoteViews) }
+
+        override fun onViewDataChanged(viewId: Int) {}
+    }
+
     class MutableState {
         val providerInfo = MutableListenableRef<AppWidgetProviderInfo?>(null)
         val views = MutableListenableRef<RemoteViews?>(null)
-    }
-
-    companion object {
-        // Any fixed integer as long as it doesn't conflict with other widget hosts
-        const val HOST_ID = 1025
     }
 }

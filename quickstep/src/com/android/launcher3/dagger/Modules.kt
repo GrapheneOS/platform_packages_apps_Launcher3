@@ -58,7 +58,6 @@ import com.android.launcher3.popup.PopupDataMapper
 import com.android.launcher3.popup.PopupDataRepository.Companion.ICON_POPUP_DATA_MAPPER
 import com.android.launcher3.popup.WellbeingPopupDataMapper
 import com.android.launcher3.qsb.QsbAppWidgetHost
-import com.android.launcher3.qsb.QuickstepQsbHostImpl
 import com.android.launcher3.qsb.SearchRoleApi
 import com.android.launcher3.qsb.SearchRoleApiImpl
 import com.android.launcher3.qsb.SecureSettingsRoleApiImpl
@@ -286,7 +285,7 @@ object StaticObjectModule {
     fun provideActivityTracker(): ContextTracker.ActivityTracker<Launcher> =
         Launcher.ACTIVITY_TRACKER
 
-    @Provides fun provideQsbAppWidgetHost(): QsbAppWidgetHost = QuickstepQsbHostImpl.instance
+    @Provides fun provideQsbAppWidgetHost(): QsbAppWidgetHost = QsbAppWidgetHost
 
     @Provides
     @LauncherAppSingleton
