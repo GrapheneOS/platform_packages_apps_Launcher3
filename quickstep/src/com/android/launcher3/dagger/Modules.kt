@@ -133,16 +133,26 @@ abstract class WindowManagerProxyModule {
 )
 abstract class ActivityContextModule {
     @Binds
-    abstract fun bindSecondaryDisplayDelegate(
-        impl: SecondaryDisplayQuickstepDelegateImpl
-    ): SecondaryDisplayDelegate
-
-    @Binds
     abstract fun bindBackgroundBlurHelper(
         quickstepBackgroundBlurHelper: QuickstepBackgroundBlurHelper
     ): BlurBackgroundHelper
 
     companion object {
+        @Provides
+        @ActivityContextSingleton
+        fun provideSecondaryDisplayDelegate(
+            @DisplayId displayId: Int,
+            perDisplayComponentRepo: PerDisplayRepository<PerDisplayComponent>,
+            quickstepDelegateProvider: Provider<SecondaryDisplayQuickstepDelegateImpl>,
+        ): SecondaryDisplayDelegate {
+            val component = perDisplayComponentRepo[displayId]
+            return if (component != null) {
+                quickstepDelegateProvider.get()
+            } else {
+                SecondaryDisplayDelegate()
+            }
+        }
+
         @JvmStatic
         @Provides
         @ActivityContextSingleton
