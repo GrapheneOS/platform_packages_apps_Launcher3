@@ -28,6 +28,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -133,7 +134,11 @@ fun WorkspaceOrganizer(
         }
     val gridState =
         remember(uiState.pages.isNotEmpty()) {
-            LazyGridState(firstVisibleItemIndex = selectedPageIndex)
+            LazyGridState(
+                firstVisibleItemIndex =
+                    (selectedPageIndex / WorkspaceOrganizerDimens.gridColumns) *
+                        WorkspaceOrganizerDimens.gridColumns
+            )
         }
     val density = LocalDensity.current
     val maxOffsetPx = with(density) { WorkspaceOrganizerDimens.contentVerticalPadding.toPx() }
@@ -267,6 +272,7 @@ fun WorkspaceOrganizer(
         WorkspaceOrganizerContent(
             uiState = uiState,
             padding = padding,
+            selectedPageIndex = selectedPageIndex,
             onNavigateToSpaceCreator = onNavigateToSpaceCreator,
             gridState = gridState,
             onLoadPagePreview = onLoadPagePreview,
@@ -292,6 +298,7 @@ fun WorkspaceOrganizer(
 private fun WorkspaceOrganizerContent(
     uiState: WorkspaceOrganizerUiState,
     padding: PaddingValues,
+    selectedPageIndex: Int,
     onNavigateToSpaceCreator: () -> Unit,
     gridState: LazyGridState,
     onLoadPagePreview: (Int) -> Unit,
@@ -317,9 +324,16 @@ private fun WorkspaceOrganizerContent(
             }
         val dragAndDropState = remember { DragAndDropWorkspaceState() }
 
+        ScrollToSelectedPageEffect(
+            selectedPageIndex = selectedPageIndex,
+            pages = uiState.pages,
+            gridState = gridState,
+            dragAndDropState = dragAndDropState,
+        )
+
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Fixed(WorkspaceOrganizerDimens.gridColumns),
             horizontalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
             verticalArrangement = spacedBy(WorkspaceOrganizerDimens.workspaceOrganizerSpacing),
             contentPadding =
@@ -341,8 +355,7 @@ private fun WorkspaceOrganizerContent(
             val selectedPageId = uiState.selectedPageId
             val displayPages = dragAndDropState.getDisplayPages(uiState.pages)
             itemsIndexed(displayPages, key = { _, item -> item.pageId }) { index, item ->
-                val focusedPageIndex =
-                    uiState.pages.indexOfFirst { it.pageId == selectedPageId }.coerceAtLeast(0)
+                val focusedPageIndex = selectedPageIndex
                 WorkspaceOrganizerPage(
                     page = item,
                     isSelected = item.pageId == selectedPageId,
@@ -468,6 +481,49 @@ fun LazyGridItemScope.reorderableItem(
                 )
             }
         }
+}
+
+/**
+ * Automatically scrolls the grid when the selected page changes to keep it in view.
+ */
+@Composable
+private fun ScrollToSelectedPageEffect(
+    selectedPageIndex: Int,
+    pages: List<WorkspacePage>,
+    gridState: LazyGridState,
+    dragAndDropState: DragAndDropWorkspaceState,
+) {
+    LaunchedEffect(selectedPageIndex, pages) {
+        if (dragAndDropState.draggedItemPageId != null) return@LaunchedEffect
+        if (pages.isEmpty() || selectedPageIndex !in pages.indices) {
+            return@LaunchedEffect
+        }
+
+        val layoutInfo = gridState.layoutInfo
+        val visibleItem =
+            layoutInfo.visibleItemsInfo.firstOrNull { it.index == selectedPageIndex }
+
+        val viewportTop = layoutInfo.viewportStartOffset + layoutInfo.beforeContentPadding
+        val viewportBottom = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
+
+        if (visibleItem != null) {
+            val itemTop = visibleItem.offset.y
+            val itemBottom = itemTop + visibleItem.size.height
+
+            if (itemTop < viewportTop) {
+                val scrollDelta = (itemTop - viewportTop).toFloat()
+                gridState.animateScrollBy(scrollDelta)
+            } else if (itemBottom > viewportBottom) {
+                val scrollDelta = (itemBottom - viewportBottom).toFloat()
+                gridState.animateScrollBy(scrollDelta)
+            }
+        } else {
+            val rowStartIndex =
+                (selectedPageIndex / WorkspaceOrganizerDimens.gridColumns) *
+                    WorkspaceOrganizerDimens.gridColumns
+            gridState.animateScrollToItem(rowStartIndex)
+        }
+    }
 }
 
 /** Consolidates layout and visual styling for a workspace page container. */
@@ -841,6 +897,7 @@ private fun DoubleArrowButtons(
 }
 
 object WorkspaceOrganizerDimens {
+    val gridColumns = 2
     val workspaceCornerSize = 24.dp
     val IconButtonIconContainerRadius: Dp = 360.dp
     val SpaceExtraSmallNone: Dp = 12.dp
