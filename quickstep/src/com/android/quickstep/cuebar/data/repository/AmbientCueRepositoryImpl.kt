@@ -81,6 +81,8 @@ import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.MutableListenableRef
 import com.android.personalcontext.ace.client.prototype.PrototypeHintUtils.toPrototypeHint
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.isPrototypeInsight
+import com.android.personalcontext.ace.common.FlatIndexUtils.flatIndexOf
+import com.android.personalcontext.ace.common.wrappers.wrap
 import com.android.personalcontext.ace.client.prototype.PrototypeInsightUtils.toPrototypeInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.ClientActionInsight
 import com.android.personalcontext.ace.client.prototype.clientaction.params.showcards.ShowCardsParams
@@ -652,6 +654,10 @@ constructor(
                 },
                 taskId = activityId?.taskId ?: INVALID_TASK_ID,
                 actionType = actionType,
+                index =
+                    runCatching { loggingContext.publishedInsight.wrap().flatIndexOf(insight) }
+                        .getOrNull()
+                        ?.takeIf { it >= 0 },
                 oneTapEnabled = oneTapEnabled,
                 oneTapDelayMs = DEFAULT_ONE_TAP_DELAY_MS,
                 isEnabledWithImeVisible = isEnabledWithImeVisible,

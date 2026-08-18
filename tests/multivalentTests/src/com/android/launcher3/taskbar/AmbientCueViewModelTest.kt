@@ -59,6 +59,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
+import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
@@ -205,6 +206,7 @@ class AmbientCueViewModelTest {
         onPerformAction: () -> Unit = {},
         onPerformSecondaryAction: () -> Unit = {},
         onLiveDataRequested: ((String) -> Unit)? = null,
+        index: Int? = null,
     ): ActionModel {
         return ActionModel(
             icon = mockIconModel,
@@ -218,6 +220,7 @@ class AmbientCueViewModelTest {
             attribution = attribution,
             oneTapEnabled = oneTapEnabled,
             oneTapDelayMs = oneTapDelayMs,
+            index = index,
         )
     }
 
@@ -711,6 +714,104 @@ class AmbientCueViewModelTest {
         assertThat(viewModel.isFadingForEgress).isFalse()
         // verify interactor is NEVER called
         verify(mockInteractor, never()).onInsightEgressed(anyOrNull(), anyOrNull())
+    }
+
+    @Test
+    fun onUnfilteredActionsChange_withActionIndices_reportsShowEventsWithChildIndices() = runTest {
+        // Given an active logging context and actions with specific child indices
+        setupViewModel()
+        val mockPublishedInsight = mock(PublishedContextInsight::class.java)
+        val mockRenderToken = mock(RenderToken::class.java)
+        val loggingContext = AceLoggingContext(mockPublishedInsight, mockRenderToken)
+        val firstAction = createMockAction(label = "Action 1", index = 0)
+        val secondAction = createMockAction(label = "Action 2", index = 1)
+        val actionsBundle = AmbientCueActions(listOf(firstAction, secondAction), loggingContext)
+
+        // When actions are dispatched and cue becomes visible
+        actionsRef.dispatchValue(actionsBundle)
+
+        // Then EVENT_SHOW is reported for each unique child index
+        verify(mockAmbientCueAceLogger)
+            .reportInsightEvent(InsightEvent.EVENT_SHOW, mockPublishedInsight, mockRenderToken, 0)
+        verify(mockAmbientCueAceLogger)
+            .reportInsightEvent(InsightEvent.EVENT_SHOW, mockPublishedInsight, mockRenderToken, 1)
+    }
+
+    @Test
+    fun recalculateStates_repeatedUpdates_deduplicatesShowEventsForLoggedIndices() = runTest {
+        // Given actions with index 0 have already been logged for EVENT_SHOW
+        setupViewModel()
+        val mockPublishedInsight = mock(PublishedContextInsight::class.java)
+        val mockRenderToken = mock(RenderToken::class.java)
+        val loggingContext = AceLoggingContext(mockPublishedInsight, mockRenderToken)
+        val action = createMockAction(label = "Action 1", index = 0)
+        val actionsBundle = AmbientCueActions(listOf(action), loggingContext)
+        actionsRef.dispatchValue(actionsBundle)
+
+        // When session state changes trigger recalculation without changing actions
+        sessionChangesStream.dispatchValue(Unit)
+
+        // Then EVENT_SHOW is only reported once for index 0
+        verify(mockAmbientCueAceLogger, times(1))
+            .reportInsightEvent(InsightEvent.EVENT_SHOW, mockPublishedInsight, mockRenderToken, 0)
+    }
+
+    @Test
+    fun onUnfilteredActionsChange_newActionsDispatched_logsShowEventsForAllVisibleActions() = runTest {
+        // Given an initial action with index 0 was logged
+        setupViewModel()
+        val mockPublishedInsight = mock(PublishedContextInsight::class.java)
+        val mockRenderToken = mock(RenderToken::class.java)
+        val loggingContext = AceLoggingContext(mockPublishedInsight, mockRenderToken)
+        val initialAction = createMockAction(label = "Action 1", index = 0)
+        actionsRef.dispatchValue(AmbientCueActions(listOf(initialAction), loggingContext))
+
+        // When a new list of actions containing index 0 and index 1 is dispatched
+        val secondAction = createMockAction(label = "Action 2", index = 1)
+        actionsRef.dispatchValue(
+            AmbientCueActions(listOf(initialAction, secondAction), loggingContext)
+        )
+
+        // Then EVENT_SHOW is logged for all actions in the new dispatch
+        verify(mockAmbientCueAceLogger, times(2))
+            .reportInsightEvent(InsightEvent.EVENT_SHOW, mockPublishedInsight, mockRenderToken, 0)
+        verify(mockAmbientCueAceLogger, times(1))
+            .reportInsightEvent(InsightEvent.EVENT_SHOW, mockPublishedInsight, mockRenderToken, 1)
+    }
+
+    @Test
+    fun onUnfilteredActionsChange_mapsIndexToActionViewModel() = runTest {
+        // Given an ActionModel configured with a specific index
+        setupViewModel()
+        val testAction = createMockAction(label = "Action", index = 42)
+
+        // When the action is dispatched
+        updateActions(listOf(testAction))
+
+        // Then the resulting ActionViewModel retains the index
+        assertThat(viewModel.actions).hasSize(1)
+        assertThat(viewModel.actions[0].index).isEqualTo(42)
+    }
+
+    @Test
+    fun taskChange_endsSessionAndStartsNewSession_resetsLoggedIndices() = runTest {
+        // Given an initial session that logged EVENT_SHOW for index 0
+        setupViewModel()
+        val mockPublishedInsight = mock(PublishedContextInsight::class.java)
+        val mockRenderToken = mock(RenderToken::class.java)
+        val loggingContext = AceLoggingContext(mockPublishedInsight, mockRenderToken)
+        val action = createMockAction(label = "Action 1", index = 0)
+        val actionsBundle = AmbientCueActions(listOf(action), loggingContext)
+        actionsRef.dispatchValue(actionsBundle)
+        updateGloballyFocusedTaskId(TASK_ID)
+
+        // When focus moves away ending the session, and returns starting a new session
+        updateGloballyFocusedTaskId(OTHER_TASK_ID)
+        updateGloballyFocusedTaskId(TASK_ID)
+
+        // Then EVENT_SHOW is reported again for index 0 in the new session
+        verify(mockAmbientCueAceLogger, times(2))
+            .reportInsightEvent(InsightEvent.EVENT_SHOW, mockPublishedInsight, mockRenderToken, 0)
     }
 
     companion object {
