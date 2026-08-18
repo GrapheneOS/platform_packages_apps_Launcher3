@@ -20,6 +20,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.platform.test.annotations.PlatinumTest;
 
+import com.android.launcher3.tapl.ImplicitCheck;
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer;
 import com.android.launcher3.tapl.OverviewTaskMenu;
@@ -27,6 +28,7 @@ import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceT
 import com.android.quickstep.AbstractQuickStepTest;
 import com.android.quickstep.util.SplitScreenTestUtils;
 
+import org.junit.Before;
 import org.junit.Test;
 
 /**
@@ -35,6 +37,13 @@ import org.junit.Test;
  */
 @AllowInRecentsSurfaceTests
 public class TaplOverviewIconTest extends AbstractQuickStepTest {
+
+    @Before
+    @Override
+    public void setUp() throws Exception {
+        mLauncher.setEnabledImplicitChecks(ImplicitCheck.of(ImplicitCheck.OVERVIEW));
+        super.setUp();
+    }
 
     @PlatinumTest(focusArea = "launcher")
     @Test

@@ -35,6 +35,7 @@ import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.Until;
 
 import com.android.launcher3.tapl.BaseOverview;
+import com.android.launcher3.tapl.ImplicitCheck;
 import com.android.launcher3.tapl.LaunchedAppState;
 import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.util.TestConstants;
@@ -70,6 +71,7 @@ public class TaplOverviewFallbackTest extends AbstractQuickStepTest {
 
     @Before
     public void setUp() throws Exception {
+        mLauncher.setEnabledImplicitChecks(ImplicitCheck.of(ImplicitCheck.OVERVIEW));
         super.setUp();
         clearAllRecentTasks();
     }

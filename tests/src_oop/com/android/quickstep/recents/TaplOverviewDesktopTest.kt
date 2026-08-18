@@ -26,6 +26,9 @@ import com.android.internal.R
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.tapl.BaseOverview
 import com.android.launcher3.tapl.BaseOverview.ToState
+import com.android.launcher3.tapl.ImplicitCheck.Companion.of
+import com.android.launcher3.tapl.ImplicitCheck.HOMESCREEN
+import com.android.launcher3.tapl.ImplicitCheck.OVERVIEW
 import com.android.launcher3.util.TestConstants
 import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord
 import com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName
@@ -56,6 +59,7 @@ import org.junit.Test
 class TaplOverviewDesktopTest : AbstractQuickStepTest() {
     @Before
     fun setup() {
+        mLauncher.enabledImplicitChecks = of(OVERVIEW, HOMESCREEN)
         clearAllRecentTasks()
         startTestActivities()
         mLauncher.goHome()
