@@ -33,6 +33,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.View
 import android.window.RemoteTransition
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.FLAG_ENABLE_COLLAPSE_SYSUI_PANELS_ON_TASKBAR_CLICK
@@ -1108,6 +1109,15 @@ class TaskbarActivityContextTest {
             activityContext.onPopupVisibilityChanged(/* isVisible= */ true)
             assertThat(activityContext.shouldExcludeStatusBarFromFullscreenTouchableRegion())
                 .isTrue()
+        }
+    }
+
+    @Test
+    fun testLifecycle_addAndRemoveObserverOnTaskbarUiThread_doesNotCrash() {
+        val observer = LifecycleEventObserver { _, _ -> }
+        runOnTaskbarUiThreadSync {
+            activityContext.lifecycle.addObserver(observer)
+            activityContext.lifecycle.removeObserver(observer)
         }
     }
 }
