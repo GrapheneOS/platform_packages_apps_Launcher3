@@ -80,7 +80,7 @@ abstract class LauncherActivityContextModule {
         @JvmStatic
         @IntoSet
         @Named(POPUP_DATA_MAPPER)
-        fun appWidgetPopupDataMapper(): PopupDataMapper = AppWidgetSystemShortcuts
+        fun appWidgetPopupDataMapper(widgets: AppWidgetSystemShortcuts): PopupDataMapper = widgets
 
         @Provides
         @JvmStatic

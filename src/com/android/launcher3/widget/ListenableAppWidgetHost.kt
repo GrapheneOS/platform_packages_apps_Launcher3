@@ -39,7 +39,6 @@ import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewsUpdat
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executor
 
 open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
@@ -48,7 +47,6 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
     private val listeners = SparseArray<HostListenerDelegate>()
 
     protected val holders = mutableListOf<LauncherWidgetHolder>()
-    private val updateDispatcher = CopyOnWriteArraySet<ProvidersUpdateDispatcher>()
 
     private val providersChangedRunnable = Runnable {
         holders.forEach { holder ->
@@ -90,17 +88,8 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
         }
     }
 
-    fun registerUpdateDispatcher(dispatcher: ProvidersUpdateDispatcher) {
-        updateDispatcher.add(dispatcher)
-    }
-
-    fun unregisterUpdateDispatcher(dispatcher: ProvidersUpdateDispatcher) {
-        updateDispatcher.remove(dispatcher)
-    }
-
     override fun onProviderChanged(appWidgetId: Int, appWidget: AppWidgetProviderInfo) {
         val info = LauncherAppWidgetProviderInfo.fromProviderInfo(ctx, appWidget)
-        updateDispatcher.forEach { it.dispatchUpdate(appWidgetId, info) }
         super.onProviderChanged(appWidgetId, info)
         // The super method updates the dimensions of the providerInfo. Update the
         // launcher spans accordingly.
