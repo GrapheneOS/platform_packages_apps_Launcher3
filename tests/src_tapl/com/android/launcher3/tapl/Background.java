@@ -23,6 +23,7 @@ import static com.android.launcher3.tapl.LauncherInstrumentation.is3PLauncher;
 import static com.android.launcher3.testing.shared.TestProtocol.OVERVIEW_STATE_ORDINAL;
 
 import android.graphics.Point;
+import android.os.RemoteException;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 
@@ -82,7 +83,8 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
     }
 
     protected void goToOverviewUnchecked() {
-        if (mLauncher.getNavigationModel() == NavigationModel.ZERO_BUTTON
+        if ((mLauncher.isDefaultDisplay()
+                && mLauncher.getNavigationModel() == NavigationModel.ZERO_BUTTON)
                 || mLauncher.getTrackpadGestureType() == TrackpadGestureType.THREE_FINGER) {
             final long downTime = SystemClock.uptimeMillis();
             sendDownPointerToEnterOverviewToLauncher(downTime);
@@ -159,16 +161,27 @@ public abstract class Background extends LauncherInstrumentation.VisibleContaine
                             OVERVIEW_STATE_ORDINAL, upPointerToEnterOverviewActionName);
                 }
             }
+        } else if (!mLauncher.isDefaultDisplay()) {
+            mLauncher.runToState(
+                    () -> {
+                        try (LauncherInstrumentation.Closable c =
+                                     mLauncher.getContextTracker().addContextLayer(
+                                             "going to overview on external display "
+                                                     + "using recents key")) {
+                            mLauncher.getDevice().pressRecentApps();
+                        } catch (RemoteException e) {
+                            throw new RuntimeException(e);
+                        }
+                    },
+                    OVERVIEW_STATE_ORDINAL,
+                    "pressing recents key"
+            );
         } else {
             mLauncher.expectEvent(TestProtocol.SEQUENCE_MAIN, SQUARE_BUTTON_EVENT);
             mLauncher.runToState(
                     () -> mLauncher.waitForNavigationUiObject("recent_apps").click(),
                     OVERVIEW_STATE_ORDINAL, "clicking Recents button");
         }
-        expectSwitchToOverviewEvents();
-    }
-
-    private void expectSwitchToOverviewEvents() {
     }
 
     private void sendDownPointerToEnterOverviewToLauncher(long downTime) {
