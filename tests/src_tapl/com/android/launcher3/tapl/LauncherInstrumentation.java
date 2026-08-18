@@ -31,6 +31,13 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.tapl.BaseOverview.ToState;
 import static com.android.launcher3.tapl.Folder.FOLDER_CONTENT_RES_ID;
+import static com.android.launcher3.tapl.ImplicitCheck.ALL_APPS;
+import static com.android.launcher3.tapl.ImplicitCheck.HOMESCREEN;
+import static com.android.launcher3.tapl.ImplicitCheck.KEYBOARD_QUICK_SWITCH;
+import static com.android.launcher3.tapl.ImplicitCheck.OVERVIEW;
+import static com.android.launcher3.tapl.ImplicitCheck.SYSTEM;
+import static com.android.launcher3.tapl.ImplicitCheck.TASKBAR;
+import static com.android.launcher3.tapl.ImplicitCheck.WIDGET_PICKER;
 import static com.android.launcher3.tapl.LauncherInstrumentation.ContainerType.SPLIT_SCREEN_SELECT;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewComponentName;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewPackageName;
@@ -93,6 +100,7 @@ import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -233,6 +241,8 @@ public final class LauncherInstrumentation {
 
     private final ContextTracker mContextTracker;
 
+    private EnumSet<ImplicitCheck> mEnabledImplicitChecks = ImplicitCheck.ALL;
+
     private static Pattern getKeyEventPattern(String action, String keyCode) {
         return Pattern.compile("Key event: KeyEvent.*action=" + action + ".*keyCode=" + keyCode);
     }
@@ -297,6 +307,40 @@ public final class LauncherInstrumentation {
 
     ContextTracker getContextTracker() {
         return mContextTracker;
+    }
+
+    /**
+     * Sets the set of {@link ImplicitCheck} categories that should be performed during TAPL
+     * operations.
+     *
+     * <p>Implicit checks are secondary assertions (such as verifying Taskbar presence when
+     * entering Overview or checking that the device has not locked) that are not strictly
+     * required for the test's explicit CUJ. Subteams or specific tests can use this to opt out of
+     * unrelated checks or enable specific subsets of checks (e.g. using {@link ImplicitCheck#of}).
+     *
+     * @param enabledImplicitChecks the set of implicit check categories to enable, or
+     *                              {@link ImplicitCheck#NONE} to disable all implicit checks.
+     */
+    public void setEnabledImplicitChecks(EnumSet<ImplicitCheck> enabledImplicitChecks) {
+        this.mEnabledImplicitChecks = enabledImplicitChecks;
+    }
+
+    /**
+     * Returns the set of {@link ImplicitCheck} categories currently enabled for this
+     * instrumentation instance.
+     *
+     * <p>Defaults to {@link ImplicitCheck#ALL} unless modified via
+     * {@link #setEnabledImplicitChecks(EnumSet)}.
+     */
+    public EnumSet<ImplicitCheck> getEnabledImplicitChecks() {
+        return mEnabledImplicitChecks;
+    }
+
+    /**
+     * Returns whether the given {@link ImplicitCheck} category is currently enabled.
+     */
+    boolean isImplicitCheckEnabled(ImplicitCheck implicitCheckType) {
+        return getEnabledImplicitChecks().contains(implicitCheckType);
     }
 
     public void enableCheckEventsForSuccessfulGestures() {
@@ -501,6 +545,8 @@ public final class LauncherInstrumentation {
      */
     public void checkForAnomaly(
             boolean ignoreNavmodeChangeStates, boolean ignoreOnlySystemUiViews) {
+        if (!isImplicitCheckEnabled(SYSTEM)) return;
+
         try {
             Trace.beginSection("checkForAnomaly");
             if (mTestAnomalyChecker != null) mTestAnomalyChecker.run();
@@ -823,14 +869,15 @@ public final class LauncherInstrumentation {
     UiObject2 verifyContainerType(ContainerType containerType) {
         waitForLauncherInitialized();
 
-        if (mExpectedRotationCheckEnabled && mExpectedRotation != null) {
-            assertEquals("Unexpected display rotation",
-                    mExpectedRotation, UI_DEVICE.getDisplayRotation());
+        if (isImplicitCheckEnabled(SYSTEM)) {
+            if (mExpectedRotationCheckEnabled && mExpectedRotation != null) {
+                assertEquals("Unexpected display rotation",
+                        mExpectedRotation, UI_DEVICE.getDisplayRotation());
+            }
+
+            final String error = getNavigationModeMismatchError(true);
+            assertTrue(error, error == null);
         }
-
-        final String error = getNavigationModeMismatchError(true);
-        assertTrue(error, error == null);
-
         log("verifyContainerType: " + containerType);
 
         return verifyVisibleObjects(containerType);
@@ -935,19 +982,25 @@ public final class LauncherInstrumentation {
             boolean hasOverview,
             Boolean hasSplitPlaceholder,
             Boolean hasTaskbar) {
-        if (hasWorkspace != null) {
+        if (hasWorkspace != null && isImplicitCheckEnabled(HOMESCREEN)) {
             verifyLauncherObjectVisibility(WORKSPACE_RES_ID, hasWorkspace);
         }
-        if (hasAllApps != null) {
+        if (hasAllApps != null && isImplicitCheckEnabled(ALL_APPS)) {
             verifyLauncherObjectVisibility(APPS_RES_ID, hasAllApps);
         }
-        verifyObjectVisibility(WIDGET_PICKER_SELECTOR, hasWidgets);
-        verifySystemLauncherObjectVisibility(OVERVIEW_RES_ID, hasOverview);
-        if (hasSplitPlaceholder != null) {
-            verifySystemLauncherObjectVisibility(SPLIT_PLACEHOLDER_RES_ID, hasSplitPlaceholder);
+        if (isImplicitCheckEnabled(WIDGET_PICKER)) {
+            verifyObjectVisibility(WIDGET_PICKER_SELECTOR, hasWidgets);
         }
-        verifyLauncherObjectVisibility(KEYBOARD_QUICK_SWITCH_RES_ID, false);
-        if (hasTaskbar != null) {
+        if (isImplicitCheckEnabled(OVERVIEW)) {
+            verifySystemLauncherObjectVisibility(OVERVIEW_RES_ID, hasOverview);
+            if (hasSplitPlaceholder != null) {
+                verifySystemLauncherObjectVisibility(SPLIT_PLACEHOLDER_RES_ID, hasSplitPlaceholder);
+            }
+        }
+        if (isImplicitCheckEnabled(KEYBOARD_QUICK_SWITCH)) {
+            verifyLauncherObjectVisibility(KEYBOARD_QUICK_SWITCH_RES_ID, false);
+        }
+        if (hasTaskbar != null && isImplicitCheckEnabled(TASKBAR)) {
             verifySystemLauncherObjectVisibility(TASKBAR_RES_ID, hasTaskbar);
         }
     }
