@@ -34,7 +34,6 @@ import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.CollectWidgetEvent
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ProviderUpdate
-import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewDataChanged
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewsUpdate
 import java.util.Collections
 import java.util.WeakHashMap
@@ -141,8 +140,6 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
 
         data object ViewsUpdate : UpdateKey<RemoteViews?>({ updateAppWidget(it) })
 
-        data object ViewDataChanged : UpdateKey<Int>({ onViewDataChanged(it) })
-
         data object CollectWidgetEvent :
             UpdateKey<AppWidgetEvent.Builder>({ it.merge(collectWidgetEvent()) })
     }
@@ -180,9 +177,6 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
             remoteViews = views
             executeOnExecutor(ViewsUpdate, views)
         }
-
-        @AnyThread
-        override fun onViewDataChanged(viewId: Int) = executeOnExecutor(ViewDataChanged, viewId)
 
         override fun collectWidgetEvent(): AppWidgetEvent? {
             if (!android.appwidget.flags.Flags.engagementMetrics()) return null

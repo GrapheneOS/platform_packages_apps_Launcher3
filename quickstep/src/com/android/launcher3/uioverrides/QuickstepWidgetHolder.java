@@ -26,7 +26,6 @@ import android.widget.RemoteViews;
 
 import androidx.annotation.NonNull;
 
-import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherAppWidgetHostView.Factory;
@@ -36,7 +35,6 @@ import com.android.launcher3.widget.ListenableAppWidgetHost.HostListenerDelegate
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateHandler;
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey;
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ProviderUpdate;
-import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewDataChanged;
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewsUpdate;
 
 import dagger.assisted.Assisted;
@@ -79,8 +77,6 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
             if (pendingUpdate.remoteViews != null) {
                 ViewsUpdate.INSTANCE.getAction().invoke(view, pendingUpdate.remoteViews);
             }
-            pendingUpdate.changedViews.forEach(
-                    viewId -> ViewDataChanged.INSTANCE.getAction().invoke(view, viewId));
         }
         mPendingUpdateMap.clear();
     }
@@ -106,14 +102,10 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
                 // For provider change, remove all updates
                 pendingUpdate.providerInfo = (AppWidgetProviderInfo) data;
                 pendingUpdate.remoteViews = null;
-                pendingUpdate.changedViews.clear();
             }
             case UpdateKey.ViewsUpdate ignored -> {
                 // For views update, remove all previous updates, except the provider
                 pendingUpdate.remoteViews = (RemoteViews) data;
-            }
-            case UpdateKey.ViewDataChanged ignored -> {
-                pendingUpdate.changedViews.add((Integer) data);
             }
             case UpdateKey.CollectWidgetEvent ignored -> {
                 // Nothing to do
@@ -209,7 +201,6 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
 
 
     private static class PendingUpdate {
-        public final IntSet changedViews = new IntSet();
         public AppWidgetProviderInfo providerInfo;
         public RemoteViews remoteViews;
     }
