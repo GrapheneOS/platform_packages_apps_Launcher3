@@ -20,6 +20,7 @@ import android.content.Context;
 import android.graphics.Rect;
 import android.view.View;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.accessibility.DragViewStateAnnouncer;
@@ -27,6 +28,7 @@ import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.dragndrop.DraggableView;
+import com.android.launcher3.dragndrop.ResizeParams;
 import com.android.launcher3.folder.FolderNameSuggestionLoader;
 import com.android.launcher3.logging.InstanceId;
 import com.android.launcher3.logging.InstanceIdSequence;
@@ -39,8 +41,13 @@ import com.android.launcher3.model.data.ItemInfo;
 public interface DropTarget {
 
     class DragObject {
+
         public int x = -1;
         public int y = -1;
+
+        /** The minimum size, this item can be resized to */
+        @NonNull
+        public ResizeParams resizeParams = ResizeParams.DEFAULT;
 
         /** X offset from the upper-left corner of the cell to where we touched.  */
         public int xOffset = -1;

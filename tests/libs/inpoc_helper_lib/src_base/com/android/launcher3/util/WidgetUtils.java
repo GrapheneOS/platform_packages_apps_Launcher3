@@ -58,8 +58,6 @@ public class WidgetUtils {
                 LauncherAppWidgetInfo.NO_ID, info.provider);
         item.spanX = info.minSpanX;
         item.spanY = info.minSpanY;
-        item.minSpanX = info.minSpanX;
-        item.minSpanY = info.minSpanY;
         item.user = info.getProfile();
         item.cellX = 0;
         item.cellY = 1;
@@ -71,8 +69,6 @@ public class WidgetUtils {
                             info, LauncherSettings.Favorites.CONTAINER_WIDGETS_TRAY);
             pendingInfo.spanX = item.spanX;
             pendingInfo.spanY = item.spanY;
-            pendingInfo.minSpanX = item.minSpanX;
-            pendingInfo.minSpanY = item.minSpanY;
             Bundle options = pendingInfo.getDefaultSizeOptions(targetContext);
 
             LauncherWidgetHolder holder = LauncherWidgetHolder.newInstance(targetContext);
