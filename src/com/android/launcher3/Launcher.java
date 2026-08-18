@@ -249,6 +249,7 @@ import com.android.launcher3.widget.WidgetVisibilityTracker;
 import com.android.launcher3.widget.custom.CustomWidgetManager;
 import com.android.launcher3.widget.picker.model.WidgetPickerDataProvider;
 import com.android.launcher3.widget.util.WidgetSizeHandler;
+import com.android.quickstep.SystemUiProxy;
 import com.android.systemui.plugins.shared.LauncherOverlayManager;
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayTouchProxy;
 
@@ -2875,6 +2876,13 @@ public class Launcher extends StatefulActivity<LauncherState>
      */
     public void resetLastTouchUpTime() {
         mLastTouchUpTimeNs = -1;
+    }
+
+    /**
+     * Notifies that the user double tapped on the workspace to sleep.
+     */
+    public void onDoubleTapToSleep(int x, int y) {
+        SystemUiProxy.INSTANCE.get(this).notifyDoubleTapToSleep(x, y);
     }
 
     /**

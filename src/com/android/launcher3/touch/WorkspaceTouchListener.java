@@ -257,6 +257,7 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
                 && mLongPressState != STATE_COMPLETED
                 && mPowerManager != null && doubleTapToSleep() && mSupportDoubleTapSleep
                 && mSettingsCache.getValue(DOUBLE_TAP_TO_SLEEP_URI)) {
+            mLauncher.onDoubleTapToSleep((int) event.getRawX(), (int) event.getRawY());
             mPowerManager.goToSleep(SystemClock.uptimeMillis(),
                     PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP, 0);
             cancelLongPress();
