@@ -1409,7 +1409,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
                 }
 
                 if (valueAnimator.getAnimatedFraction() >= ANIMATED_FRACTION_THRESHOLD) {
-                    if (mUserIsNotGoingHome) {
+                    if (mUserIsNotGoingHome && !mActivity.isCueBarVisible()) {
                         playTaskbarBackgroundAlphaAnimation();
                         mTaskbarBgAlphaAnimationStarted = true;
                     }
@@ -1430,6 +1430,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * Plays the taskbar background alpha animation if one is not currently playing.
      */
     public void playTaskbarBackgroundAlphaAnimation() {
+        if (mActivity.isCueBarVisible()) {
+            return;
+        }
         if (mTaskbarBackgroundAlphaAnimator != null
                 && mTaskbarBackgroundAlphaAnimator.isRunning()) {
             return;
