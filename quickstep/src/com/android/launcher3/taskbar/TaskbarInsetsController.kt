@@ -307,7 +307,7 @@ class TaskbarInsetsController(val context: TaskbarActivityContext) : LoggableTas
                     )
                 val isPinnedTaskbar =
                     context.deviceProfile.deviceProperties.taskbarConfiguration.isTaskbarPresent &&
-                        !context.isTransientTaskbar
+                        !context.shouldAllowTaskbarToAutoStash()
                 val mandatoryGestureHeight = if (isPinnedTaskbar) contentHeight else gestureHeight
                 provider.insetsSize =
                     getInsetsForGravityWithCutout(mandatoryGestureHeight, gravity, endRotation)

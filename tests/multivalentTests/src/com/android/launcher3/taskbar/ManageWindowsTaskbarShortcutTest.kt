@@ -19,6 +19,7 @@ package com.android.launcher3.taskbar
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.R
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.taskbar.ManageWindowsTaskbarShortcut.TaskbarShortcutManageWindowsView
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
@@ -221,5 +222,18 @@ class ManageWindowsTaskbarShortcutTest {
             // Should be coerced to -margin
             assertThat(shortcutView.menuView.scrollableMenuView.translationX).isEqualTo(-margin)
         }
+    }
+
+    @Test
+    fun testActivate_emptyTasksList_doesNotOpenMenu() {
+        val itemInfo = ItemInfo()
+
+        val shortcut =
+            ManageWindowsTaskbarShortcut(activityContext, itemInfo, originalView, controllers)
+
+        runOnTaskbarUiThreadSync { shortcut.activate() }
+
+        // Verify that multi-instance menu is not open since there are no tasks to show
+        assertThat(shortcut.isMultiInstanceMenuOpen()).isFalse()
     }
 }

@@ -149,4 +149,13 @@ class FloatingSearchInputViewTest {
 
         assertThat(vut.isSearchQueryEmpty()).isTrue()
     }
+
+    @Test
+    fun inZeroState_whenEmpty_returnsTrue() {
+        assertThat(vut.inZeroState()).isTrue()
+
+        val editText = vut.getEditText()!!
+        editText.setText("query")
+        assertThat(vut.inZeroState()).isFalse()
+    }
 }

@@ -27,6 +27,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.view.View
 import androidx.test.filters.SmallTest
+import com.android.launcher3.CellLayout
 import com.android.launcher3.DropTargetBar
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
 import com.android.launcher3.Launcher
@@ -37,6 +38,7 @@ import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.ADD_TO_
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.COPY
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate.PASTE
 import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.dragndrop.DragLayer
 import com.android.launcher3.homescreenfiles.FileOperationServiceProxy
 import com.android.launcher3.homescreenfiles.HomeScreenFile
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
@@ -53,11 +55,14 @@ import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ApiWrapper
+import com.android.launcher3.util.IntArray as LauncherIntArray
+import com.android.launcher3.util.IntSet
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.rule.setFlags
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CompletableFuture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,6 +77,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.stubbing
@@ -93,6 +99,7 @@ class LauncherAccessibilityDelegateTest {
     @BindValue @Mock lateinit var fileOperationServiceProxy: FileOperationServiceProxy
     @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
 
+    @Mock private lateinit var dragLayer: DragLayer
     @Mock private lateinit var dropTargetBar: DropTargetBar
     @Mock private lateinit var host: View
     @Mock private lateinit var launcher: Launcher
@@ -103,11 +110,14 @@ class LauncherAccessibilityDelegateTest {
     @Before
     fun setUp() {
         whenever(dropTargetBar.dropTargets).thenReturn(emptyArray())
+        whenever(dragLayer.childCount).thenReturn(0)
 
         stubbing(launcher) {
             on { applicationContext } doReturn app
             on { dropTargetBar } doReturn dropTargetBar
             on { workspace } doReturn workspace
+            on { dragLayer } doReturn dragLayer
+            on { getDragLayer() } doReturn dragLayer
             on { getSystemService(any<Class<*>>()) } doAnswer
                 {
                     val clazz = it.getArgument<Class<*>>(0)
@@ -174,6 +184,50 @@ class LauncherAccessibilityDelegateTest {
             expectSupport,
             actions.any { action -> action.accessibilityAction.id == ADD_TO_WORKSPACE },
         )
+    }
+
+    @Test
+    fun testFindSpaceOnWorkspaceDelegatesToWorkspace() {
+        val itemInfo =
+            AppInfo().apply {
+                spanX = 1
+                spanY = 1
+            }
+        val outCoordinates = IntArray(2)
+        val cellLayout = mock<CellLayout>()
+        whenever(cellLayout.findCellForSpan(any(), eq(1), eq(1))).thenReturn(true)
+        whenever(workspace.screenOrder).thenReturn(LauncherIntArray.wrap(0))
+        whenever(workspace.currentPage).thenReturn(0)
+        whenever(workspace.getPageAt(0)).thenReturn(cellLayout)
+
+        val screenId = delegate.findSpaceOnWorkspace(itemInfo, outCoordinates)
+
+        assertThat(screenId).isEqualTo(0)
+        verify(cellLayout).findCellForSpan(outCoordinates, 1, 1)
+    }
+
+    @Test
+    fun testAddToWorkspaceWhenNoSpaceAvailableReturnsFalse() {
+        val itemInfo =
+            AppInfo().apply {
+                spanX = 1
+                spanY = 1
+            }
+        val cellLayout = mock<CellLayout>()
+        whenever(cellLayout.findCellForSpan(any(), eq(1), eq(1))).thenReturn(false)
+        whenever(workspace.screenOrder).thenReturn(LauncherIntArray.wrap(0))
+        whenever(workspace.currentPage).thenReturn(0)
+        whenever(workspace.getPageAt(0)).thenReturn(cellLayout)
+        whenever(workspace.commitExtraEmptyScreens()).thenReturn(IntSet())
+
+        val result =
+            delegate.addToWorkspace(
+                /* itemInfo= */ itemInfo,
+                /* accessibility= */ false,
+                /* finishCallback= */ null,
+            )
+
+        assertThat(result).isFalse()
     }
 
     @Test

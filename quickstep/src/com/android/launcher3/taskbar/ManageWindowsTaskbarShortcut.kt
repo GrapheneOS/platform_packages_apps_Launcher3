@@ -77,12 +77,23 @@ class ManageWindowsTaskbarShortcut<T>(
     fun activate() {
         val targetPackage = itemInfo?.getTargetPackage()
         val targetUserId = itemInfo?.user?.identifier
+        val recentsViewInteractor = controllers.uiController.recentsViewInteractor
 
         val activateForTasks = { tasks: List<Task> ->
-            // Since fetching thumbnails is asynchronous, use `awaitedTaskIds` to gate until the
-            // tasks are ready to display
-            val awaitedTaskIds = tasks.map { it.key.id }.toMutableSet()
-            createAndShowTaskShortcutView(tasks, awaitedTaskIds)
+            val onTasksFiltered = { filteredTasks: List<Task> ->
+                if (filteredTasks.isNotEmpty()) {
+                    // Since fetching thumbnails is asynchronous, use `awaitedTaskIds` to gate until
+                    // the tasks are ready to display
+                    val awaitedTaskIds = filteredTasks.map { it.key.id }.toMutableSet()
+                    createAndShowTaskShortcutView(filteredTasks, awaitedTaskIds)
+                }
+            }
+
+            if (recentsViewInteractor != null) {
+                recentsViewInteractor.filterOutInitialSplitTask(tasks, onTasksFiltered)
+            } else {
+                onTasksFiltered(tasks)
+            }
         }
 
         if (enableDesktopTaskbarInFullscreenMode()) {

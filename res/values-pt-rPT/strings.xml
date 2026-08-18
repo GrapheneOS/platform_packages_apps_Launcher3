@@ -71,7 +71,7 @@
     <string name="widgets_full_sheet_personal_tab" msgid="2743540105607120182">"Pessoal"</string>
     <string name="widgets_full_sheet_work_tab" msgid="3767150027110633765">"Trabalho"</string>
     <string name="widget_category_conversations" msgid="8894438636213590446">"Conversas"</string>
-    <string name="widget_category_note_taking" msgid="3469689394504266039">"Tomar notas"</string>
+    <string name="widget_category_note_taking" msgid="4114968433886142615">"Notas"</string>
     <string name="widget_cell_tap_to_show_add_button_label" msgid="4354194214317043581">"Mostrar botão para adicionar"</string>
     <string name="widget_cell_tap_to_hide_add_button_label" msgid="6117805205101555997">"Ocultar botão para adicionar"</string>
     <string name="widget_add_button_label" msgid="2761267068711937179">"Adicionar"</string>
@@ -195,6 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"Mostrar barra de pesquisa"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"Na parte inferior do ecrã principal"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Motor de pesquisa"</string>
+    <string name="search_provider_none" msgid="1357701762497202598">"Nenhum"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Opções de programador"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Adicionar ícones de apps ao ecrã principal"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"Adicionar novas apps ao ecrã principal"</string>

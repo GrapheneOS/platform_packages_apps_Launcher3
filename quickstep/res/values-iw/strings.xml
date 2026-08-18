@@ -96,7 +96,7 @@
     <string name="allset_subtitle_expressive_gesture_navigation" msgid="8931442349501593934">"צריך להחליק למעלה כדי להתחיל להשתמש ב<xliff:g id="DEVICE">%1$s</xliff:g>"</string>
     <string name="allset_subtitle_expressive_button_navigation" msgid="5219509605046028014">"כדי להתחיל להשתמש ב<xliff:g id="DEVICE">%1$s</xliff:g>, צריך ללחוץ"</string>
     <string name="allset_navigation_settings_expressive" msgid="3745595273748356"><annotation id="link">"בחירת אופן הניווט"</annotation></string>
-    <string name="allset_hint_expressive" msgid="756856423510976261">"אפשר להחליק למעלה"</string>
+    <string name="allset_hint_expressive" msgid="756856423510976261">"החלקה למעלה"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"אפשר ללחוץ על הכפתור הראשי"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"טאבלט"</string>
     <string name="allset_device_type_other" msgid="4056566500902646563">"מכשיר"</string>

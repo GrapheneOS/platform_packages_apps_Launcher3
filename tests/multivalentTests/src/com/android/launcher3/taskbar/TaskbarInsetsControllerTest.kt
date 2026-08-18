@@ -406,6 +406,10 @@ class TaskbarInsetsControllerTest {
 
     @Test
     fun stateTransitionAnimation_freezesTouchableRegion_andUnfreezesOnEnd() {
+        runOnTaskbarUiThreadSync {
+            // Ensure any stash/unstash animation finishes before the test starts
+            animatorTestRule.advanceTimeBy(taskbarStashController.stashDuration)
+        }
         val testTransitionEndList = RunnableList()
         val customUiController =
             object : TaskbarUIController() {
@@ -418,20 +422,21 @@ class TaskbarInsetsControllerTest {
             // Set our custom UI controller
             taskbarContext.setUIController(customUiController)
 
-            // 1. Initially, touchable region is not frozen.
+            // 1. Initially, touchable region is not frozen. This call to updateInsetsTouchability
+            // should freeze the touchable region and register a relayout callback on
+            // testTransitionEndList.
             taskbarInsetsController.updateInsetsTouchability(ViewTreeObserver.InternalInsetsInfo())
             assertThat(taskbarContext.dragLayer.isLayoutRequested).isFalse()
 
-            // 2. Call updateInsetsTouchability. Since getStateTransitionEndList() returns
-            // our non-null testTransitionEndList, it should freeze the insets and register
-            // a callback on the list.
+            // 2. Another call to updateInsetsTouchability should not have any effect - the
+            // touchable region is already frozen.
             val insetsInfo = ViewTreeObserver.InternalInsetsInfo()
             taskbarInsetsController.updateInsetsTouchability(insetsInfo)
+            assertThat(taskbarContext.dragLayer.isLayoutRequested).isFalse()
 
-            // 3. Execute the transition end list.
+            // 3. Execute the transition end list to trigger the requestLayout() callback.
             testTransitionEndList.executeAllAndClear()
 
-            // Since the list executed, it should have triggered requestLayout() on dragLayer.
             assertThat(taskbarContext.dragLayer.isLayoutRequested).isTrue()
         }
     }

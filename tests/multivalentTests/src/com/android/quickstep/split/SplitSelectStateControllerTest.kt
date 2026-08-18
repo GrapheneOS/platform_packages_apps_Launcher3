@@ -460,6 +460,31 @@ class SplitSelectStateControllerTest {
     }
 
     @Test
+    fun activeTasks_nullComponentKeyShouldReturnArrayMatchingInputSize() {
+        val nullComponentResolvedTargetInfo =
+            ResolvedTargetInfo(null, null, primaryUserHandle)
+
+        val taskConsumer =
+            Consumer<Array<Task>> {
+                assertEquals("Expected array length 1 matching input size", 1, it.size)
+                assertNull("No tasks should match null component key", it[0])
+            }
+
+        val consumer =
+            argumentCaptor<Consumer<List<GroupTask>>> {
+                    splitSelectStateController.findLastActiveTasksAndRunCallback(
+                        listOf(nullComponentResolvedTargetInfo),
+                        false /* findExactPairMatch */,
+                        taskConsumer,
+                    )
+                    verify(recentsModel).getTasks(any(), capture())
+                }
+                .lastValue
+
+        consumer.accept(emptyList())
+    }
+
+    @Test
     fun activeTasks_multipleSearchShouldFindTask() {
         val noMatchingResolvedTargetInfo =
             ResolvedTargetInfo(null, ComponentName("no", "match"), primaryUserHandle)
