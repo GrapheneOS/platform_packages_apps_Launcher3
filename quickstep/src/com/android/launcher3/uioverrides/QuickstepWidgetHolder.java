@@ -68,7 +68,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
         int count = mPendingUpdateMap.size();
         for (int i = 0; i < count; i++) {
             int widgetId = mPendingUpdateMap.keyAt(i);
-            AppWidgetHostView view = mViews.get(widgetId);
+            AppWidgetHostView view = views.get(widgetId);
             PendingUpdate pendingUpdate = mPendingUpdateMap.valueAt(i);
             if (view == null || pendingUpdate == null) {
                 continue;
@@ -87,7 +87,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
 
     private <T> void onWidgetUpdate(int widgetId, UpdateKey<T> key, T data) {
         if (isListening()) {
-            AppWidgetHostView view = mViews.get(widgetId);
+            AppWidgetHostView view = views.get(widgetId);
             if (view == null) {
                 return;
             }
@@ -123,7 +123,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     }
 
     @Override
-    protected boolean shouldListen(int flags) {
+    public boolean shouldListen(int flags) {
         return (flags & (FLAG_STATE_IS_NORMAL | FLAG_ACTIVITY_STARTED))
                 == (FLAG_STATE_IS_NORMAL | FLAG_ACTIVITY_STARTED);
     }
@@ -134,7 +134,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     @Override
     public void stopListening() {
         getWidgetHolderExecutor().execute(() -> {
-            mWidgetHost.setAppWidgetHidden();
+            widgetHost.setAppWidgetHidden();
             setListeningFlag(false);
         });
     }
@@ -150,7 +150,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
                 }
             }
         };
-        HostListenerDelegate holderListener = mWidgetHost.getListenerDelegate(appWidgetId);
+        HostListenerDelegate holderListener = widgetHost.getListenerDelegate(appWidgetId);
         holderListener.addUpdateHandler(handler);
         return () -> holderListener.removeUpdateHandler(handler);
     }
@@ -164,7 +164,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
      */
     @Override
     protected LauncherAppWidgetHostView recycleExistingView(LauncherAppWidgetHostView view) {
-        RemoteViews views = mWidgetHost.getListenerDelegate(view.getAppWidgetId())
+        RemoteViews views = widgetHost.getListenerDelegate(view.getAppWidgetId())
                 .addUpdateHandler(mUpdateHandler);
         view.updateAppWidget(views);
         return view;
@@ -174,10 +174,10 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     @Override
     protected LauncherAppWidgetHostView createViewInternal(
             int appWidgetId, @NonNull LauncherAppWidgetProviderInfo appWidget) {
-        LauncherAppWidgetHostView widgetView = mViewFactory.createView(mContext);
+        LauncherAppWidgetHostView widgetView = mViewFactory.createView(context);
         widgetView.setAppWidget(appWidgetId, appWidget);
         widgetView.updateAppWidget(
-                mWidgetHost.getListenerDelegate(appWidgetId).addUpdateHandler(mUpdateHandler));
+                widgetHost.getListenerDelegate(appWidgetId).addUpdateHandler(mUpdateHandler));
         return widgetView;
     }
 
@@ -186,8 +186,8 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
      */
     @Override
     public void clearViews() {
-        mViews.clear();
-        mWidgetHost.clearUpdateHandler(mUpdateHandler);
+        views.clear();
+        widgetHost.clearUpdateHandler(mUpdateHandler);
     }
 
     /**
@@ -195,9 +195,8 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
      */
     @Override
     public void clearWidgetViews() {
-        mViews.clear();
+        views.clear();
     }
-
 
     /** A factory that generates new instances of {@code LauncherWidgetHolder} */
     @AssistedFactory

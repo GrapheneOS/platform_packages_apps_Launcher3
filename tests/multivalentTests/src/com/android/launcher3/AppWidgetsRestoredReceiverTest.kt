@@ -16,7 +16,7 @@ import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.util.IntArray
 import com.android.launcher3.util.LauncherModelHelper.TEST_PACKAGE
 import com.android.launcher3.util.SandboxApplication
-import com.android.launcher3.widget.LauncherWidgetHolder.APPWIDGET_HOST_ID
+import com.android.launcher3.widget.LauncherWidgetHolder.Companion.APPWIDGET_HOST_ID
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat

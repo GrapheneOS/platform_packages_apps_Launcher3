@@ -46,13 +46,13 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
 
     private val listeners = SparseArray<HostListenerDelegate>()
 
-    protected val holders = mutableListOf<LauncherWidgetHolder>()
+    public val holders = mutableListOf<LauncherWidgetHolder>()
 
     private val providersChangedRunnable = Runnable {
         holders.forEach { holder ->
             // Listeners might remove themselves from the list during the iteration.
             // Creating a copy of the list to avoid exceptions for concurrent modification.
-            holder.mProviderChangedListeners.toList().forEach { it.notifyWidgetProvidersChanged() }
+            holder.providerChangedListeners.toList().forEach { it.notifyWidgetProvidersChanged() }
         }
     }
 
@@ -83,7 +83,7 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
         // Route the call via model thread, in case it comes while a loader-bind is in progress
         MODEL_EXECUTOR.execute {
             MAIN_EXECUTOR.execute {
-                holders.forEach { it.mAppWidgetRemovedCallback?.accept(appWidgetId) }
+                holders.forEach { it.appWidgetRemovedCallback?.accept(appWidgetId) }
             }
         }
     }
@@ -146,8 +146,7 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
         private val listeningHolders: MutableSet<UpdateHandler> =
             Collections.newSetFromMap(WeakHashMap())
 
-        @Volatile
-        private var remoteViews: RemoteViews? = null
+        @Volatile private var remoteViews: RemoteViews? = null
 
         fun addUpdateHandler(holder: UpdateHandler): RemoteViews? {
             executor.execute { listeningHolders.add(holder) }
