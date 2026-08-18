@@ -104,27 +104,32 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
             listOf(
                 arrayOf("WithItemInfoParams", { createParams(mock<ItemInfo>(), false) }),
                 arrayOf("WithNullParams", { createParams(null) }),
-                arrayOf("WithSystemDragItemInfoParams", { createParams(mock<SystemDragItemInfo>()) }),
+                arrayOf(
+                    "WithSystemDragItemInfoParams",
+                    { createParams(mock<SystemDragItemInfo>()) },
+                ),
             )
 
-        private fun createParams(itemInfo: ItemInfo?, closeAllOpenViews: Boolean = true): SystemDragParams? =
-            itemInfo?.let { dragInfo ->
-                SystemDragParams(
-                    clipData = mock(),
-                    extraDragFlags = 0,
-                    closeAllOpenViews = closeAllOpenViews,
-                    dragImage = mock(),
-                    draggableView = mock(),
-                    dragLayerX = DRAG_LAYER_X,
-                    dragLayerY = DRAG_LAYER_Y,
-                    dragSource = mock(),
-                    dragInfo = dragInfo,
-                    dragRegion = mock(),
-                    initialDragViewScale = INITIAL_DRAG_VIEW_SCALE,
-                    dragViewScaleOnDrop = DRAG_VIEW_SCALE_ON_DROP,
-                    dragOptions = mock(),
-                )
-            }
+        private fun createParams(
+            itemInfo: ItemInfo?,
+            closeAllOpenViews: Boolean = true,
+        ): SystemDragParams? = itemInfo?.let { dragInfo ->
+            SystemDragParams(
+                clipData = mock(),
+                extraDragFlags = 0,
+                closeAllOpenViews = closeAllOpenViews,
+                dragImage = mock(),
+                draggableView = mock(),
+                dragLayerX = DRAG_LAYER_X,
+                dragLayerY = DRAG_LAYER_Y,
+                dragSource = mock(),
+                dragInfo = dragInfo,
+                dragRegion = mock(),
+                initialDragViewScale = INITIAL_DRAG_VIEW_SCALE,
+                dragViewScaleOnDrop = DRAG_VIEW_SCALE_ON_DROP,
+                dragOptions = mock(),
+            )
+        }
 
         private const val DRAG_EVENT_X = 10.0f
         private const val DRAG_EVENT_Y = 20.0f
@@ -227,7 +232,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_STARTED,
             clipDescription = mock(),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_SYSTEM_DRAG,
         )
 
@@ -235,7 +240,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_LOCATION,
             clipDescription = mock(),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_SYSTEM_DRAG,
         )
 
@@ -243,7 +248,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_STARTED,
             clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_FOLDER)),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_FOLDER,
         )
 
@@ -251,7 +256,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_LOCATION,
             clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_FOLDER)),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_FOLDER,
         )
 
@@ -259,7 +264,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_STARTED,
             clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_GROUP)),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_APP_GROUP,
         )
 
@@ -267,7 +272,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_LOCATION,
             clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_GROUP)),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_APP_GROUP,
         )
 
@@ -275,7 +280,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_STARTED,
             clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_ACTIVITY)),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_APPLICATION,
         )
 
@@ -283,7 +288,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_LOCATION,
             clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_ACTIVITY)),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_APPLICATION,
         )
 
@@ -291,7 +296,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_STARTED,
             clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_SHORTCUT)),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_DEEP_SHORTCUT,
         )
 
@@ -299,7 +304,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_LOCATION,
             clipDescription = ClipDescription("", arrayOf(MIME_TYPE_INTERNAL_APP_SHORTCUT)),
-            containsContentUri = false,
+            hasContentUri = false,
             expectedItemTypeHint = ITEM_TYPE_DEEP_SHORTCUT,
         )
 
@@ -307,7 +312,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_STARTED,
             clipDescription = mock(),
-            containsContentUri = true,
+            hasContentUri = true,
             expectedItemTypeHint = ITEM_TYPE_FILE_SYSTEM_FILE,
         )
 
@@ -315,7 +320,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         testDragEventUpdatesItemTypeHint(
             action = DragEvent.ACTION_DRAG_LOCATION,
             clipDescription = mock(),
-            containsContentUri = true,
+            hasContentUri = true,
             expectedItemTypeHint = ITEM_TYPE_FILE_SYSTEM_FILE,
         )
     }
@@ -323,7 +328,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
     private fun testDragEventUpdatesItemTypeHint(
         action: Int,
         clipDescription: ClipDescription,
-        containsContentUri: Boolean,
+        hasContentUri: Boolean,
         expectedItemTypeHint: Int,
     ) {
         Assume.assumeTrue(params?.dragInfo is SystemDragItemInfo)
@@ -331,7 +336,7 @@ class SystemDragListenerTest(val name: String, paramsFactory: () -> SystemDragPa
         val systemDragItemInfo = params?.dragInfo as SystemDragItemInfo
         systemDragItemInfo.itemTypeHint = null
 
-        whenever(mockApiWrapper.containsContentUri(clipDescription)).thenReturn(containsContentUri)
+        whenever(mockApiWrapper.hasContentUri(clipDescription)).thenReturn(hasContentUri)
         whenever(mockDragEvent.action).thenReturn(action)
         whenever(mockDragEvent.clipDescription).thenReturn(clipDescription)
 

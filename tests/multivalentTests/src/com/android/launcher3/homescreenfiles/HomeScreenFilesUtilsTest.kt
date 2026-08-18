@@ -128,19 +128,18 @@ class HomeScreenFilesUtilsTest {
     ) {
         flags.setFlags(isSupportedByFeatureFlag, FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
 
-        val item =
-            itemType?.let {
-                mock<WorkspaceItemInfo>().apply {
-                    this.itemType = itemType
-                    whenever(isDisabled).thenReturn(isItemDisabled)
-                }
+        val item = itemType?.let {
+            mock<WorkspaceItemInfo>().apply {
+                this.itemType = itemType
+                whenever(isDisabled).thenReturn(isItemDisabled)
             }
+        }
 
         val clipDescription = mock<ClipDescription>()
         val clipData = mock<ClipData>()
 
         // Mock API wrapper.
-        whenever(apiWrapper.containsContentUri(clipDescription))
+        whenever(apiWrapper.hasContentUri(clipDescription))
             .thenReturn(isSupportedForClipboardContents)
 
         // Mock clipboard.

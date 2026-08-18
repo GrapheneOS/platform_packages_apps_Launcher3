@@ -324,7 +324,7 @@ class PopupDataRepositoryUnitTest {
                 setFileSystemItemReady(isItemReady)
             }
 
-        whenever(apiWrapper.containsContentUri(any())).thenReturn(true)
+        whenever(apiWrapper.hasContentUri(any())).thenReturn(true)
         whenever(fileOperationServiceProxy.isSupportedUntrusted(anyOrNull())).thenReturn(true)
 
         val uriList =

@@ -190,7 +190,7 @@ public class ApiWrapper {
     }
 
     /** Returns whether the specified description contains any content URIs. */
-    public @Nullable Boolean containsContentUri(@Nullable ClipDescription description) {
+    public @Nullable Boolean hasContentUri(@Nullable ClipDescription description) {
         return null;
     }
 
