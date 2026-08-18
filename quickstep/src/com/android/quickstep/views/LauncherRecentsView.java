@@ -17,6 +17,7 @@ package com.android.quickstep.views;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 
+import static com.android.launcher3.Flags.enableRecentsViewResetStateHandling;
 import static com.android.launcher3.LauncherState.CLEAR_ALL_BUTTON;
 import static com.android.launcher3.LauncherState.OVERVIEW;
 import static com.android.launcher3.LauncherState.OVERVIEW_MODAL_TASK;
@@ -178,7 +179,7 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
             setOverviewGridEnabled(false);
         }
 
-        if (!finalState.isRecentsViewVisible) {
+        if (!enableRecentsViewResetStateHandling() && !finalState.isRecentsViewVisible) {
             // Clean-up logic that occurs when recents is no longer in use/visible.
             reset();
         }

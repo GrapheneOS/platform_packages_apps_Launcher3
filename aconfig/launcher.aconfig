@@ -976,3 +976,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_recents_view_reset_state_handling"
+  namespace: "launcher"
+  description: "Conditionalluy resets the RecentsView state when the RecentsState moves from visible to invisible"
+  bug: "548442256"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

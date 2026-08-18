@@ -31,6 +31,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingView.TYPE_TOUCH_CONTROLLER_NO_INTERCEPT
 import com.android.launcher3.AbstractFloatingViewHelper
+import com.android.launcher3.Flags.FLAG_ENABLE_RECENTS_VIEW_RESET_STATE_HANDLING
 import com.android.launcher3.Flags.FLAG_ENHANCE_OVERVIEW_SCROLL_ANIMATION_FOR_HANDHELD
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.automation.AutomationChange
@@ -55,6 +56,7 @@ import com.android.quickstep.fallback.RecentsState
 import com.android.quickstep.fallback.RecentsState.Companion.BACKGROUND_APP
 import com.android.quickstep.fallback.RecentsState.Companion.DEFAULT
 import com.android.quickstep.fallback.RecentsState.Companion.HIDDEN
+import com.android.quickstep.fallback.RecentsState.Companion.OVERVIEW_SPLIT_SELECT
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler
 import com.android.quickstep.recents.ui.viewmodel.RecentsViewRenderable
 import com.android.quickstep.split.SplitSelectStateController
@@ -65,7 +67,6 @@ import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SplitTask
 import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
-import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
@@ -604,6 +605,72 @@ class RecentsViewUtilsTest {
         utils.updateCurvedPropertiesForHandheld()
 
         verify(scrollEffects).applyCurveScaleToTaskViews(any())
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_RECENTS_VIEW_RESET_STATE_HANDLING)
+    fun isInVisibleState_flagEnabled_invisibleToVisibleState_doesNotResetRecentsView() {
+        assertThat(utils.isInVisibleState).isFalse()
+
+        utils.onStateTransitionComplete(DEFAULT)
+
+        assertThat(utils.isInVisibleState).isTrue()
+
+        verify(recentsView, never()).reset()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_RECENTS_VIEW_RESET_STATE_HANDLING)
+    fun isInVisibleState_flagEnabled_invisibleToInvisibleState_doesNotResetRecentsView() {
+        assertThat(utils.isInVisibleState).isFalse()
+
+        utils.onStateTransitionComplete(HIDDEN)
+
+        assertThat(utils.isInVisibleState).isFalse()
+
+        verify(recentsView, never()).reset()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_RECENTS_VIEW_RESET_STATE_HANDLING)
+    fun isInVisibleState_flagEnabled_visibleToVisibleState_doesNotResetRecentsView() {
+        utils.onStateTransitionComplete(DEFAULT)
+
+        assertThat(utils.isInVisibleState).isTrue()
+
+        utils.onStateTransitionComplete(OVERVIEW_SPLIT_SELECT)
+
+        assertThat(utils.isInVisibleState).isTrue()
+
+        verify(recentsView, never()).reset()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_RECENTS_VIEW_RESET_STATE_HANDLING)
+    fun isInVisibleState_flagEnabled_visibleToInvisibleState_resetsRecentsView() {
+        utils.onStateTransitionComplete(DEFAULT)
+
+        assertThat(utils.isInVisibleState).isTrue()
+
+        utils.onStateTransitionComplete(HIDDEN)
+
+        assertThat(utils.isInVisibleState).isFalse()
+
+        verify(recentsView).reset()
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_RECENTS_VIEW_RESET_STATE_HANDLING)
+    fun isInVisibleState_flagDisabled_doesNotResetRecentsView() {
+        utils.onStateTransitionComplete(DEFAULT)
+
+        assertThat(utils.isInVisibleState).isTrue()
+
+        utils.onStateTransitionComplete(HIDDEN)
+
+        assertThat(utils.isInVisibleState).isFalse()
+
+        verify(recentsView, never()).reset()
     }
 
     private fun createTaskContainer(taskView: TaskView, task: Task): TaskContainer =
