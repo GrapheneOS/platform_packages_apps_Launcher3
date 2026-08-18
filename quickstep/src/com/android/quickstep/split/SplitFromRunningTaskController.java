@@ -190,6 +190,10 @@ public class SplitFromRunningTaskController {
             boolean startRecents, @Nullable WindowContainerTransaction withRecentsWct) {
         Log.v(TAG, "enterSplitSelect, startRecents=" + startRecents);
 
+        if (mSplitSelectStateController.isSplitSelectActive()) {
+            mSplitSelectStateController.resetState();
+        }
+
         mTaskInfo = taskInfo;
         PackageManager pm = mContext.getPackageManager();
         IconProvider provider = new IconProvider(mContext);
