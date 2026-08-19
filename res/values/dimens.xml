@@ -114,6 +114,7 @@
     <!-- All Apps -->
     <dimen name="floating_search_bar_horizontal_margin">12dp</dimen>
     <dimen name="floating_search_bar_bottom_margin">16dp</dimen>
+    <dimen name="floating_search_bar_bottom_margin_ime">12dp</dimen>
     <dimen name="floating_search_bar_padding_horizontal">16dp</dimen>
     <dimen name="floating_search_bar_padding_vertical">10dp</dimen>
     <dimen name="floating_search_bar_icon_size">32sp</dimen>
