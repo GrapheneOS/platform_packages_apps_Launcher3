@@ -105,7 +105,7 @@
     <string name="dismiss_prediction_label" msgid="3357562989568808658">"ऐप्लिकेशन का सुझाव न दें"</string>
     <string name="pin_prediction" msgid="4196423321649756498">"सुझाए गए ऐप पिन करें"</string>
     <string name="bubble" msgid="3072951361014076670">"बबल"</string>
-    <string name="enable_app_lock" msgid="5606772593969266718">"ऐप्लिकेशन लॉक लगाएं"</string>
+    <string name="enable_app_lock" msgid="5606772593969266718">"ऐप्लिकेशन लॉक"</string>
     <string name="disable_app_lock" msgid="2252606435270354961">"ऐप्लिकेशन लॉक हटाएं"</string>
     <string name="widget_settings" msgid="5280157748464495511">"सेटिंग"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"टास्कबार में जोड़ें"</string>

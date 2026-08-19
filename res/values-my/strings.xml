@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"ရှာဖွေမှုဘား ပြပါ"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"သင့်ပင်မစာမျက်နှာ၏ အောက်ခြေ၌"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"ရှာဖွေရေး အင်ဂျင်"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"မရှိ"</string>
     <string name="developer_options_title" msgid="700788437593726194">"တီထွင်သူ ရွေးစရာများ"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"ပင်မစာမျက်နှာတွင် အက်ပ်သင်္ကေတထည့်ခြင်း"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"ပင်မစာမျက်နှာတွင် အက်ပ်အသစ်များ ထည့်ရန်"</string>

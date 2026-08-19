@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"검색창 표시"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"홈 화면 하단"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"검색엔진"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"없음"</string>
     <string name="developer_options_title" msgid="700788437593726194">"개발자 옵션"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"홈 화면에 앱 아이콘 추가"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"홈 화면에 새 앱 추가"</string>
