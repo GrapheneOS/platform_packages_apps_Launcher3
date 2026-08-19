@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar
 
+import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -35,16 +36,22 @@ import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.uioverrides.QuickstepLauncher
+import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.SafeCloseable
 import com.android.quickstep.HomeVisibilityState
+import com.android.wm.shell.shared.IHomeTransitionListener
+import com.android.wm.shell.shared.IShellTransitions
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
+import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 class LauncherTaskbarUIControllerTest {
@@ -65,6 +72,7 @@ class LauncherTaskbarUIControllerTest {
         it.bubbleControllers.get().bubbleStashController
     }
 
+    private val homeVisibilityState = HomeVisibilityState()
     private lateinit var launcherInteractor: LauncherInteractor
     private lateinit var launcherTaskbarUIController: LauncherTaskbarUIController
 
@@ -83,7 +91,8 @@ class LauncherTaskbarUIControllerTest {
         launcherInteractor =
             mock<LauncherInteractor> {
                 on { getDeviceProfile() } doReturn deviceProfile
-                on { homeVisibilityState } doReturn HomeVisibilityState()
+                on { homeVisibilityState } doReturn
+                    this@LauncherTaskbarUIControllerTest.homeVisibilityState
                 on { addStateListener(any(), any()) } doReturn SafeCloseable {}
                 val recentsViewContainerMock = mock<RecentsViewContainerInteractor>()
                 on { recentsViewContainerInteractor } doReturn recentsViewContainerMock
@@ -220,5 +229,33 @@ class LauncherTaskbarUIControllerTest {
 
         // Then progress is still propagated to bubble stash controller (no early return)
         assertThat(bubbleStashController.inAppDisplayOverrideProgress).isEqualTo(0.5f)
+    }
+
+    @Test
+    fun onHomeVisibilityChanged_updatesLauncherVisibility() {
+        val transitions = mock<IShellTransitions>()
+        val listenerCaptor = argumentCaptor<IHomeTransitionListener>()
+        homeVisibilityState.init(transitions)
+        verify(transitions)
+            .setHomeTransitionListener(listenerCaptor.capture(), eq(UserHandle.myUserId()))
+        val transitionListener = listenerCaptor.firstValue
+
+        transitionListener.onHomeVisibilityChanged(
+            /* isVisible = */ false,
+            /* keyguardGoingAwayOrWaking = */ false,
+            /* behindDesktop = */ false,
+            /* skipHomeRevealAnimation = */ true,
+        )
+        MAIN_EXECUTOR.submit {}.get()
+        runOnTaskbarUiThreadSync {}
+
+        transitionListener.onHomeVisibilityChanged(
+            /* isVisible = */ true,
+            /* keyguardGoingAwayOrWaking = */ false,
+            /* behindDesktop = */ true,
+            /* skipHomeRevealAnimation = */ false,
+        )
+        MAIN_EXECUTOR.submit {}.get()
+        runOnTaskbarUiThreadSync {}
     }
 }
