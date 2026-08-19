@@ -158,8 +158,6 @@ constructor(
                     val pendingInfo = PendingAddWidgetInfo(appWidgetInfo, item.sourceContainer)
                     pendingInfo.spanX = item.spanX
                     pendingInfo.spanY = item.spanY
-                    pendingInfo.minSpanX = item.minSpanX
-                    pendingInfo.minSpanY = item.minSpanY
                     var options = pendingInfo.getDefaultSizeOptions(context)
                     val isDirectConfig =
                         item.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_DIRECT_CONFIG)
@@ -225,8 +223,6 @@ constructor(
                         removalReason?.errorType ?: RestoreError.OTHER_WIDGET_INFLATION_FAIL,
                 )
             }
-            item.minSpanX = appWidgetInfo.minSpanX
-            item.minSpanY = appWidgetInfo.minSpanY
             return InflationResult(TYPE_REAL, isUpdate = update, widgetInfo = appWidgetInfo)
         } else {
             return InflationResult(

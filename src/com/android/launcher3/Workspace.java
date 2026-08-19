@@ -117,6 +117,7 @@ import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.dragndrop.DraggableView;
 import com.android.launcher3.dragndrop.LauncherDragController;
+import com.android.launcher3.dragndrop.ResizeParams;
 import com.android.launcher3.dragndrop.SpringLoadedDragController;
 import com.android.launcher3.dragndrop.SystemDragItemInfo;
 import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload;
@@ -619,7 +620,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 int currentPage = getDestinationPage();
                 for (int pageIndex = currentPage; pageIndex < getPageCount(); pageIndex++) {
                     CellLayout page = (CellLayout) getPageAt(pageIndex);
-                    if (page.hasReorderSolution(dragObject.dragInfo)) {
+                    if (page.hasReorderSolution(dragObject.dragInfo, dragObject.resizeParams)) {
                         setCurrentPage(pageIndex);
                         break;
                     }
@@ -2132,12 +2133,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 spanY = d.dragInfo.spanY;
             }
 
-            int minSpanX = spanX;
-            int minSpanY = spanY;
-            if (d.dragInfo instanceof PendingAddWidgetInfo) {
-                minSpanX = ((PendingAddWidgetInfo) d.dragInfo).minSpanX;
-                minSpanY = ((PendingAddWidgetInfo) d.dragInfo).minSpanY;
-            }
+            int minSpanX = d.resizeParams.minSpanX;
+            int minSpanY = d.resizeParams.minSpanY;
 
             mTargetCell = findNearestArea((int) mDragViewVisualCenter[0],
                     (int) mDragViewVisualCenter[1], minSpanX, minSpanY, dropTargetLayout,
@@ -2539,12 +2536,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 // Aside from the special case where we're dropping a shortcut onto a shortcut,
                 // we need to find the nearest cell location that is vacant
                 ItemInfo item = d.dragInfo;
-                int minSpanX = item.spanX;
-                int minSpanY = item.spanY;
-                if (item.minSpanX > 0 && item.minSpanY > 0) {
-                    minSpanX = item.minSpanX;
-                    minSpanY = item.minSpanY;
-                }
+                int minSpanX = d.resizeParams.minSpanX;
+                int minSpanY = d.resizeParams.minSpanY;
 
                 CellPos originalPresenterPos = getCellPosMapper().mapModelToPresenter(item);
                 droppedOnOriginalCell = originalPresenterPos.screenId == screenId
@@ -2964,12 +2957,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             // We want the point to be mapped to the dragTarget.
             mapPointFromDropLayout(mDragTargetLayout, mDragViewVisualCenter);
 
-            int minSpanX = item.spanX;
-            int minSpanY = item.spanY;
-            if (item.minSpanX > 0 && item.minSpanY > 0) {
-                minSpanX = item.minSpanX;
-                minSpanY = item.minSpanY;
-            }
+            int minSpanX = d.resizeParams.minSpanX;
+            int minSpanY = d.resizeParams.minSpanY;
 
             mTargetCell = findNearestArea((int) mDragViewVisualCenter[0],
                     (int) mDragViewVisualCenter[1], item.spanX, item.spanY,
@@ -3298,12 +3287,15 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     .getActivityInfo(mLauncher).createWorkspaceItemInfo();
             if (si != null) {
                 d.dragInfo = si;
+                d.resizeParams = ResizeParams.forItemInfo(d.dragInfo);
                 si.container = container;
             }
         } else if (d.dragInfo instanceof SystemDragItemInfo dragInfo) {
             systemDragItemInfo = Optional.of(dragInfo);
             if (dragInfo.getPayload() instanceof ItemInfoPayload payload) {
                 d.dragInfo = payload.getItemInfo();
+                d.resizeParams = ResizeParams.forItemInfo(d.dragInfo);
+
             } else if (dragInfo.getPayload() instanceof UriListPayload payload) {
                 // NOTE: If necessary, the [itemType] for the created item will be updated to
                 // during the resulting [HomeScreenFilesUpdateTask] which is privy to more
@@ -3313,6 +3305,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 info.itemType = Objects.requireNonNull(dragInfo.getItemTypeHint());
                 info.intent = HomeScreenFilesUtils.buildLaunchIntent(uriList.get(0));
                 d.dragInfo = info;
+                d.resizeParams = ResizeParams.forItemInfo(d.dragInfo);
 
                 // NOTE: The file system item is a placeholder if and only if it is being added to
                 // the workspace and not to an existing file system folder.
@@ -3358,12 +3351,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             final ItemInfo item = d.dragInfo;
             boolean updateWidgetSize = false;
             if (findNearestVacantCell) {
-                int minSpanX = item.spanX;
-                int minSpanY = item.spanY;
-                if (item.minSpanX > 0 && item.minSpanY > 0) {
-                    minSpanX = item.minSpanX;
-                    minSpanY = item.minSpanY;
-                }
+                int minSpanX = d.resizeParams.minSpanX;
+                int minSpanY = d.resizeParams.minSpanY;
                 int[] resultSpan = new int[2];
                 mTargetCell = cellLayout.performReorder((int) mDragViewVisualCenter[0],
                         (int) mDragViewVisualCenter[1], minSpanX, minSpanY, info.spanX, info.spanY,
@@ -3416,6 +3405,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             // TODO(b/414409465) We could just create a new info making a copy with all the new
             //  needed values instead of choosing on each case what to modify.
             View view = mLauncher.getItemInflater().inflateItem(info, cellLayout, container);
+            d.resizeParams = ResizeParams.forView(view);
             d.dragInfo = info = (ItemInfo) view.getTag();
 
             // First we find the cell nearest to point at which the item is

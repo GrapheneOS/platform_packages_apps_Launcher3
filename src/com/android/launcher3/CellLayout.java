@@ -67,6 +67,7 @@ import com.android.launcher3.celllayout.ReorderAlgorithm;
 import com.android.launcher3.celllayout.ReorderParameters;
 import com.android.launcher3.celllayout.ReorderPreviewAnimation;
 import com.android.launcher3.dragndrop.DraggableView;
+import com.android.launcher3.dragndrop.ResizeParams;
 import com.android.launcher3.folder.PreviewBackground;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
@@ -1786,10 +1787,6 @@ public class CellLayout extends ViewGroup {
         return findNearestArea(pixelX, pixelY, spanX, spanY, spanX, spanY, true, result, null);
     }
 
-    boolean existsEmptyCell() {
-        return findCellForSpan(null, 1, 1);
-    }
-
     /**
      * Finds the upper-left coordinate of the first rectangle in the grid that can
      * hold a cell of the specified dimensions. If intersectX and intersectY are not -1,
@@ -1982,15 +1979,16 @@ public class CellLayout extends ViewGroup {
      * Returns whether an item can be placed in this CellLayout (after rearranging and/or resizing
      * if necessary).
      */
-    public boolean hasReorderSolution(ItemInfo itemInfo) {
+    public boolean hasReorderSolution(ItemInfo itemInfo, ResizeParams resizeParams) {
         int[] cellPoint = new int[2];
         // Check for a solution starting at every cell.
         for (int cellX = 0; cellX < getCountX(); cellX++) {
             for (int cellY = 0; cellY < getCountY(); cellY++) {
                 cellToPoint(cellX, cellY, cellPoint);
-                if (findReorderSolution(cellPoint[0], cellPoint[1], itemInfo.minSpanX,
-                        itemInfo.minSpanY, itemInfo.spanX, itemInfo.spanY, mDirectionVector, null,
-                        true).isSolution) {
+                if (findReorderSolution(cellPoint[0], cellPoint[1],
+                        resizeParams.minSpanX, resizeParams.minSpanY,
+                        itemInfo.spanX, itemInfo.spanY, mDirectionVector,
+                        null, true).isSolution) {
                     return true;
                 }
             }

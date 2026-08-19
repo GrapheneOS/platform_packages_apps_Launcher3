@@ -79,6 +79,7 @@ import com.android.launcher3.dragndrop.DragOnLongClickListener;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.dragndrop.DraggableView;
+import com.android.launcher3.dragndrop.ResizeParams;
 import com.android.launcher3.dragndrop.SystemDragItemInfo;
 import com.android.launcher3.folder.Folder;
 import com.android.launcher3.graphics.DragPreviewProvider;
@@ -1089,6 +1090,7 @@ public class TaskbarDragController extends DragController implements
                     // for drop. Actual drop logic will be handled by drag driver set in
                     // `startDrag()` called when handling `ACTION_DRAG_ENTER`.
                     mDragObject.dragInfo = extractItemInfoFromClipData(event.getClipData());
+                    mDragObject.resizeParams = ResizeParams.forItemInfo(mDragObject.dragInfo);
                     return mDragObject.dragInfo != null;
                 }
                 case DragEvent.ACTION_DRAG_ENDED -> {
