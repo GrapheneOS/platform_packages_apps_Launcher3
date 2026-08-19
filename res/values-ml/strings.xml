@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"തിരയൽ ബാർ കാണിക്കുക"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"നിങ്ങളുടെ ഹോം സ്ക്രീനിന്റെ താഴെ"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"തിരയൽ എഞ്ചിൻ"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"ഒന്നുമില്ല"</string>
     <string name="developer_options_title" msgid="700788437593726194">"ഡെവലപ്പർ ഓപ്‌ഷനുകൾ"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"ഹോം സ്‌ക്രീനിലേക്ക് ആപ്പ് ഐക്കണുകൾ ചേർക്കുക"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"ഹോം സ്ക്രീനിലേക്ക് പുതിയ ആപ്പുകൾ ചേർക്കുക"</string>

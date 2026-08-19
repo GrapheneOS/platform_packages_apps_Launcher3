@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"Mostrar barra de búsqueda"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"En la parte inferior de la pantalla principal"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Motor de búsqueda"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"Ninguno"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Opciones para desarrolladores"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Agregar íconos de las apps a la pantalla principal"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"Agregar apps nuevas a la pantalla principal"</string>

@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"顯示搜尋列"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"主畫面底部"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"搜尋引擎"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"無"</string>
     <string name="developer_options_title" msgid="700788437593726194">"開發人員選項"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"將應用程式圖示新增至主畫面"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"將新應用程式新增至主畫面"</string>

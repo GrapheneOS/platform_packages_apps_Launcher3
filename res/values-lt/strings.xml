@@ -106,7 +106,7 @@
     <string name="pin_prediction" msgid="4196423321649756498">"Prisegti numatymą"</string>
     <string name="bubble" msgid="3072951361014076670">"Debesėlis"</string>
     <string name="enable_app_lock" msgid="5606772593969266718">"Programos užraktas"</string>
-    <string name="disable_app_lock" msgid="2252606435270354961">"Pašalinti programos užraktą"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"Pašal. prog. užraktą"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Nustatymai"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Pridėti prie užduočių juostos"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"Pašalinti iš užduočių juostos"</string>
@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"Rodyti paieškos juostą"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"Pagrindinio ekrano apačioje"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Paieškos variklis"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"Nėra"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Kūrėjo parinktys"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Pridėti programų piktogramas pagrindiniame ekrane"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"Pridėti naujų programų prie pagrindinio ekrano"</string>

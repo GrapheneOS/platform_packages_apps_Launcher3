@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"શોધ બાર બતાવો"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"તમારી હોમ સ્ક્રીનની સૌથી નીચે"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"શોધ એન્જિન"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"કોઈ નહીં"</string>
     <string name="developer_options_title" msgid="700788437593726194">"ડેવલપરના વિકલ્પો"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"ઍપના આઇકન હોમ સ્ક્રીનમાં ઉમેરો"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"હોમ સ્ક્રીન પર નવી ઍપ ઉમેરો"</string>

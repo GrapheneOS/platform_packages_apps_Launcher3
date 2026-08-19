@@ -105,8 +105,8 @@
     <string name="dismiss_prediction_label" msgid="3357562989568808658">"No sugerir aplicación"</string>
     <string name="pin_prediction" msgid="4196423321649756498">"Fijar predicción"</string>
     <string name="bubble" msgid="3072951361014076670">"Burbuja"</string>
-    <string name="enable_app_lock" msgid="5606772593969266718">"Bloqueo de app"</string>
-    <string name="disable_app_lock" msgid="2252606435270354961">"Quitar bloqueo de app"</string>
+    <string name="enable_app_lock" msgid="5606772593969266718">"Proteger aplicación"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"Dejar de proteger app"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Ajustes"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Añadir a la barra"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"Quitar de la barra"</string>
@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"Mostrar barra de búsqueda"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"En la parte inferior de la pantalla de inicio"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Buscador"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"Ninguno"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Opciones para desarrolladores"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Añadir iconos de aplicaciones a la pantalla de inicio"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"Añadir aplicaciones nuevas a la pantalla de inicio"</string>

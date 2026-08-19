@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"検索バーの表示"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"ホーム画面の下部"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"検索エンジン"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"なし"</string>
     <string name="developer_options_title" msgid="700788437593726194">"開発者向けオプション"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"ホーム画面にアプリのアイコンを追加"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"新しいアプリをホーム画面に追加"</string>
