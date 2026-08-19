@@ -41,6 +41,10 @@ object QsbAppWidgetHost :
 
     private var firstListenerAdded = false
 
+    init {
+        startListening()
+    }
+
     fun addCallbacks(c: MutableState): SafeCloseable {
         callbacks.add(c)
         c.providerInfo.dispatchValue(currentState.providerInfo.value)
