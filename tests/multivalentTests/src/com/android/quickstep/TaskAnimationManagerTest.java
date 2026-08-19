@@ -19,6 +19,10 @@ package com.android.quickstep;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.quickstep.TaskAnimationManager.RECENTS_ANIMATION_START_TIMEOUT_MS;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DUAL_SHADE_ENABLED;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING;
 
 import static org.junit.Assert.assertEquals;
@@ -352,15 +356,53 @@ public class TaskAnimationManagerTest {
     public void testOnSystemUiFlagsChanged_deviceBecomeLocked_callsEndLiveTile() {
         runOnMainSync(() -> mTaskAnimationManager.onSystemUiFlagsChanged(
                 /* lastSysUIFlags= */ 0L,
-                /* newSysUIFlags= */SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING));
+                /* newSysUIFlags= */ SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING));
 
         verify(mTaskAnimationManager, times(1)).endLiveTile();
     }
 
     @Test
+    public void testOnSystemUiFlagsChanged_handheld_notificationBecomeExpanded_callsEndLiveTile() {
+        runOnMainSync(() -> mTaskAnimationManager.onSystemUiFlagsChanged(
+                /* lastSysUIFlags= */ 0L,
+                /* newSysUIFlags= */ SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED));
+
+        verify(mTaskAnimationManager, times(1)).endLiveTile();
+    }
+
+    @Test
+    public void testOnSystemUiFlagsChanged_handheld_qsBecomeExpanded_callsEndLiveTile() {
+        runOnMainSync(() -> mTaskAnimationManager.onSystemUiFlagsChanged(
+                /* lastSysUIFlags= */ 0L,
+                /* newSysUIFlags= */ SYSUI_STATE_QUICK_SETTINGS_EXPANDED));
+
+        verify(mTaskAnimationManager, times(1)).endLiveTile();
+    }
+
+    @Test
+    public void testOnSystemUiFlagsChanged_desktop_dualShade_qsExpanded_doesNotCallEndLiveTile() {
+        runOnMainSync(() -> mTaskAnimationManager.onSystemUiFlagsChanged(
+                /* lastSysUIFlags= */ 0L,
+                /* newSysUIFlags= */ SYSUI_STATE_QUICK_SETTINGS_EXPANDED
+                        | SYSUI_STATE_DUAL_SHADE_ENABLED));
+
+        verify(mTaskAnimationManager, never()).endLiveTile();
+    }
+
+    @Test
+    public void testOnSystemUiFlagsChanged_desktop_freeform_qsExpanded_doesNotCallEndLiveTile() {
+        runOnMainSync(() -> mTaskAnimationManager.onSystemUiFlagsChanged(
+                /* lastSysUIFlags= */ 0L,
+                /* newSysUIFlags= */ SYSUI_STATE_QUICK_SETTINGS_EXPANDED
+                        | SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE));
+
+        verify(mTaskAnimationManager, never()).endLiveTile();
+    }
+
+    @Test
     public void testOnSystemUiFlagsChanged_noChange_doesNotCallEndLiveTile() {
         runOnMainSync(() -> mTaskAnimationManager.onSystemUiFlagsChanged(
-                /* lastSysUIFlags= */ 0L, /* newSysUIFlags= */0L));
+                /* lastSysUIFlags= */ 0L, /* newSysUIFlags= */ 0L));
 
         verify(mTaskAnimationManager, never()).endLiveTile();
     }
