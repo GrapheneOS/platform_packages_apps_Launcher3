@@ -49,10 +49,6 @@ public final class TaskbarAllApps extends AllApps {
         return new TaskbarAppIcon(mLauncher, icon, mTaskbarLocation, true);
     }
 
-    @Override
-    protected boolean hasSearchBox() {
-        return false;
-    }
 
     @Override
     protected int getAppsListRecyclerTopPadding() {

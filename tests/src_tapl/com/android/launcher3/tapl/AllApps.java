@@ -102,7 +102,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
             LauncherInstrumentation.log("hasClickableIcon: icon has insufficient height");
             return false;
         }
-        if (hasSearchBox() && iconCenterInSearchBox(allAppsContainer, icon)) {
+        if (iconCenterInSearchBox(allAppsContainer, icon)) {
             LauncherInstrumentation.log("hasClickableIcon: icon center is under search box");
             return false;
         }
@@ -240,8 +240,6 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
 
     @NonNull
     protected abstract AppIcon createAppIcon(UiObject2 icon);
-
-    protected abstract boolean hasSearchBox();
 
     protected abstract int getAppsListRecyclerTopPadding();
 
