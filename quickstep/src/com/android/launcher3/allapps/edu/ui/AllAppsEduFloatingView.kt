@@ -34,7 +34,7 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_DISMISSED_BY_TAP_OUT
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_NEGATIVE_FEEDBACK
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_POSITIVE_FEEDBACK
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_SHOWN
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALL_APPS_EDU_SHOWN_ON_OVERSWIPE
 import com.android.launcher3.uioverrides.touchcontrollers.PortraitStatesTouchController
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.BaseDragLayer
@@ -246,7 +246,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 }
             view.addView(composeView, LayoutParams(MATCH_PARENT, MATCH_PARENT))
             activityContext.dragLayer.addView(view)
-            activityContext.statsLogManager.logger().log(LAUNCHER_ALL_APPS_EDU_SHOWN)
+            activityContext.statsLogManager.logger().log(LAUNCHER_ALL_APPS_EDU_SHOWN_ON_OVERSWIPE)
         }
     }
 }
