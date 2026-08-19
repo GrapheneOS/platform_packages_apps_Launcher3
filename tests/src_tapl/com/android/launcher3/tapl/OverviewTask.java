@@ -17,6 +17,7 @@
 package com.android.launcher3.tapl;
 
 import static com.android.launcher3.tapl.BaseOverview.ToState;
+import static com.android.launcher3.tapl.ImplicitCheck.OVERVIEW;
 import static com.android.launcher3.tapl.LauncherInstrumentation.LAUNCH_TASKS_FROM_RECENTS;
 import static com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer.DEFAULT;
 import static com.android.launcher3.tapl.OverviewTask.OverviewTaskContainer.DESKTOP;
@@ -191,6 +192,8 @@ public final class OverviewTask {
                             event.getClassName()),
                     () -> "Didn't receive a dismiss animation ends message",
                     "dismissing task");
+
+            if (!mLauncher.isImplicitCheckEnabled(OVERVIEW)) return;
 
             long numNonDesktopTasks = mOverview.getCurrentTasksForLargeScreen()
                     .stream().filter(t -> !t.isDesktop()).count();

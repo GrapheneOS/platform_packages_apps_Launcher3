@@ -17,6 +17,7 @@ package com.android.launcher3.tapl;
 
 import static android.view.KeyEvent.KEYCODE_META_RIGHT;
 
+import static com.android.launcher3.tapl.ImplicitCheck.TASKBAR;
 import static com.android.launcher3.tapl.LauncherInstrumentation.KEYBOARD_QUICK_SWITCH_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_DIVIDER_CONTAINER_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.TASKBAR_PINNING_SWITCH_RES_ID;
@@ -68,11 +69,12 @@ public abstract class Taskbar {
                 "expect new taskbar to be visible")) {
             mLauncher.waitForSystemLauncherObject(TASKBAR_RES_ID);
         }
-
-        if (!mLauncher.getLauncherProcessInfo().isTransientTaskbar()) {
-            Assert.assertEquals("Persistent taskbar should fill screen width",
-                    mLauncher.getLauncherProcessInfo().getRealDisplaySize().x,
-                    getVisibleBounds().width());
+        if (mLauncher.isImplicitCheckEnabled(TASKBAR)) {
+            if (!mLauncher.getLauncherProcessInfo().isTransientTaskbar()) {
+                Assert.assertEquals("Persistent taskbar should fill screen width",
+                        mLauncher.getLauncherProcessInfo().getRealDisplaySize().x,
+                        getVisibleBounds().width());
+            }
         }
     }
 

@@ -18,6 +18,7 @@ package com.android.launcher3.tapl;
 
 import static android.view.KeyEvent.KEYCODE_ESCAPE;
 
+import static com.android.launcher3.tapl.ImplicitCheck.OVERVIEW;
 import static com.android.launcher3.tapl.LauncherInstrumentation.DEFAULT_POLL_INTERVAL;
 import static com.android.launcher3.tapl.LauncherInstrumentation.LAUNCH_TASKS_FROM_RECENTS;
 import static com.android.launcher3.tapl.LauncherInstrumentation.EVENT_ON_BACK_INVOKED;
@@ -71,7 +72,9 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
     BaseOverview(LauncherInstrumentation launcher, boolean launchedFromApp) {
         super(launcher);
         verifyActiveContainer();
-        verifyActionsViewVisibility();
+        if (mLauncher.isImplicitCheckEnabled(OVERVIEW)) {
+            verifyActionsViewVisibility();
+        }
     }
 
     @Override
@@ -145,6 +148,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                             + mLauncher.getEdgeSensitivityWidth();
             mLauncher.scroll(overview, Direction.LEFT, new Rect(leftMargin + 1, 0, 0, 0), 20,
                     false);
+            if (!mLauncher.isImplicitCheckEnabled(OVERVIEW)) return;
+
             try (LauncherInstrumentation.Closable c2 =
                          mLauncher.getContextTracker().addContextLayer("flung forwards")) {
                 verifyActiveContainer();
@@ -172,6 +177,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                             + mLauncher.getEdgeSensitivityWidth();
             mLauncher.scroll(
                     overview, Direction.RIGHT, new Rect(0, 0, rightMargin + 1, 0), 20, false);
+            if (!mLauncher.isImplicitCheckEnabled(OVERVIEW)) return;
+
             try (LauncherInstrumentation.Closable c2 =
                          mLauncher.getContextTracker().addContextLayer("flung backwards")) {
                 verifyActiveContainer();
@@ -361,6 +368,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                 new Workspace(mLauncher);
             } else {
                 taskbar.touchBottomCorner(tapRight);
+                if (!mLauncher.isImplicitCheckEnabled(OVERVIEW)) return;
+
                 // Should stay in Overview.
                 verifyActiveContainer();
                 verifyActionsViewVisibility();
@@ -386,6 +395,8 @@ public class BaseOverview extends LauncherInstrumentation.VisibleContainer {
                     mLauncher.getLauncherProcessInfo().getRealDisplaySize().x
                             - task.getUiObject().getVisibleBounds().left
                             + mLauncher.getLauncherProcessInfo().getOverviewPageSpacing());
+
+            if (!mLauncher.isImplicitCheckEnabled(OVERVIEW)) return;
 
             try (LauncherInstrumentation.Closable c2 =
                          mLauncher.getContextTracker()
