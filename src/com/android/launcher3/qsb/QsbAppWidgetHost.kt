@@ -104,8 +104,6 @@ object QsbAppWidgetHost :
 
         override fun updateAppWidget(remoteViews: RemoteViews?) =
             updateAllCallbacks(widgetId) { views.dispatchValue(remoteViews) }
-
-        override fun onViewDataChanged(viewId: Int) {}
     }
 
     class MutableState {
