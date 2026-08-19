@@ -369,7 +369,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = false,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -382,7 +382,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
@@ -395,7 +395,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
@@ -408,7 +408,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
@@ -417,7 +417,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = false,
+            clipboardHasContentUri = false,
             providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
@@ -430,7 +430,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -439,7 +439,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = false,
+            clipboardHasContentUri = false,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -452,7 +452,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = true,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -461,7 +461,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = false,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -474,7 +474,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
@@ -483,7 +483,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = false,
+            clipboardHasContentUri = false,
             providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
@@ -496,7 +496,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectSupport = true,
         )
@@ -505,7 +505,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = false,
+            clipboardHasContentUri = false,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -518,7 +518,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = true,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -527,7 +527,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = false,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -538,7 +538,7 @@ class LauncherAccessibilityDelegateTest {
         isItemPlaceholder: Boolean,
         isItemReady: Boolean,
         featureFlagIsEnabled: Boolean,
-        clipboardContainsContentUri: Boolean,
+        clipboardHasContentUri: Boolean,
         providerCanCopyToHomeScreen: Boolean,
         expectSupport: Boolean,
     ) {
@@ -560,7 +560,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = isItemPlaceholder,
             isItemReady = isItemReady,
             featureFlagIsEnabled = featureFlagIsEnabled,
-            clipboardContainsContentUri = clipboardContainsContentUri,
+            clipboardHasContentUri = clipboardHasContentUri,
             providerCanCopyToHomeScreen = providerCanCopyToHomeScreen,
             expectSupport = expectSupport,
         )
@@ -573,7 +573,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
@@ -582,7 +582,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = false,
+            clipboardHasContentUri = false,
             providerCanCopyToHomeScreen = false,
             expectSupport = false,
         )
@@ -595,7 +595,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -604,7 +604,7 @@ class LauncherAccessibilityDelegateTest {
             isItemPlaceholder = false,
             isItemReady = true,
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = false,
+            clipboardHasContentUri = false,
             providerCanCopyToHomeScreen = true,
             expectSupport = false,
         )
@@ -616,7 +616,7 @@ class LauncherAccessibilityDelegateTest {
         isItemPlaceholder: Boolean,
         isItemReady: Boolean,
         featureFlagIsEnabled: Boolean,
-        clipboardContainsContentUri: Boolean,
+        clipboardHasContentUri: Boolean,
         providerCanCopyToHomeScreen: Boolean,
         expectSupport: Boolean,
     ) {
@@ -628,12 +628,10 @@ class LauncherAccessibilityDelegateTest {
         }
 
         // Mock API wrapper.
-        stubbing(apiWrapper) {
-            on { containsContentUri(any()) } doReturn clipboardContainsContentUri
-        }
+        stubbing(apiWrapper) { on { hasContentUri(any()) } doReturn clipboardHasContentUri }
 
         val uriList = buildList {
-            if (clipboardContainsContentUri) {
+            if (clipboardHasContentUri) {
                 add(Uri.parse("content://foo/1"))
                 add(Uri.parse("content://foo/2"))
             }

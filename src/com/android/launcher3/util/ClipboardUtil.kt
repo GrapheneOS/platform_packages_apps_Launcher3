@@ -35,8 +35,8 @@ object ClipboardUtil {
      * would result in user-visible clipboard access UX.
      */
     @JvmStatic
-    fun clipboardContainsContentUri(context: Context): Boolean? =
-        getClipDescription(context)?.run(ApiWrapper.INSTANCE[context]::containsContentUri)
+    fun clipboardHasContentUri(context: Context): Boolean? =
+        getClipDescription(context)?.run(ApiWrapper.INSTANCE[context]::hasContentUri)
 
     /** Returns the current clip description from the clipboard. */
     @JvmStatic

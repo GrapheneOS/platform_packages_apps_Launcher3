@@ -203,16 +203,16 @@ class WorkspaceLongPressOptionsTest {
     }
 
     @Test
-    fun testLongPressPasteOptionWhenClipboardContainsContentUri() {
+    fun testLongPressPasteOptionWhenClipboardHasContentUri() {
         testLongPressPasteOption(
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectPasteOption = true,
         )
         testLongPressPasteOption(
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = false,
             expectPasteOption = false,
         )
@@ -222,13 +222,13 @@ class WorkspaceLongPressOptionsTest {
     fun testLongPressPasteOptionWhenClipboardDoesNotContainContentUri() {
         testLongPressPasteOption(
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = false,
+            clipboardHasContentUri = false,
             providerCanCopyToHomeScreen = true,
             expectPasteOption = false,
         )
         testLongPressPasteOption(
             featureFlagIsEnabled = true,
-            clipboardContainsContentUri = false,
+            clipboardHasContentUri = false,
             providerCanCopyToHomeScreen = false,
             expectPasteOption = false,
         )
@@ -238,7 +238,7 @@ class WorkspaceLongPressOptionsTest {
     fun testLongPressPasteOptionWhenFeatureFlagIsDisabled() {
         testLongPressPasteOption(
             featureFlagIsEnabled = false,
-            clipboardContainsContentUri = true,
+            clipboardHasContentUri = true,
             providerCanCopyToHomeScreen = true,
             expectPasteOption = false,
         )
@@ -247,19 +247,17 @@ class WorkspaceLongPressOptionsTest {
     // TODO(b/513324014): Mock [HomeScreenFilesUtils] interactions.
     private fun testLongPressPasteOption(
         featureFlagIsEnabled: Boolean,
-        clipboardContainsContentUri: Boolean,
+        clipboardHasContentUri: Boolean,
         providerCanCopyToHomeScreen: Boolean,
         expectPasteOption: Boolean,
     ) {
         flags.setFlags(featureFlagIsEnabled, FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE)
 
         // Mock API wrapper.
-        stubbing(apiWrapper) {
-            on { containsContentUri(any()) } doReturn clipboardContainsContentUri
-        }
+        stubbing(apiWrapper) { on { hasContentUri(any()) } doReturn clipboardHasContentUri }
 
         val uriList = buildList {
-            if (clipboardContainsContentUri) {
+            if (clipboardHasContentUri) {
                 add(Uri.parse("content://foo/1"))
                 add(Uri.parse("content://foo/2"))
             }

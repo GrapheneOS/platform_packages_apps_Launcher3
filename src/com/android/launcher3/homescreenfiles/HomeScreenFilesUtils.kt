@@ -138,7 +138,7 @@ class HomeScreenFilesUtils {
                     Log.i(TAG, "Paste not supported by home screen files provider")
                     false
                 }
-                ClipboardUtil.clipboardContainsContentUri(context) != true -> {
+                ClipboardUtil.clipboardHasContentUri(context) != true -> {
                     Log.i(TAG, "Paste not supported for clipboard contents")
                     false
                 }

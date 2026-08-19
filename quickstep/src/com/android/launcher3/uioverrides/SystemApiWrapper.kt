@@ -189,8 +189,8 @@ open class SystemApiWrapper @Inject constructor(@ApplicationContext context: Con
     override fun requestDragAndDropPermissions(event: DragEvent): DragAndDropPermissions? =
         DragAndDropPermissions.obtain(event)
 
-    override fun containsContentUri(description: ClipDescription?): Boolean? =
-        description?.containsContentUri()
+    override fun hasContentUri(description: ClipDescription?): Boolean? =
+        description?.hasContentUri()
 
     override fun getInputSource(event: DragEvent) = event.inputSource
 
