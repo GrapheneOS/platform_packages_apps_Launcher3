@@ -21,10 +21,10 @@ import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.R
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.TestActivityContext
-import com.android.launcher3.widget.LauncherWidgetHolder.APPWIDGET_HOST_ID
-import com.android.launcher3.widget.LauncherWidgetHolder.FLAG_ACTIVITY_RESUMED
-import com.android.launcher3.widget.LauncherWidgetHolder.FLAG_ACTIVITY_STARTED
-import com.android.launcher3.widget.LauncherWidgetHolder.FLAG_STATE_IS_NORMAL
+import com.android.launcher3.widget.LauncherWidgetHolder.Companion.APPWIDGET_HOST_ID
+import com.android.launcher3.widget.LauncherWidgetHolder.Companion.FLAG_ACTIVITY_RESUMED
+import com.android.launcher3.widget.LauncherWidgetHolder.Companion.FLAG_ACTIVITY_STARTED
+import com.android.launcher3.widget.LauncherWidgetHolder.Companion.FLAG_STATE_IS_NORMAL
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,7 +61,7 @@ class LauncherWidgetHolderTest {
     @Test
     fun widget_holder_start_listening() {
         val testView = mock(PendingAppWidgetHostView::class.java)
-        widgetHolder.mViews[0] = testView
+        widgetHolder.views[0] = testView
         widgetHolder.setListeningFlag(false)
         assertFalse(widgetHolder.isListening)
         widgetHolder.startListening()
@@ -77,10 +77,10 @@ class LauncherWidgetHolderTest {
         widgetHolder.setShouldListenFlag(FLAG_STATE_IS_NORMAL or FLAG_ACTIVITY_RESUMED, true)
         widgetHolder.setActivityStarted(false)
         ListenableAppWidgetHost.widgetHolderExecutor.submit {}.get()
-        assertFalse(widgetHolder.shouldListen(widgetHolder.mFlags.get()))
+        assertFalse(widgetHolder.shouldListen(widgetHolder.flags.get()))
         widgetHolder.setActivityStarted(true)
         ListenableAppWidgetHost.widgetHolderExecutor.submit {}.get()
-        assertTrue(widgetHolder.shouldListen(widgetHolder.mFlags.get()))
+        assertTrue(widgetHolder.shouldListen(widgetHolder.flags.get()))
     }
 
     @Test
@@ -88,10 +88,10 @@ class LauncherWidgetHolderTest {
         widgetHolder.setShouldListenFlag(FLAG_STATE_IS_NORMAL or FLAG_ACTIVITY_STARTED, true)
         widgetHolder.setActivityResumed(false)
         ListenableAppWidgetHost.widgetHolderExecutor.submit {}.get()
-        assertFalse(widgetHolder.shouldListen(widgetHolder.mFlags.get()))
+        assertFalse(widgetHolder.shouldListen(widgetHolder.flags.get()))
         widgetHolder.setActivityResumed(true)
         ListenableAppWidgetHost.widgetHolderExecutor.submit {}.get()
-        assertTrue(widgetHolder.shouldListen(widgetHolder.mFlags.get()))
+        assertTrue(widgetHolder.shouldListen(widgetHolder.flags.get()))
     }
 
     @Test
@@ -99,10 +99,10 @@ class LauncherWidgetHolderTest {
         widgetHolder.setShouldListenFlag(FLAG_ACTIVITY_RESUMED or FLAG_ACTIVITY_STARTED, true)
         widgetHolder.setStateIsNormal(false)
         ListenableAppWidgetHost.widgetHolderExecutor.submit {}.get()
-        assertFalse(widgetHolder.shouldListen(widgetHolder.mFlags.get()))
+        assertFalse(widgetHolder.shouldListen(widgetHolder.flags.get()))
         widgetHolder.setStateIsNormal(true)
         ListenableAppWidgetHost.widgetHolderExecutor.submit {}.get()
-        assertTrue(widgetHolder.shouldListen(widgetHolder.mFlags.get()))
+        assertTrue(widgetHolder.shouldListen(widgetHolder.flags.get()))
     }
 
     @Test
@@ -110,12 +110,12 @@ class LauncherWidgetHolderTest {
     fun widget_holder_create_view() {
         val mockProviderInfo = mock(LauncherAppWidgetProviderInfo::class.java)
         doReturn(false).whenever(mockProviderInfo).isCustomWidget
-        assertEquals(0, widgetHolder.mViews.size())
+        assertEquals(0, widgetHolder.views.size())
         widgetHolder.createView(APP_WIDGET_ID, mockProviderInfo)
-        assertEquals(1, widgetHolder.mViews.size())
-        assertEquals(APP_WIDGET_ID, widgetHolder.mViews.get(0).appWidgetId)
+        assertEquals(1, widgetHolder.views.size())
+        assertEquals(APP_WIDGET_ID, widgetHolder.views.get(0).appWidgetId)
         widgetHolder.deleteAppWidgetId(APP_WIDGET_ID)
-        assertEquals(0, widgetHolder.mViews.size())
+        assertEquals(0, widgetHolder.views.size())
     }
 
     @Test
@@ -123,8 +123,8 @@ class LauncherWidgetHolderTest {
         val listener = ListenableAppWidgetHost.ProviderChangedListener {}
         widgetHolder.addProviderChangeListener(listener)
         getInstrumentation().waitForIdleSync()
-        assertEquals(1, widgetHolder.mProviderChangedListeners.size)
-        assertSame(widgetHolder.mProviderChangedListeners.first(), listener)
+        assertEquals(1, widgetHolder.providerChangedListeners.size)
+        assertSame(widgetHolder.providerChangedListeners.first(), listener)
         widgetHolder.removeProviderChangeListener(listener)
     }
 
@@ -134,7 +134,7 @@ class LauncherWidgetHolderTest {
         widgetHolder.addProviderChangeListener(listener)
         widgetHolder.removeProviderChangeListener(listener)
         getInstrumentation().waitForIdleSync()
-        assertEquals(0, widgetHolder.mProviderChangedListeners.size)
+        assertEquals(0, widgetHolder.providerChangedListeners.size)
     }
 
     @Test

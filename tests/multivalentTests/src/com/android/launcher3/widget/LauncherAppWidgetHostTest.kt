@@ -16,9 +16,14 @@
 
 package com.android.launcher3.widget
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
+import com.android.launcher3.Flags
+import com.android.launcher3.testutil.Wait
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.util.TestUtil
@@ -32,11 +37,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
-import android.platform.test.flag.junit.SetFlagsRule
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
-import com.android.launcher3.Flags
-import com.android.launcher3.testutil.Wait
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -74,7 +74,7 @@ class LauncherAppWidgetHostTest {
     @Test
     fun `Runnable called when app widget removed`() {
         val holder = LauncherWidgetHolder(context, underTest)
-        holder.setAppWidgetRemovedCallback(mock(IntConsumer::class.java))
+        holder.appWidgetRemovedCallback = mock(IntConsumer::class.java)
         TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) {}
 
         underTest.onAppWidgetRemoved(WIDGET_ID)
@@ -82,7 +82,7 @@ class LauncherAppWidgetHostTest {
         Executors.MODEL_EXECUTOR.submit {}.get()
         getInstrumentation().waitForIdleSync()
 
-        verify(holder.mAppWidgetRemovedCallback!!).accept(WIDGET_ID)
+        verify(holder.appWidgetRemovedCallback!!).accept(WIDGET_ID)
     }
 
     @Test
@@ -90,9 +90,7 @@ class LauncherAppWidgetHostTest {
     fun `onProvidersChanged notifies registered listeners immediately when flag is disabled`() {
         val holder = LauncherWidgetHolder(context, underTest)
         var callCount = 0
-        holder.addProviderChangeListener {
-            callCount++
-        }
+        holder.addProviderChangeListener { callCount++ }
         getInstrumentation().waitForIdleSync()
 
         underTest.onProvidersChanged()
@@ -107,18 +105,12 @@ class LauncherAppWidgetHostTest {
     fun `onProvidersChanged debounces notifications when flag is enabled`() {
         val holder = LauncherWidgetHolder(context, underTest)
         var callCount = 0
-        holder.addProviderChangeListener {
-            callCount++
-        }
+        holder.addProviderChangeListener { callCount++ }
         getInstrumentation().waitForIdleSync()
 
-        repeat(10) {
-            underTest.onProvidersChanged()
-        }
+        repeat(10) { underTest.onProvidersChanged() }
 
-        Wait.atMost("Listener callback should be triggered after delay", 3000) {
-            callCount > 0
-        }
+        Wait.atMost("Listener callback should be triggered after delay", 3000) { callCount > 0 }
         getInstrumentation().waitForIdleSync()
 
         assertEquals(1, callCount)
