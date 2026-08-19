@@ -22,12 +22,14 @@ import android.content.Context
 import android.graphics.PointF
 import android.os.IBinder
 import android.util.Log
+import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.view.WindowManager.TRANSIT_OPEN
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.IRemoteTransitionFinishedCallback
 import android.window.RemoteTransitionStub
 import android.window.TransitionInfo
+import androidx.annotation.VisibleForTesting
 import androidx.core.util.Supplier
 import com.android.app.animation.Interpolators
 import com.android.internal.jank.Cuj
@@ -93,9 +95,9 @@ constructor(
         uiExecutor.execute {
             val launchChange = getDesktopLaunchChange(info)
             val taskInfo = launchChange?.taskInfo
-            launchChange?.let {
-                transaction.reparent(it.leash, info.rootLeash)
-                transaction.setAlpha(it.leash, 0f)
+            launchChange?.let { change ->
+                transaction.reparent(change.leash, getRootLeash(info, change))
+                transaction.setAlpha(change.leash, 0f)
             }
             info.changes.forEach { change ->
                 val isHome = change.taskInfo?.activityType == ACTIVITY_TYPE_HOME
@@ -116,8 +118,9 @@ constructor(
                     taskInfo.taskId,
                     uiExecutor,
                     TaskbarIconPositionLocator.TaskbarIconPositionCallback { iconBounds ->
-                        val topCenterPoint =
-                            iconBounds?.let { PointF(it.exactCenterX(), it.top.toFloat()) }
+                        val topCenterPoint = iconBounds?.let {
+                            PointF(it.exactCenterX(), it.top.toFloat())
+                        }
                         runAnimators(info, safeTransitionFinishedCallback, topCenterPoint)
                     },
                 )
@@ -167,6 +170,18 @@ constructor(
 
     companion object {
         const val TAG = "DesktopAppLaunchTransition"
+
+        @VisibleForTesting
+        fun getRootLeash(info: TransitionInfo, change: TransitionInfo.Change): SurfaceControl {
+            return if (Flags.inactiveDesktopReparentTransitionFix()) {
+                info
+                    .findRootIndex(change.endDisplayId)
+                    .takeIf { it >= 0 }
+                    ?.let { info.getRoot(it).leash } ?: info.getRoot(0).leash
+            } else {
+                info.getRoot(0).leash
+            }
+        }
 
         fun getDesktopLaunchChange(info: TransitionInfo): TransitionInfo.Change? =
             info.changes.firstOrNull { change ->
