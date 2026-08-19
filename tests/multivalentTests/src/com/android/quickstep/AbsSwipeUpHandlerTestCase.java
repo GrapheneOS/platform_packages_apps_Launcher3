@@ -88,6 +88,7 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherRootView;
 import com.android.launcher3.anim.AnimationSuccessListener;
+import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.statemanager.BaseState;
@@ -132,6 +133,7 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -1336,6 +1338,56 @@ public abstract class AbsSwipeUpHandlerTestCase<
         when(recentsView.getPageNearestToCenterOfScreen()).thenReturn(0);
         assertThat(swipeHandler.isScrollingToNewTask(
                 new PointF(), ActiveGestureLog.CompoundString.NO_OP)).isFalse();
+    }
+
+    @Test
+    public void testHomeAnimationFactoryToPip() {
+        SWIPE_HANDLER swipeHandler = createSwipeHandler();
+
+        swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
+
+        runOnMainSync(() -> {
+            SwipeUpAnimationLogic.HomeAnimationFactory animationFactory =
+                    swipeHandler.createHomeAnimationFactory(
+                            /* launchCookies= */ new ArrayList<>(),
+                            /* duration= */ 100,
+                            /* isTargetTranslucent= */ false,
+                            /* appCanEnterPip= */ true,
+                            mRemoteAnimationTarget,
+                            /* targetTaskView= */ null);
+
+            animationFactory.playAtomicAnimation(0);
+
+            AnimatorPlaybackController animator = animationFactory.createActivityAnimationToHome();
+
+            animator.dispatchOnStart();
+            animator.getAnimationPlayer().end();
+        });
+    }
+
+    @Test
+    public void testHomeAnimationFactoryToIcon() {
+        SWIPE_HANDLER swipeHandler = createSwipeHandler();
+
+        swipeHandler.onActivityInit(/* alreadyOnHome= */ false);
+
+        runOnMainSync(() -> {
+            SwipeUpAnimationLogic.HomeAnimationFactory animationFactory =
+                    swipeHandler.createHomeAnimationFactory(
+                            /* launchCookies= */ new ArrayList<>(),
+                            /* duration= */ 100,
+                            /* isTargetTranslucent= */ false,
+                            /* appCanEnterPip= */ false,
+                            mRemoteAnimationTarget,
+                            /* targetTaskView= */ null);
+
+            animationFactory.playAtomicAnimation(0);
+
+            AnimatorPlaybackController animator = animationFactory.createActivityAnimationToHome();
+
+            animator.dispatchOnStart();
+            animator.getAnimationPlayer().end();
+        });
     }
 
     private void startNewTaskWithLaunchResult(

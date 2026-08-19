@@ -31,6 +31,7 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.tapl.BaseOverview.ToState;
 import static com.android.launcher3.tapl.Folder.FOLDER_CONTENT_RES_ID;
+import static com.android.launcher3.tapl.LauncherInstrumentation.ContainerType.SPLIT_SCREEN_SELECT;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewComponentName;
 import static com.android.launcher3.tapl.TestHelpers.getOverviewPackageName;
 import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORDINAL;
@@ -176,11 +177,6 @@ public final class LauncherInstrumentation {
     static final String WORKSPACE_RES_ID = "workspace";
     private static final String APPS_RES_ID = "apps_view";
     private static final String OVERVIEW_RES_ID = "overview_panel";
-    private static final String WIDGET_PICKER_MODULE_PACKAGE = "com.android.launcher3.widgetpicker";
-
-    // Composable test tag served as resource ID.
-    private static final String WIDGETS_CATALOG_RES_ID = "widgets_catalog";
-
     private static final String CONTEXT_MENU_RES_ID = "popup_container";
     private static final String OPEN_FOLDER_RES_ID = "folder_content";
     static final String TASKBAR_RES_ID = "taskbar_view";
@@ -190,6 +186,12 @@ public final class LauncherInstrumentation {
     private static final String SPLIT_PLACEHOLDER_RES_ID = "split_placeholder";
     static final String KEYBOARD_QUICK_SWITCH_RES_ID = "keyboard_quick_switch_view";
     static final String DESKTOP_MODE_CAPTION_RES_ID = "desktop_mode_caption";
+    private static final String WIDGET_PICKER_MODULE_PACKAGE = "com.android.launcher3.widgetpicker";
+
+    // Composable test tag served as resource ID.
+    private static final String WIDGETS_CATALOG_RES_ID = "widgets_catalog";
+    private static final BySelector WIDGET_PICKER_SELECTOR = By.res(WIDGET_PICKER_MODULE_PACKAGE,
+            WIDGETS_CATALOG_RES_ID);
     public static final int WAIT_TIME_MS = 30000;
     static final long DEFAULT_POLL_INTERVAL = 1000;
     static final String SYSTEMUI_PACKAGE = "com.android.systemui";
@@ -540,7 +542,7 @@ public final class LauncherInstrumentation {
     private String getVisibleStateMessage() {
         if (hasLauncherObject(CONTEXT_MENU_RES_ID)) return "Context Menu";
         if (hasLauncherObject(OPEN_FOLDER_RES_ID)) return "Open Folder";
-        if (UI_DEVICE.hasObject(By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID))) {
+        if (UI_DEVICE.hasObject(WIDGET_PICKER_SELECTOR)) {
             return "Widgets";
         }
         if (hasSystemLauncherObject(OVERVIEW_RES_ID)) return "Overview";
@@ -831,152 +833,122 @@ public final class LauncherInstrumentation {
 
         log("verifyContainerType: " + containerType);
 
-        final UiObject2 container = verifyVisibleObjects(containerType);
-
-        return container;
+        return verifyVisibleObjects(containerType);
     }
 
     private UiObject2 verifyVisibleObjects(ContainerType containerType) {
         try (Closable c = getContextTracker().addContextLayer(
                 "but the current state is not " + containerType.name())) {
             switch (containerType) {
-                case WORKSPACE: {
-                    waitUntilLauncherObjectGone(APPS_RES_ID);
-                    waitUntilGoneBySelector(
-                            By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
-                    waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
-                    waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    if (isTaskbarShownOnWorkspace()) {
-                        waitForSystemLauncherObject(TASKBAR_RES_ID);
-                    } else {
-                        waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
-                    }
-
+                case WORKSPACE:
+                    verifyObjects(
+                            /* hasWorkspace= */ true,
+                            /* hasAllApps= */ false,
+                            /* hasWidgets= */ false,
+                            /* hasOverview= */ false,
+                            /* hasSplitPlaceholder= */ false,
+                            /* hasTaskbar= */ isTaskbarShownOnWorkspace());
                     return waitForLauncherObject(WORKSPACE_RES_ID);
-                }
-                case WIDGETS: {
-                    waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                    waitUntilLauncherObjectGone(APPS_RES_ID);
-                    waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
-                    waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
-                    waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-                    if (isTaskbarShownOnWorkspace()) {
-                        waitForSystemLauncherObject(TASKBAR_RES_ID);
-                    } else {
-                        waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
-                    }
 
-                    return waitForObjectBySelector(
-                            By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                }
-                case TASKBAR_ALL_APPS: {
-                    waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                    waitUntilGoneBySelector(
-                            By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
-                    if (getLauncherProcessInfo().isTransientTaskbar()) {
-                        waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
-                    }
-                    waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
-                    waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
+                case WIDGETS:
+                    verifyObjects(
+                            /* hasWorkspace= */ false,
+                            /* hasAllApps= */ false,
+                            /* hasWidgets= */ true,
+                            /* hasOverview= */ false,
+                            /* hasSplitPlaceholder= */ false,
+                            /* hasTaskbar= */ isTaskbarShownOnWorkspace());
+                    return waitForObjectBySelector(WIDGET_PICKER_SELECTOR);
 
+                case TASKBAR_ALL_APPS:
+                    verifyObjects(
+                            /* hasWorkspace= */ false,
+                            /* hasAllApps= */ true,
+                            /* hasWidgets= */ false,
+                            /* hasOverview= */ false,
+                            /* hasSplitPlaceholder= */ false,
+                            /* hasTaskbar= */ getLauncherProcessInfo().isTransientTaskbar()
+                                    ? false
+                                    : null
+                    );
                     return waitForLauncherObject(APPS_RES_ID);
-                }
-                case HOME_ALL_APPS: {
-                    waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                    waitUntilGoneBySelector(
-                            By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
-                    waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
 
-                    if (isTaskbarShownOnHomeAllApps()) {
-                        waitForSystemLauncherObject(TASKBAR_RES_ID);
-                    } else {
-                        waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
-                    }
-
-                    if (!getLauncherProcessInfo().isSplitSelectionActive()) {
-                        waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
-                    } // do nothing, we expect that view
-
+                case HOME_ALL_APPS:
+                    verifyObjects(
+                            /* hasWorkspace= */ false,
+                            /* hasAllApps= */ true,
+                            /* hasWidgets= */ false,
+                            /* hasOverview= */ false,
+                            /* hasSplitPlaceholder= */
+                            getLauncherProcessInfo().isSplitSelectionActive() ? null : false,
+                            /* hasTaskbar= */ isTaskbarShownOnHomeAllApps());
                     return waitForLauncherObject(APPS_RES_ID);
-                }
+
                 case OVERVIEW:
-                case FALLBACK_OVERVIEW: {
-                    if (!getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher())) {
-                        // The workspace is visible on the accessibility hierarchy under the recents
-                        // window
-                        waitUntilLauncherObjectGone(APPS_RES_ID);
-                        waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                    }
-                    waitUntilGoneBySelector(
-                            By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if (isTaskbarShownInOverview()) {
-                        waitForSystemLauncherObject(TASKBAR_RES_ID);
-                    } else {
-                        waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
-                    }
-                    waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
-                    waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
-
-                    return waitForSystemLauncherObject(OVERVIEW_RES_ID);
-                }
+                case FALLBACK_OVERVIEW:
                 case SPLIT_SCREEN_SELECT: {
-                    if (!getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher())) {
-                        // The workspace is visible on the accessibility hierarchy under the recents
-                        // window
-                        waitUntilLauncherObjectGone(APPS_RES_ID);
-                        waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                    }
-                    waitUntilGoneBySelector(
-                            By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    if (isTaskbarShownInOverview()) {
-                        waitForSystemLauncherObject(TASKBAR_RES_ID);
-                    } else {
-                        waitUntilSystemLauncherObjectGone(TASKBAR_RES_ID);
-                    }
-
-                    waitForSystemLauncherObject(SPLIT_PLACEHOLDER_RES_ID);
-                    waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
+                    boolean recentsSurfaceEnabled =
+                            getLauncherProcessInfo().isRecentsSurfaceEnabled(is3PLauncher());
+                    verifyObjects(
+                            /* hasWorkspace= */ recentsSurfaceEnabled ? null : false,
+                            /* hasAllApps= */ recentsSurfaceEnabled ? null : false,
+                            /* hasWidgets= */ false,
+                            /* hasOverview= */ true,
+                            /* hasSplitPlaceholder= */ containerType == SPLIT_SCREEN_SELECT,
+                            /* hasTaskbar= */ isTaskbarShownInOverview());
                     return waitForSystemLauncherObject(OVERVIEW_RES_ID);
                 }
-                case LAUNCHED_APP: {
-                    // With home-behind-desk, Workspace is generally visible behind freeform tasks
-                    // when a desk is activated.
-                    if (getLauncherProcessInfo().shouldShowHomeBehindDesktop()
-                            && getLauncherProcessInfo().getActiveDeskId() != -1) {
-                        // Only verify in Launcher tests to avoid edge cases where freefrom tasks
-                        // fully cover workspace in tiling mode or maximized mode.
-                        if (mIsLauncherTest) {
-                            waitForLauncherObject(WORKSPACE_RES_ID);
-                        }
-                    } else {
-                        waitUntilLauncherObjectGone(WORKSPACE_RES_ID);
-                    }
-                    waitUntilLauncherObjectGone(APPS_RES_ID);
-                    waitUntilGoneBySelector(
-                            By.res(WIDGET_PICKER_MODULE_PACKAGE, WIDGETS_CATALOG_RES_ID));
-                    waitUntilSystemLauncherObjectGone(OVERVIEW_RES_ID);
-                    waitUntilSystemLauncherObjectGone(SPLIT_PLACEHOLDER_RES_ID);
-                    waitUntilLauncherObjectGone(KEYBOARD_QUICK_SWITCH_RES_ID);
 
-                    if (mIgnoreTaskbarVisibility) {
-                        return null;
+                case LAUNCHED_APP: {
+                    boolean workspacePresent =
+                            getLauncherProcessInfo().shouldShowHomeBehindDesktop()
+                                    && getLauncherProcessInfo().getActiveDeskId() != -1;
+                    Boolean hasWorkspace = workspacePresent;
+                    if (!mIsLauncherTest && workspacePresent) {
+                        hasWorkspace = null;
                     }
-                    if (isPersistentTaskbarShownInLaunchedApp()) {
-                        // Only check that Persistent Taskbar is visible, since Transient Taskbar
-                        // may or may not be visible by design.
-                        waitForSystemLauncherObject(TASKBAR_RES_ID);
-                    }
-                    // If taskbar should not be shown, assume that taskbar is already hidden, as
-                    // hiding taskbar might require some other delay for it to be completely hidden.
+                    Boolean hasTaskbar =
+                            !mIgnoreTaskbarVisibility && isPersistentTaskbarShownInLaunchedApp()
+                                    ? true
+                                    : null;
+                    verifyObjects(
+                            /* hasWorkspace= */ mIsLauncherTest ? hasWorkspace : null,
+                            /* hasAllApps= */ false,
+                            /* hasWidgets= */ false,
+                            /* hasOverview= */ false,
+                            /* hasSplitPlaceholder= */ false,
+                            hasTaskbar);
                     return null;
                 }
+
                 default:
                     fail("Invalid state: " + containerType);
                     return null;
             }
+        }
+    }
+
+    private void verifyObjects(
+            Boolean hasWorkspace,
+            Boolean hasAllApps,
+            boolean hasWidgets,
+            boolean hasOverview,
+            Boolean hasSplitPlaceholder,
+            Boolean hasTaskbar) {
+        if (hasWorkspace != null) {
+            verifyLauncherObjectVisibility(WORKSPACE_RES_ID, hasWorkspace);
+        }
+        if (hasAllApps != null) {
+            verifyLauncherObjectVisibility(APPS_RES_ID, hasAllApps);
+        }
+        verifyObjectVisibility(WIDGET_PICKER_SELECTOR, hasWidgets);
+        verifySystemLauncherObjectVisibility(OVERVIEW_RES_ID, hasOverview);
+        if (hasSplitPlaceholder != null) {
+            verifySystemLauncherObjectVisibility(SPLIT_PLACEHOLDER_RES_ID, hasSplitPlaceholder);
+        }
+        verifyLauncherObjectVisibility(KEYBOARD_QUICK_SWITCH_RES_ID, false);
+        if (hasTaskbar != null) {
+            verifySystemLauncherObjectVisibility(TASKBAR_RES_ID, hasTaskbar);
         }
     }
 
@@ -1439,6 +1411,30 @@ public final class LauncherInstrumentation {
                 UI_DEVICE.wait(Until.hasObject(selector),
                         LauncherInstrumentation.WAIT_TIME_MS));
         return new LaunchedAppState(this);
+    }
+
+    private void verifySystemLauncherObjectVisibility(String resId, boolean isVisible) {
+        if (isVisible) {
+            waitForSystemLauncherObject(resId);
+        } else {
+            waitUntilSystemLauncherObjectGone(resId);
+        }
+    }
+
+    private void verifyLauncherObjectVisibility(String resId, boolean isVisible) {
+        if (isVisible) {
+            waitForLauncherObject(resId);
+        } else {
+            waitUntilLauncherObjectGone(resId);
+        }
+    }
+
+    private void verifyObjectVisibility(BySelector selector, boolean isVisible) {
+        if (isVisible) {
+            waitForObjectBySelector(selector);
+        } else {
+            waitUntilGoneBySelector(selector);
+        }
     }
 
     void waitUntilLauncherObjectGone(String resId) {

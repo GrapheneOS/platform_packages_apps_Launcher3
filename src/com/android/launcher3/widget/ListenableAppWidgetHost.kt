@@ -34,12 +34,10 @@ import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.CollectWidgetEvent
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ProviderUpdate
-import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewDataChanged
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewsUpdate
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executor
 
 open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
@@ -47,14 +45,13 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
 
     private val listeners = SparseArray<HostListenerDelegate>()
 
-    protected val holders = mutableListOf<LauncherWidgetHolder>()
-    private val updateDispatcher = CopyOnWriteArraySet<ProvidersUpdateDispatcher>()
+    public val holders = mutableListOf<LauncherWidgetHolder>()
 
     private val providersChangedRunnable = Runnable {
         holders.forEach { holder ->
             // Listeners might remove themselves from the list during the iteration.
             // Creating a copy of the list to avoid exceptions for concurrent modification.
-            holder.mProviderChangedListeners.toList().forEach { it.notifyWidgetProvidersChanged() }
+            holder.providerChangedListeners.toList().forEach { it.notifyWidgetProvidersChanged() }
         }
     }
 
@@ -85,22 +82,13 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
         // Route the call via model thread, in case it comes while a loader-bind is in progress
         MODEL_EXECUTOR.execute {
             MAIN_EXECUTOR.execute {
-                holders.forEach { it.mAppWidgetRemovedCallback?.accept(appWidgetId) }
+                holders.forEach { it.appWidgetRemovedCallback?.accept(appWidgetId) }
             }
         }
     }
 
-    fun registerUpdateDispatcher(dispatcher: ProvidersUpdateDispatcher) {
-        updateDispatcher.add(dispatcher)
-    }
-
-    fun unregisterUpdateDispatcher(dispatcher: ProvidersUpdateDispatcher) {
-        updateDispatcher.remove(dispatcher)
-    }
-
     override fun onProviderChanged(appWidgetId: Int, appWidget: AppWidgetProviderInfo) {
         val info = LauncherAppWidgetProviderInfo.fromProviderInfo(ctx, appWidget)
-        updateDispatcher.forEach { it.dispatchUpdate(appWidgetId, info) }
         super.onProviderChanged(appWidgetId, info)
         // The super method updates the dimensions of the providerInfo. Update the
         // launcher spans accordingly.
@@ -141,8 +129,6 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
 
         data object ViewsUpdate : UpdateKey<RemoteViews?>({ updateAppWidget(it) })
 
-        data object ViewDataChanged : UpdateKey<Int>({ onViewDataChanged(it) })
-
         data object CollectWidgetEvent :
             UpdateKey<AppWidgetEvent.Builder>({ it.merge(collectWidgetEvent()) })
     }
@@ -157,8 +143,7 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
         private val listeningHolders: MutableSet<UpdateHandler> =
             Collections.newSetFromMap(WeakHashMap())
 
-        @Volatile
-        private var remoteViews: RemoteViews? = null
+        @Volatile private var remoteViews: RemoteViews? = null
 
         fun addUpdateHandler(holder: UpdateHandler): RemoteViews? {
             executor.execute { listeningHolders.add(holder) }
@@ -180,9 +165,6 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
             remoteViews = views
             executeOnExecutor(ViewsUpdate, views)
         }
-
-        @AnyThread
-        override fun onViewDataChanged(viewId: Int) = executeOnExecutor(ViewDataChanged, viewId)
 
         override fun collectWidgetEvent(): AppWidgetEvent? {
             if (!android.appwidget.flags.Flags.engagementMetrics()) return null

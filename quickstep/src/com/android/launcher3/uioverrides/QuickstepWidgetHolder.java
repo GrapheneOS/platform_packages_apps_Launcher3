@@ -26,7 +26,6 @@ import android.widget.RemoteViews;
 
 import androidx.annotation.NonNull;
 
-import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherAppWidgetHostView.Factory;
@@ -36,7 +35,6 @@ import com.android.launcher3.widget.ListenableAppWidgetHost.HostListenerDelegate
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateHandler;
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey;
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ProviderUpdate;
-import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewDataChanged;
 import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewsUpdate;
 
 import dagger.assisted.Assisted;
@@ -68,7 +66,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
         int count = mPendingUpdateMap.size();
         for (int i = 0; i < count; i++) {
             int widgetId = mPendingUpdateMap.keyAt(i);
-            AppWidgetHostView view = mViews.get(widgetId);
+            AppWidgetHostView view = views.get(widgetId);
             PendingUpdate pendingUpdate = mPendingUpdateMap.valueAt(i);
             if (view == null || pendingUpdate == null) {
                 continue;
@@ -79,15 +77,13 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
             if (pendingUpdate.remoteViews != null) {
                 ViewsUpdate.INSTANCE.getAction().invoke(view, pendingUpdate.remoteViews);
             }
-            pendingUpdate.changedViews.forEach(
-                    viewId -> ViewDataChanged.INSTANCE.getAction().invoke(view, viewId));
         }
         mPendingUpdateMap.clear();
     }
 
     private <T> void onWidgetUpdate(int widgetId, UpdateKey<T> key, T data) {
         if (isListening()) {
-            AppWidgetHostView view = mViews.get(widgetId);
+            AppWidgetHostView view = views.get(widgetId);
             if (view == null) {
                 return;
             }
@@ -106,14 +102,10 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
                 // For provider change, remove all updates
                 pendingUpdate.providerInfo = (AppWidgetProviderInfo) data;
                 pendingUpdate.remoteViews = null;
-                pendingUpdate.changedViews.clear();
             }
             case UpdateKey.ViewsUpdate ignored -> {
                 // For views update, remove all previous updates, except the provider
                 pendingUpdate.remoteViews = (RemoteViews) data;
-            }
-            case UpdateKey.ViewDataChanged ignored -> {
-                pendingUpdate.changedViews.add((Integer) data);
             }
             case UpdateKey.CollectWidgetEvent ignored -> {
                 // Nothing to do
@@ -123,7 +115,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     }
 
     @Override
-    protected boolean shouldListen(int flags) {
+    public boolean shouldListen(int flags) {
         return (flags & (FLAG_STATE_IS_NORMAL | FLAG_ACTIVITY_STARTED))
                 == (FLAG_STATE_IS_NORMAL | FLAG_ACTIVITY_STARTED);
     }
@@ -134,7 +126,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     @Override
     public void stopListening() {
         getWidgetHolderExecutor().execute(() -> {
-            mWidgetHost.setAppWidgetHidden();
+            widgetHost.setAppWidgetHidden();
             setListeningFlag(false);
         });
     }
@@ -150,7 +142,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
                 }
             }
         };
-        HostListenerDelegate holderListener = mWidgetHost.getListenerDelegate(appWidgetId);
+        HostListenerDelegate holderListener = widgetHost.getListenerDelegate(appWidgetId);
         holderListener.addUpdateHandler(handler);
         return () -> holderListener.removeUpdateHandler(handler);
     }
@@ -164,7 +156,7 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
      */
     @Override
     protected LauncherAppWidgetHostView recycleExistingView(LauncherAppWidgetHostView view) {
-        RemoteViews views = mWidgetHost.getListenerDelegate(view.getAppWidgetId())
+        RemoteViews views = widgetHost.getListenerDelegate(view.getAppWidgetId())
                 .addUpdateHandler(mUpdateHandler);
         view.updateAppWidget(views);
         return view;
@@ -174,10 +166,10 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
     @Override
     protected LauncherAppWidgetHostView createViewInternal(
             int appWidgetId, @NonNull LauncherAppWidgetProviderInfo appWidget) {
-        LauncherAppWidgetHostView widgetView = mViewFactory.createView(mContext);
+        LauncherAppWidgetHostView widgetView = mViewFactory.createView(context);
         widgetView.setAppWidget(appWidgetId, appWidget);
         widgetView.updateAppWidget(
-                mWidgetHost.getListenerDelegate(appWidgetId).addUpdateHandler(mUpdateHandler));
+                widgetHost.getListenerDelegate(appWidgetId).addUpdateHandler(mUpdateHandler));
         return widgetView;
     }
 
@@ -186,8 +178,8 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
      */
     @Override
     public void clearViews() {
-        mViews.clear();
-        mWidgetHost.clearUpdateHandler(mUpdateHandler);
+        views.clear();
+        widgetHost.clearUpdateHandler(mUpdateHandler);
     }
 
     /**
@@ -195,9 +187,8 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
      */
     @Override
     public void clearWidgetViews() {
-        mViews.clear();
+        views.clear();
     }
-
 
     /** A factory that generates new instances of {@code LauncherWidgetHolder} */
     @AssistedFactory
@@ -209,7 +200,6 @@ public final class QuickstepWidgetHolder extends LauncherWidgetHolder {
 
 
     private static class PendingUpdate {
-        public final IntSet changedViews = new IntSet();
         public AppWidgetProviderInfo providerInfo;
         public RemoteViews remoteViews;
     }

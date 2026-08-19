@@ -756,6 +756,8 @@ constructor(
         LAUNCHER_ALL_APPS_EDU_CLOSE_ANIMATION_BEGIN(2944),
         @UiEvent(doc = "All apps edu close animation end.")
         LAUNCHER_ALL_APPS_EDU_CLOSE_ANIMATION_END(2945),
+        @UiEvent(doc = "User is shown All Apps education view on overswipe.")
+        LAUNCHER_ALL_APPS_EDU_SHOWN_ON_OVERSWIPE(2970),
         @UiEvent(
             doc = "User enabled notification dot on app icon toggle in home screen context menu."
         )
