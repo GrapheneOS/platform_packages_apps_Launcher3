@@ -40,7 +40,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="?attr/desktopTaskBackgroundColor"
-            android:foreground="@color/desktop_task_foreground" />
+            android:foreground="?attr/desktopTaskForegroundColor" />
 
     </com.android.quickstep.views.DesktopTaskContentView>
 

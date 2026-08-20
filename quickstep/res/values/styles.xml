@@ -413,6 +413,7 @@
         <item name="overviewActionButtonStyle">@style/OverviewActionButton.Blur</item>
         <item name="overviewEmptyRecentsBackgroundColor">?attr/overviewEmptyRecentsBackgroundColorBlur</item>
         <item name="desktopTaskBackgroundColor">?attr/desktopTaskBackgroundColorBlur</item>
+        <item name="desktopTaskForegroundColor">?attr/desktopTaskForegroundColorBlur</item>
         <item name="addDesktopButtonBackgroundDrawable">@drawable/overview_action_button_background_blur</item>
 
     </style>
@@ -423,6 +424,7 @@
         <item name="overviewActionButtonStyle">@style/OverviewActionButton</item>
         <item name="overviewEmptyRecentsBackgroundColor">@android:color/transparent</item>
         <item name="desktopTaskBackgroundColor">?attr/desktopTaskBackgroundColorFallback</item>
+        <item name="desktopTaskForegroundColor">?attr/desktopTaskForegroundColorFallback</item>
         <item name="addDesktopButtonBackgroundDrawable">@drawable/overview_action_button_background</item>
     </style>
 
