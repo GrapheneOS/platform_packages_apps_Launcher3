@@ -265,9 +265,6 @@ public final class LauncherProcessInfo {
         return testInfo == null ? 0 : testInfo.getInt(TEST_INFO_RESPONSE_FIELD);
     }
 
-    int getAppsListRecyclerBottomPadding() {
-        return getTestInfoInt(TestProtocol.REQUEST_ALL_APPS_BOTTOM_PADDING);
-    }
 
     int getAppsListRecyclerTopPadding() {
         return getTestInfoInt(TestProtocol.REQUEST_ALL_APPS_TOP_PADDING);

@@ -1888,16 +1888,6 @@ public final class LauncherInstrumentation {
                 - getLauncherProcessInfo().getWindowInsets().right - 1;
     }
 
-    void scrollToLastVisibleRow(
-            UiObject2 container, Rect bottomVisibleIconBounds, int topPaddingInContainer,
-            int appsListBottomPadding) {
-        final int itemRowCurrentTopOnScreen = bottomVisibleIconBounds.top;
-        final Rect containerRect = getVisibleBounds(container);
-        final int itemRowNewTopOnScreen = containerRect.top + topPaddingInContainer;
-        final int distance = itemRowCurrentTopOnScreen - itemRowNewTopOnScreen + getTouchSlop();
-
-        scrollDownByDistance(container, distance, appsListBottomPadding);
-    }
 
     /** Scrolls up by given distance within the container. */
     void scrollUpByDistance(UiObject2 container, int distance) {

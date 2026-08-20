@@ -159,14 +159,7 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
                              mLauncher.getContextTracker().addContextLayer("scrolled")) {
                     while (!hasClickableIcon(allAppsContainer, appListRecycler, appIconSelector,
                             bottomGestureStartOnScreen)) {
-                        mLauncher.scrollToLastVisibleRow(
-                                allAppsContainer,
-                                getBottomVisibleIconBounds(allAppsContainer),
-                                mLauncher.getVisibleBounds(appListRecycler).top
-                                        + getAppsListRecyclerTopPadding()
-                                        - mLauncher.getVisibleBounds(allAppsContainer).top,
-                                mLauncher.getLauncherProcessInfo()
-                                        .getAppsListRecyclerBottomPadding());
+                        scrollToLastVisibleRow(allAppsContainer, appListRecycler);
                         verifyActiveContainer();
                         final int newScroll = getAllAppsScroll();
                         LauncherInstrumentation.log(
@@ -252,10 +245,9 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
             int attempts = 0;
             final Rect margins = new Rect(
                     /* left= */ 0,
-                    mHeight / 2,
+                    /* top= */ mHeight / 2,
                     /* right= */ 0,
-                    /* bottom= */ mLauncher.getLauncherProcessInfo()
-                    .getAppsListRecyclerBottomPadding());
+                    /* bottom= */ 0);
 
             for (int scroll = getAllAppsScroll();
                     scroll != 0;
@@ -279,6 +271,35 @@ public abstract class AllApps extends LauncherInstrumentation.VisibleContainer
                 verifyActiveContainer();
             }
         }
+    }
+
+    private void scrollToLastVisibleRow(
+            UiObject2 allAppsContainer, UiObject2 appListRecycler) {
+        final Rect bottomVisibleIconBounds = getBottomVisibleIconBounds(allAppsContainer);
+        if (bottomVisibleIconBounds == null) {
+            return;
+        }
+        final Rect containerRect = mLauncher.getVisibleBounds(allAppsContainer);
+        final int topPaddingInContainer = mLauncher.getVisibleBounds(appListRecycler).top
+                + getAppsListRecyclerTopPadding()
+                - containerRect.top;
+        final int distance = bottomVisibleIconBounds.top
+                - (containerRect.top + topPaddingInContainer)
+                + mLauncher.getTouchSlop();
+        final int startY = containerRect.centerY();
+        final int endY = Math.max(containerRect.top + topPaddingInContainer, startY - distance);
+
+        final Rect margins = new Rect(
+                /* left= */ 0,
+                /* top= */ endY - containerRect.top,
+                /* right= */ 0,
+                /* bottom= */ containerRect.bottom - startY);
+        mLauncher.scroll(
+                allAppsContainer,
+                Direction.DOWN,
+                margins,
+                /* steps= */ 10,
+                /* slowDown= */ true);
     }
 
     protected abstract int getAllAppsScroll();
