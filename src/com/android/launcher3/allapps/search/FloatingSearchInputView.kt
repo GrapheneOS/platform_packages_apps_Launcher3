@@ -47,7 +47,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     protected open var inputView: ExtendedEditText? = null
     protected var appsView: ActivityAllAppsContainerView<*>? = null
     protected val searchBarController: AllAppsSearchBarController = AllAppsSearchBarController()
-    private var isInitialized = false
+    protected var isInitialized = false
     private val restingBottomMargin: Int =
         resources.getDimensionPixelSize(R.dimen.floating_search_bar_bottom_margin)
     private val imeBottomMargin: Int =
@@ -108,7 +108,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         appsView = containerView
         searchBarController.initialize(
             containerView.searchUiDelegate.createSearchAlgorithm(),
-            inputView,
+            getEditText(),
             ActivityContext.lookupContext(context),
             this,
         )
