@@ -123,7 +123,6 @@ import android.window.WindowAnimationState;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 
 import com.android.app.animation.Animations;
 import com.android.app.animation.Interpolators;
@@ -291,8 +290,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     // (e.g. System UI), but we still want the contents of Launcher to animate instead of just
     // popping in statically.
     private ScalingWorkspaceRevealAnim mFallbackRevealAnimation;
-    @VisibleForTesting
-    boolean mIsLauncherAnimating = false;
+    private boolean mIsLauncherAnimating = false;
 
     private LauncherBackAnimationController mBackAnimationController;
     private final AnimatorListenerAdapter mForceInvisibleListener = new AnimatorListenerAdapter() {
@@ -314,8 +312,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     private final SystemUiProxy mSystemUiProxy;
     private final TaskViewUtils mTaskViewUtils;
 
-    @VisibleForTesting
-    HomeVisibilityState.VisibilityChangeListener mHomeVisibilityChangeListener;
+    private HomeVisibilityState.VisibilityChangeListener mHomeVisibilityChangeListener;
 
     public QuickstepTransitionManager(QuickstepLauncher launcher) {
         mLauncher = launcher;
@@ -350,10 +347,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
                 @Override
                 public void onHomeVisibilityChanged(boolean isVisible,
-                        boolean keyguardGoingAwayOrWaking, boolean behindDesktop,
-                        boolean skipHomeRevealAnimation) {
+                        boolean keyguardGoingAwayOrWaking, boolean behindDesktop) {
                     if (isVisible && mLauncher.isInState(NORMAL) && !mIsLauncherAnimating
-                            && !keyguardGoingAwayOrWaking && !skipHomeRevealAnimation) {
+                            && !keyguardGoingAwayOrWaking) {
                         mIsLauncherAnimating = true;
                         final boolean skipScalingAnimation =
                                 disableHomeAnimationWhenSlidingToDesk() && behindDesktop;
