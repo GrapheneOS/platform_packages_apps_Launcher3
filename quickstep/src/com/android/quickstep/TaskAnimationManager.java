@@ -24,6 +24,10 @@ import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.GestureState.STATE_END_TARGET_ANIMATION_FINISHED;
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_INITIALIZED;
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_STARTED;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DUAL_SHADE_ENABLED;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
 
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
@@ -495,11 +499,20 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
 
     public void onSystemUiFlagsChanged(@QuickStepContract.SystemUiStateFlags long lastSysUIFlags,
             @QuickStepContract.SystemUiStateFlags long newSysUIFlags) {
+        long isShadeExpandedFlagMask =
+                SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED | SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
+        boolean wasExpanded = (lastSysUIFlags & isShadeExpandedFlagMask) != 0;
+        boolean isExpanded = (newSysUIFlags & isShadeExpandedFlagMask) != 0;
+        boolean shadeBecameExpanded = !wasExpanded && isExpanded;
+
         boolean wasLocked = SystemUiFlagUtils.isLocked(lastSysUIFlags);
         boolean isLocked = SystemUiFlagUtils.isLocked(newSysUIFlags);
         boolean deviceBecomeLocked = !wasLocked && isLocked;
 
-        if (deviceBecomeLocked) {
+        boolean isDesktop = (newSysUIFlags & (SYSUI_STATE_DUAL_SHADE_ENABLED
+                | SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE)) != 0;
+
+        if ((shadeBecameExpanded && !isDesktop) || deviceBecomeLocked) {
             endLiveTile();
         }
     }
