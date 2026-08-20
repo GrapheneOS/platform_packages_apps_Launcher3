@@ -47,6 +47,7 @@ import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SplitTask
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.Task.TaskKey
+import com.android.window.flags.Flags.notifyRecentsMinimize
 import com.android.wm.shell.Flags.enableShellTopTaskTracking
 import com.android.wm.shell.recents.IRecentTasksListener
 import com.android.wm.shell.shared.ExtraTaskInfo
@@ -133,6 +134,11 @@ constructor(
                     mainThreadExecutor.execute {
                         topTaskTracker.handleTaskMovedToFront(taskToFront.baseGroupedTask.taskInfo1)
                     }
+                }
+
+                override fun onTaskMinimized(taskInfo: RunningTaskInfo) {
+                    if (!notifyRecentsMinimize()) return
+                    mainThreadExecutor.execute { topTaskTracker.handleTaskMinimized(taskInfo) }
                 }
 
                 override fun onTaskInfoChanged(taskInfo: RunningTaskInfo) {

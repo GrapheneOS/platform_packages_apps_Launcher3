@@ -24,11 +24,14 @@ import static com.android.launcher3.tapl.ImplicitCheck.TASKBAR;
 import static com.android.launcher3.tapl.ImplicitCheck.of;
 import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName;
 import static com.android.launcher3.util.ui.ActivityStartUtils.startExcludeFromRecentsTestActivity;
+import static com.android.window.flags.Flags.notifyRecentsMinimize;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
+
+import android.content.pm.PackageManager;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
@@ -127,6 +130,8 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     @NavigationModeSwitch(mode = NavigationModeSwitchRule.Mode.THREE_BUTTON)
     @PortraitLandscape
     public void testPressBackFromHomeOverviewReturnsToHome() {
+        assumeTrue(notifyRecentsMinimize()
+                || !mTargetContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC));
         startTestActivity(3);
         mLauncher.goHome().switchToOverview().pressBackToWorkspace();
     }
