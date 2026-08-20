@@ -905,6 +905,7 @@ flag {
   description: "Gates the performance experiment that disables full-page hardware layer caching and moves it to individual shortcuts and widgets during swipes."
   bug: "539409226"
 }
+
 flag {
   name: "enable_taskbar_dropped_pinned_apps_in_recents"
   namespace: "launcher"
@@ -961,6 +962,16 @@ flag {
   namespace: "launcher"
   description: "Enables a post-restore waiting window for widget id remapping to arrive."
   bug: "431948786"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "system_consume_long_press_nav"
+  namespace: "launcher"
+  description: "Consume long press touches on the navigation gesture bar and reinject quick taps to the underlying app"
+  bug: "548709706"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
