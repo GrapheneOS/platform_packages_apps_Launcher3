@@ -97,7 +97,7 @@ object KnownIssuesLogger {
      * Note: Restore metrics logging for [RestoreError.ZOMBIE_WIDGET] is handled downstream when
      * [LoaderCursor.markDeleted] is invoked in [WorkspaceItemProcessor].
      *
-     * See b/483187133 for context.
+     * See b/506381697 for context.
      */
     fun logZombieWidget(info: LauncherAppWidgetInfo) {
         val provider = info.providerName?.flattenToShortString() ?: "unknown"
