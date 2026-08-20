@@ -976,7 +976,6 @@ public class Launcher extends StatefulActivity<LauncherState>
         mModel.validateModelDataOnResume();
 
         DiscoveryBounce.showForHomeIfNeeded(this);
-        mAppWidgetHolder.setActivityResumed(true);
 
         // Listen for IME changes to keep state up to date.
         getRootView().setWindowInsetsAnimationCallback(
@@ -1138,8 +1137,6 @@ public class Launcher extends StatefulActivity<LauncherState>
         mDragController.cancelDrag();
         mLastTouchUpTimeNs = -1;
         mDropTargetBar.animateToVisibility(false);
-
-        mAppWidgetHolder.setActivityResumed(false);
     }
 
     /**
@@ -1618,7 +1615,6 @@ public class Launcher extends StatefulActivity<LauncherState>
         mModel.removeCallbacks(modelCallbacks);
         mRotationHelper.destroy();
 
-        mAppWidgetHolder.stopListening();
         mAppWidgetHolder.destroy();
         mWidgetVisibilityTracker.destroy();
         mWidgetPickerDataProvider.destroy();

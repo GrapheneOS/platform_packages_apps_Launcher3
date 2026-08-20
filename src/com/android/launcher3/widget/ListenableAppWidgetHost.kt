@@ -18,6 +18,7 @@ package com.android.launcher3.widget
 
 import android.appwidget.AppWidgetEvent
 import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.util.SparseArray
@@ -28,6 +29,7 @@ import androidx.core.util.getOrPut
 import androidx.core.util.valueIterator
 import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.R
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
@@ -40,12 +42,12 @@ import java.util.WeakHashMap
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 
-open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
-    AppWidgetHost(ctx, hostId) {
+class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) : AppWidgetHost(ctx, hostId) {
 
+    private val widgetsEnabled = ctx.resources.getBoolean(R.bool.config_widgets_enabled)
     private val listeners = SparseArray<HostListenerDelegate>()
 
-    public val holders = mutableListOf<LauncherWidgetHolder>()
+    val holders = mutableListOf<LauncherWidgetHolder>()
 
     private val providersChangedRunnable = Runnable {
         holders.forEach { holder ->
@@ -73,10 +75,17 @@ open class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) :
         }
     }
 
+    override fun startListening() {
+        if (widgetsEnabled) super.startListening()
+    }
+
     override fun stopListening() {
         super.stopListening()
         MAIN_EXECUTOR.handler.removeCallbacks(providersChangedRunnable)
     }
+
+    override fun allocateAppWidgetId(): Int =
+        if (widgetsEnabled) super.allocateAppWidgetId() else AppWidgetManager.INVALID_APPWIDGET_ID
 
     override fun onAppWidgetRemoved(appWidgetId: Int) {
         // Route the call via model thread, in case it comes while a loader-bind is in progress
