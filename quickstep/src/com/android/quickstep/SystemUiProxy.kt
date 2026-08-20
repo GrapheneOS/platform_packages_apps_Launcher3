@@ -1499,6 +1499,11 @@ constructor(
         QuickStepContract.addInterface(dragAndDrop, out)
     }
 
+    fun notifyDoubleTapToSleep(x: Int, y: Int) =
+        executeWithErrorLog({ "Failed call notifyDoubleTapToSleep" }) {
+            systemUiProxy?.notifyDoubleTapToSleep(x, y)
+        }
+
     companion object {
         private const val TAG = "SystemUiProxy"
 
