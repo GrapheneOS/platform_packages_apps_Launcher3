@@ -86,10 +86,6 @@ public final class HomeAllApps extends AllApps {
         return new AllAppsAppIcon(mLauncher, icon);
     }
 
-    @Override
-    protected boolean hasSearchBox() {
-        return true;
-    }
 
     @Override
     protected int getAppsListRecyclerTopPadding() {

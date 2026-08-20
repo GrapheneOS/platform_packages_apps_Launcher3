@@ -106,7 +106,7 @@
     <string name="pin_prediction" msgid="4196423321649756498">"Prikvači predviđenu apl."</string>
     <string name="bubble" msgid="3072951361014076670">"Prikaži u oblačiću"</string>
     <string name="enable_app_lock" msgid="5606772593969266718">"Zaključavanje aplikacije"</string>
-    <string name="disable_app_lock" msgid="2252606435270354961">"Ukloni zaključavanje aplikacije"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"Ukloni zaklj. aplik."</string>
     <string name="widget_settings" msgid="5280157748464495511">"Postavke"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Dodaj na traku"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"Ukloni s trake"</string>
@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"Prikaži traku za pretraživanje"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"Na dnu početnog zaslona"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"Tražilica"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"Nema"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Opcije za razvojne programere"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"Dodaj ikone aplikacija na početni zaslon"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"Dodaj nove aplikacije na početni zaslon"</string>

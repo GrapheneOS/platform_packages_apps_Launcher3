@@ -40,7 +40,7 @@
     <string name="always_show_taskbar" msgid="6488968371572652515">"టాస్క్‌బార్‌ను నిరంతరం చూపండి"</string>
     <string name="save_app_pair" msgid="5647523853662686243">"యాప్ పెయిర్‌ను సేవ్ చేయండి"</string>
     <string name="app_pair_default_title" msgid="4045241727446873529">"<xliff:g id="APP1">%1$s</xliff:g> | <xliff:g id="APP2">%2$s</xliff:g>"</string>
-    <string name="app_pair_unlaunchable_at_screen_size" msgid="3446551575502685376">"ఈ పరికరంలో ఈ యాప్ పెయిర్ సపోర్ట్ చేయదు"</string>
+    <string name="app_pair_unlaunchable_at_screen_size" msgid="3446551575502685376">"ఈ డివైజ్‌లో ఈ యాప్ పెయిర్ సపోర్ట్ చేయదు"</string>
     <string name="app_pair_needs_unfold" msgid="4588897528143807002">"ఈ యాప్ పెయిర్‌ను ఉపయోగించడానికి డివైజ్‌ను అన్‌ఫోల్డ్ చేయండి"</string>
     <string name="app_pair_not_available" msgid="3556767440808032031">"యాప్ పెయిర్ అందుబాటులో లేదు"</string>
     <string name="long_press_widget_to_add" msgid="3587712543577675817">"విడ్జెట్‌ను తరలించడానికి తాకి &amp; నొక్కి ఉంచండి."</string>
@@ -195,8 +195,7 @@
     <string name="title_show_search_bar" msgid="742968698681995986">"సెర్చ్ బార్‌ను చూడండి"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"మీ మొదటి స్క్రీన్ దిగువున"</string>
     <string name="search_provider_title" msgid="8171139293335758722">"సెర్చ్ ఇంజిన్"</string>
-    <!-- no translation found for search_provider_none (1357701762497202598) -->
-    <skip />
+    <string name="search_provider_none" msgid="1357701762497202598">"ఏదీ వద్దు"</string>
     <string name="developer_options_title" msgid="700788437593726194">"డెవలపర్ ఆప్షన్‌లు"</string>
     <string name="auto_add_shortcuts_label" msgid="4926805029653694105">"యాప్ చిహ్నాలను మొదటి స్క్రీన్‌కు జోడించండి"</string>
     <string name="add_new_apps_to_home_screen" msgid="2360872361307835304">"మొదటి స్క్రీన్‌కు కొత్త యాప్‌లను జోడించండి"</string>

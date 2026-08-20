@@ -352,6 +352,8 @@ public class DragController implements DragDriver.EventListener, TouchController
 
         mDragObject.dragSource = source;
         mDragObject.dragInfo = dragInfo;
+        mDragObject.resizeParams = view != null
+                ? ResizeParams.forView(view) : ResizeParams.forItemInfo(dragInfo);
         mDragObject.originalDragInfo = dragInfo;
         dragView.setHasDragOffset(
                 mOptions.startDragOffset.x != 0 || mOptions.startDragOffset.y != 0);

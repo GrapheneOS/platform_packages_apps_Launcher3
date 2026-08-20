@@ -89,7 +89,7 @@ constructor(
         // NOTE: We currently only support files dragged from other apps. If the home screen files
         // feature is disabled, we won't be able to handle the drag payload so we can safely ignore
         // the event. Note that files are represented as content URIs.
-        if (!isHomeScreenFilesFeatureEnabled || !description.containsContentUri()) {
+        if (!isHomeScreenFilesFeatureEnabled || !description.hasContentUri()) {
             return false
         }
 

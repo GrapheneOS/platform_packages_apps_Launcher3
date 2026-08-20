@@ -38,6 +38,7 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.MutableListenableRef
+import com.android.quickstep.HomeVisibilityState
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_AWAKE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_WAKEFULNESS_TRANSITION
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags
@@ -299,6 +300,7 @@ class TaskbarLauncherStateControllerTest {
         val launcherInteractor =
             spy(LauncherInteractor(quickstepLauncher, mock())) {
                 doReturn(dp).whenever(mock).getDeviceProfile()
+                doReturn(HomeVisibilityState()).whenever(mock).homeVisibilityState
             }
         val controllers = taskbarUnitTestRule.activityContext.controllers
         runOnTaskbarUiThreadSync {

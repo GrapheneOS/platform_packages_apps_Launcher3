@@ -31,10 +31,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Alarm
 import com.android.launcher3.BubbleTextView
-import com.android.launcher3.anim.AnimatedFloat
 import com.android.launcher3.DragSource
-import com.android.launcher3.Launcher
 import com.android.launcher3.DropTarget.DragObject
+import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
@@ -46,6 +45,7 @@ import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_SYSTEM_DRAG
 import com.android.launcher3.OnAlarmListener
 import com.android.launcher3.R
+import com.android.launcher3.anim.AnimatedFloat
 import com.android.launcher3.celllayout.board.FolderPoint
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
@@ -66,9 +66,9 @@ import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.touch.CustomEventsTouchHandler
+import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestActivityContext
-import com.android.launcher3.util.MultiPropertyFactory
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertNotNull
@@ -79,15 +79,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.times
-import org.mockito.kotlin.spy
-import org.mockito.kotlin.whenever
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 /** Tests for [Folder] */
 @SmallTest
@@ -206,9 +206,7 @@ class FolderTest {
         val shouldAnimateOpenResult = folder.shouldAnimateOpen(null)
 
         assertFalse(shouldAnimateOpenResult)
-        assertFalse(
-            folder.shouldAnimateOpen(arrayListOf<ItemInfo>(mock<ItemInfo>()))
-        )
+        assertFalse(folder.shouldAnimateOpen(arrayListOf<ItemInfo>(mock<ItemInfo>())))
     }
 
     @Test
@@ -436,11 +434,7 @@ class FolderTest {
         folder.folderName = mock<FolderNameEditText>()
 
         val result =
-            folder.onEditorAction(
-                mock<TextView>(),
-                EditorInfo.IME_ACTION_DONE,
-                mock<KeyEvent>(),
-            )
+            folder.onEditorAction(mock<TextView>(), EditorInfo.IME_ACTION_DONE, mock<KeyEvent>())
 
         assertTrue(result)
         verify(folder.folderName, times(1)).dispatchBackKey()
@@ -451,11 +445,7 @@ class FolderTest {
         folder.folderName = mock<FolderNameEditText>()
 
         val result =
-            folder.onEditorAction(
-                mock<TextView>(),
-                EditorInfo.IME_ACTION_NONE,
-                mock<KeyEvent>(),
-            )
+            folder.onEditorAction(mock<TextView>(), EditorInfo.IME_ACTION_NONE, mock<KeyEvent>())
 
         assertFalse(result)
         verify(folder.folderName, times(0)).dispatchBackKey()
@@ -1032,11 +1022,12 @@ class FolderTest {
 
         assertNotNull(targetPair)
         assertEquals(folderIcon, targetPair.first)
-        val expectedStringRes = if (HomeScreenFilesUtils.isFeatureEnabled) {
-            R.string.app_group_closed
-        } else {
-            R.string.folder_closed
-        }
+        val expectedStringRes =
+            if (HomeScreenFilesUtils.isFeatureEnabled) {
+                R.string.app_group_closed
+            } else {
+                R.string.folder_closed
+            }
         assertEquals(folder.context.getString(expectedStringRes), targetPair.second)
     }
 
@@ -1055,9 +1046,15 @@ class FolderTest {
         folder.setIsOpen(true)
 
         // Mock mBlurBackgroundHelper using reflection to avoid NPE in closeComplete()
-        val blurField = com.android.launcher3.folder.Folder::class.java.getDeclaredField("mBlurBackgroundHelper")
+        val blurField =
+            com.android.launcher3.folder.Folder::class
+                .java
+                .getDeclaredField("mBlurBackgroundHelper")
         blurField.isAccessible = true
-        blurField.set(folder, org.mockito.kotlin.mock<com.android.launcher3.util.BlurBackgroundHelper>())
+        blurField.set(
+            folder,
+            org.mockito.kotlin.mock<com.android.launcher3.util.BlurBackgroundHelper>(),
+        )
 
         // Mock mFolderName and its text alpha property to avoid NPE in closeComplete()
         val mockFolderName = mock<BubbleTextView>()
@@ -1073,10 +1070,11 @@ class FolderTest {
 
         verify(folderIcon).visibility = View.VISIBLE
         verify(folderIcon).requestFocus()
-        verify(folderIcon).performAccessibilityAction(
-            eq(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS),
-            anyOrNull()
-        )
+        verify(folderIcon)
+            .performAccessibilityAction(
+                eq(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS),
+                anyOrNull(),
+            )
     }
 
     fun createFolderInCell(folderPoint: FolderPoint, paramScreenId: Int): FolderInfo =
@@ -1087,8 +1085,6 @@ class FolderTest {
             cellY = folderPoint.coord.y
             spanY = 1
             spanX = 1
-            minSpanX = 1
-            minSpanY = 1
             setOption(FolderInfo.FLAG_MULTI_PAGE_ANIMATION, true, null)
             for (i in 0 until folderPoint.numberIconsInside) {
                 add(getDefaultWorkspaceItem(paramScreenId))
@@ -1102,8 +1098,6 @@ class FolderTest {
             screenId = paramScreenId
             spanY = 1
             spanX = 1
-            minSpanX = 1
-            minSpanY = 1
             container = LauncherSettings.Favorites.CONTAINER_DESKTOP
         }
 

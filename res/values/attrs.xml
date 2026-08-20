@@ -52,6 +52,9 @@
     <attr name="desktopTaskBackgroundColor" format="color" />
     <attr name="desktopTaskBackgroundColorFallback" format="color" />
     <attr name="desktopTaskBackgroundColorBlur" format="color" />
+    <attr name="desktopTaskForegroundColor" format="color" />
+    <attr name="desktopTaskForegroundColorFallback" format="color" />
+    <attr name="desktopTaskForegroundColorBlur" format="color" />
     <attr name="overviewActionsContainerStyle" format="reference" />
     <attr name="overviewActionButtonStyle" format="reference" />
     <attr name="addDesktopButtonBackgroundDrawable" format="reference" />

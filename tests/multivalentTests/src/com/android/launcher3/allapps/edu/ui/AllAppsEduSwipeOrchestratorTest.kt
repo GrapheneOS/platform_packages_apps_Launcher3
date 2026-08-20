@@ -99,7 +99,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testShowTip_afterTwoSwipesOnLastPage() {
+    fun showTip_afterTwoSwipesOnLastPage() {
         swipeOnLastPage()
 
         assertTipNotShown()
@@ -110,7 +110,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testNotShowTip_twiceInSameDay() {
+    fun notShowTip_twiceInSameDay() {
         swipeOnLastPage()
         swipeOnLastPage()
         assertTipShown()
@@ -126,7 +126,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testShowTip_againAfterOneDay() {
+    fun showTip_againAfterOneDay() {
         val now = System.currentTimeMillis()
         val old1 = now - 2.days.inWholeMilliseconds // 2 days ago, so > 1 day
         val timestamps = "$old1"
@@ -141,7 +141,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testShowTip_againAfterOneWeek() {
+    fun showTip_againAfterOneWeek() {
         val now = System.currentTimeMillis()
         val old1 = now - 8.days.inWholeMilliseconds // 8 days ago
         val old2 = now - 9.days.inWholeMilliseconds // 9 days ago
@@ -157,7 +157,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testNotShowTip_ifNegativeFeedbackSelected() {
+    fun notShowTip_ifNegativeFeedbackSelected() {
         scenario.executeOnLauncher { l ->
             l.getSharedPreferences(AllAppsEduPrefs.PREF_NAME, Context.MODE_PRIVATE)
                 .edit()
@@ -172,7 +172,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testNotShowTip_ifDeviceTooOld() {
+    fun notShowTip_ifDeviceTooOld() {
         scenario.executeOnLauncher { l: QuickstepLauncher ->
             val oldTime = System.currentTimeMillis() - 15.days.inWholeMilliseconds
             prefs.put(LauncherPrefs.NON_RESTORED_INITIAL_TIMESTAMP, oldTime)
@@ -185,7 +185,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testNotShowTip_ifAllAppsHistoryTooHigh() {
+    fun notShowTip_ifAllAppsHistoryTooHigh() {
         scenario.executeOnLauncher { l: QuickstepLauncher ->
             OnboardingPrefs.ALL_APPS_VISITED_COUNT.set(5, l)
         }
@@ -197,7 +197,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testNotShowTip_ifLifetimeLimitReached() {
+    fun notShowTip_ifLifetimeLimitReached() {
         val now = System.currentTimeMillis()
         val old1 = now - 10.days.inWholeMilliseconds
         val old2 = now - 11.days.inWholeMilliseconds
@@ -214,7 +214,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testNotShowTip_ifDailyLimitReached() {
+    fun notShowTip_ifDailyLimitReached() {
         val now = System.currentTimeMillis()
         val timestamps = "$now"
         scenario.executeOnLauncher { l: QuickstepLauncher ->
@@ -228,7 +228,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testNotShowTip_ifWeeklyLimitReached() {
+    fun notShowTip_ifWeeklyLimitReached() {
         val now = System.currentTimeMillis()
         val old1 = now - 2.days.inWholeMilliseconds
         val old2 = now - 3.days.inWholeMilliseconds
@@ -244,7 +244,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testNotShowTip_ifMaxSwipeIntervalExceeded() {
+    fun notShowTip_ifMaxSwipeIntervalExceeded() {
         swipeOnLastPage()
         Thread.sleep(3500)
         swipeOnLastPage()
@@ -258,7 +258,7 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testOverscrollAttempt_resetsSwipeCountAfterInterval() {
+    fun overscrollAttempt_resetsSwipeCountAfterInterval() {
         swipeOnLastPage()
         Thread.sleep(3500)
         swipeOnLastPage()
@@ -267,11 +267,37 @@ class AllAppsEduSwipeOrchestratorTest {
     }
 
     @Test
-    fun testOverscrollAttempt_resetsSwipeCountAfterActivityStopped() {
+    fun overscrollAttempt_resetsSwipeCountAfterActivityStopped() {
         swipeOnLastPage()
 
         scenario.executeOnLauncher { l ->
             orchestrator.onActivityStopped(l)
+        }
+
+        swipeOnLastPage()
+
+        assertTipNotShown()
+    }
+
+    @Test
+    fun overscrollAttempt_resetsSwipeCountAfterActivityPaused() {
+        swipeOnLastPage()
+
+        scenario.executeOnLauncher { l ->
+            orchestrator.onActivityPaused(l)
+        }
+
+        swipeOnLastPage()
+
+        assertTipNotShown()
+    }
+
+    @Test
+    fun overscrollAttempt_resetsSwipeCountAfterWindowFocusLost() {
+        swipeOnLastPage()
+
+        scenario.executeOnLauncher { _ ->
+            orchestrator.resetTimestamps()
         }
 
         swipeOnLastPage()

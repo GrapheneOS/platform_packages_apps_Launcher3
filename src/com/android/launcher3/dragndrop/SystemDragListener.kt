@@ -117,17 +117,16 @@ constructor(
      * @param screenPos The start position for the sequence.
      * @return The drag view for the sequence if started successfully.
      */
-    fun startDrag(screenPos: Point): DragView? =
-        params?.run {
-            startDrag(
-                /*previewRect=*/ Rect(),
-                /*previewBitmapWidth=*/ 0,
-                /*previewViewWidth=*/ 0,
-                screenPos,
-                dragOptions,
-            )
-            dragView
-        }
+    fun startDrag(screenPos: Point): DragView? = params?.run {
+        startDrag(
+            /*previewRect=*/ Rect(),
+            /*previewBitmapWidth=*/ 0,
+            /*previewViewWidth=*/ 0,
+            screenPos,
+            dragOptions,
+        )
+        dragView
+    }
 
     override fun onDrag(event: DragEvent): Boolean {
         val systemDragItemInfo = params?.dragInfo as? SystemDragItemInfo
@@ -306,7 +305,7 @@ constructor(
         val itemType = getTypeForItem(this)
         return when {
             itemType != null -> itemType
-            apiWrapper.containsContentUri(this) == true -> ITEM_TYPE_FILE_SYSTEM_FILE
+            apiWrapper.hasContentUri(this) == true -> ITEM_TYPE_FILE_SYSTEM_FILE
             else -> ITEM_TYPE_SYSTEM_DRAG
         }
     }

@@ -124,8 +124,7 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
                 @Override
                 public void onHomeVisibilityChanged(boolean isVisible,
                         boolean keyguardGoingAwayOrWaking,
-                        boolean behindDesktop,
-                        boolean skipHomeRevealAnimation) {
+                        boolean behindDesktop) {
 
                     getTaskbarUiThread().execute(
                             () -> {

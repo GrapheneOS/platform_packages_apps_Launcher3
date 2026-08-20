@@ -829,6 +829,7 @@ public abstract class RecentsView<
     @Inject RecentsViewRenderableUpdater.Factory mRenderableUpdaterFactory;
     protected final RecentsViewScrollEffects mScrollEffects;
 
+    @VisibleForTesting
     protected RecentsViewUtils mUtils;
     protected final RecentsDismissUtils mDismissUtils;
     protected final RecentsViewRenderableUpdater mRenderableUpdater;

@@ -56,8 +56,6 @@ public class PendingAddWidgetInfo extends PendingAddItemInfo {
 
         spanX = i.spanX;
         spanY = i.spanY;
-        minSpanX = i.minSpanX;
-        minSpanY = i.minSpanY;
         this.sourceContainer = this.container = container;
     }
 

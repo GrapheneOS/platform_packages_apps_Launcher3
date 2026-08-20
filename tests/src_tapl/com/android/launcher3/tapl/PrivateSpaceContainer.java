@@ -16,6 +16,8 @@
 
 package com.android.launcher3.tapl;
 
+import static com.android.launcher3.tapl.ImplicitCheck.ALL_APPS;
+
 import android.graphics.Point;
 import android.multiuser.Flags;
 
@@ -43,12 +45,14 @@ public final class PrivateSpaceContainer {
         mPrivateSpaceLocked = privateSpaceLocked;
 
         verifyHeaderIsPresent();
-        if (mPrivateSpaceLocked) {
-            verifyInstallAppButtonIsNotPresent();
-            verifyDividerIsNotPresent();
-        } else {
-            verifyInstallAppButtonIsPresent();
-            verifyDividerIsPresent();
+        if (mLauncher.isImplicitCheckEnabled(ALL_APPS)) {
+            if (mPrivateSpaceLocked) {
+                verifyInstallAppButtonIsNotPresent();
+                verifyDividerIsNotPresent();
+            } else {
+                verifyInstallAppButtonIsPresent();
+                verifyDividerIsPresent();
+            }
         }
     }
 

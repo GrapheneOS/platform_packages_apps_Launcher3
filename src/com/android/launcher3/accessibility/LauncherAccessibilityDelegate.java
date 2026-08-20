@@ -19,7 +19,6 @@ import android.appwidget.AppWidgetProviderInfo;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.Handler;
-import android.util.Log;
 import android.util.Pair;
 import android.view.KeyEvent;
 import android.view.View;
@@ -33,11 +32,11 @@ import com.android.launcher3.AppWidgetResizeFrameBase;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.ButtonDropTarget;
 import com.android.launcher3.CellLayout;
+import com.android.launcher3.FindSpaceOnWorkspace;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.PendingAddItemInfo;
 import com.android.launcher3.R;
-import com.android.launcher3.FindSpaceOnWorkspace;
 import com.android.launcher3.ShortcutAndWidgetContainer;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.automation.AutomationRepository;
@@ -62,12 +61,11 @@ import com.android.launcher3.popup.PopupContainer;
 import com.android.launcher3.popup.PopupData;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 import com.android.launcher3.touch.ItemLongClickListener;
-import com.android.launcher3.util.IntArray;
-import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.ShortcutUtil;
 import com.android.launcher3.util.Thunk;
 import com.android.launcher3.views.BubbleTextHolder;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
+import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 import com.android.launcher3.widget.PendingAddWidgetInfo;
 
 import java.util.ArrayList;
@@ -292,9 +290,14 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             return getSupportedResizeActions(
                     ((AppWidgetResizeFrameBase) host).getViewForAccessibility(), info);
         }
-        AppWidgetProviderInfo providerInfo = ((LauncherAppWidgetHostView) host).getAppWidgetInfo();
-        if (providerInfo == null) {
-            return actions;
+        LauncherAppWidgetProviderInfo providerInfo;
+        {
+            AppWidgetProviderInfo widgetInfo =
+                    ((LauncherAppWidgetHostView) host).getAppWidgetInfo();
+            if (widgetInfo == null) {
+                return actions;
+            }
+            providerInfo = LauncherAppWidgetProviderInfo.fromProviderInfo(mContext, widgetInfo);
         }
 
         ViewParent contentParent = host.getParent() instanceof DragView dragView
@@ -313,7 +316,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
                 actions.add(increaseWidthAction());
             }
 
-            if (info.spanX > info.minSpanX && info.spanX > 1) {
+            if (info.spanX > providerInfo.minSpanX && info.spanX > 1) {
                 actions.add(decreaseWidthAction());
             }
         }
@@ -324,7 +327,7 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
                 actions.add(increaseHeightAction());
             }
 
-            if (info.spanY > info.minSpanY && info.spanY > 1) {
+            if (info.spanY > providerInfo.minSpanY && info.spanY > 1) {
                 actions.add(decreaseHeightAction());
             }
         }

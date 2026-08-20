@@ -19,6 +19,7 @@ package com.android.launcher3.allapps.edu.ui
 import android.app.Activity
 import android.util.Log
 import android.view.MotionEvent
+import android.view.ViewTreeObserver
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherState
@@ -38,13 +39,27 @@ class AllAppsEduSwipeOrchestrator(private val launcher: Launcher) :
 
     private val prefs = LauncherPrefs.get(launcher)
 
+    private val windowFocusChangeListener =
+        ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (!hasFocus) {
+                reset()
+            }
+        }
+
     init {
         launcher.stateManager.addStateListener(this)
         launcher.registerActivityLifecycleCallbacks(this)
+        launcher.dragLayer.viewTreeObserver.addOnWindowFocusChangeListener(windowFocusChangeListener)
     }
 
     override fun onStateTransitionStart(toState: LauncherState) {
         if (toState != LauncherState.NORMAL) {
+            reset()
+        }
+    }
+
+    override fun onActivityPaused(activity: Activity) {
+        if (activity === launcher) {
             reset()
         }
     }
@@ -57,8 +72,7 @@ class AllAppsEduSwipeOrchestrator(private val launcher: Launcher) :
 
     override fun onActivityDestroyed(activity: Activity) {
         if (activity === launcher) {
-            launcher.stateManager.removeStateListener(this)
-            launcher.unregisterActivityLifecycleCallbacks(this)
+            unregister()
         }
     }
 
@@ -225,6 +239,11 @@ class AllAppsEduSwipeOrchestrator(private val launcher: Launcher) :
         launcher.workspace.setEndEdgeEffect(null)
         launcher.stateManager.removeStateListener(this)
         launcher.unregisterActivityLifecycleCallbacks(this)
+        if (launcher.dragLayer.viewTreeObserver.isAlive) {
+            launcher.dragLayer.viewTreeObserver.removeOnWindowFocusChangeListener(
+                windowFocusChangeListener
+            )
+        }
     }
 
     fun resetTimestamps() {

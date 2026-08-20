@@ -95,6 +95,7 @@ import com.android.launcher3.composelib.components.Direction;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.dragndrop.DragController.DragSessionListener;
 import com.android.launcher3.dragndrop.DragOptions;
+import com.android.launcher3.dragndrop.ResizeParams;
 import com.android.launcher3.dragndrop.SystemDragItemInfo;
 import com.android.launcher3.dragndrop.SystemDragItemInfo.ItemInfoPayload;
 import com.android.launcher3.dragndrop.SystemDragItemInfo.Payload;
@@ -1551,6 +1552,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (d.dragInfo instanceof SystemDragItemInfo systemDragInfo
                 && systemDragInfo.getPayload() instanceof ItemInfoPayload payload) {
             d.dragInfo = payload.getItemInfo();
+            d.resizeParams = ResizeParams.forItemInfo(d.dragInfo);
         }
 
         // If the icon was dropped while the page was being scrolled, we need to compute

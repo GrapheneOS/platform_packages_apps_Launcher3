@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.android.launcher3.allapps.search
 
 import android.content.Context
+import android.graphics.Insets
 import android.graphics.Rect
-import android.platform.test.flag.junit.SetFlagsRule
 import android.view.LayoutInflater
+import android.view.WindowInsets
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.ExtendedEditText
@@ -38,11 +38,17 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class FloatingSearchInputViewTest {
 
-    @get:Rule val setFlagsRule = SetFlagsRule()
     @get:Rule val context = TestActivityContext()
 
     private lateinit var vut: FloatingSearchInputView
     private lateinit var fakeAppsView: FakeAppsView
+
+    private val restingBottomMargin: Int
+        get() = context.resources.getDimensionPixelSize(R.dimen.floating_search_bar_bottom_margin)
+
+    private val imeBottomMargin: Int
+        get() =
+            context.resources.getDimensionPixelSize(R.dimen.floating_search_bar_bottom_margin_ime)
 
     private class FakeAppsView(context: TestActivityContext) :
         ActivityAllAppsContainerView<TestActivityContext>(context) {
@@ -91,14 +97,24 @@ class FloatingSearchInputViewTest {
     }
 
     @Test
-    fun isSearchQueryEmpty_whenEmptyOrNull_returnsTrue() {
+    fun isSearchQueryEmpty_whenNoText_returnsTrue() {
         assertThat(vut.isSearchQueryEmpty()).isTrue()
+    }
 
-        val editText = vut.getEditText()
-        editText?.setText("query")
+    @Test
+    fun isSearchQueryEmpty_whenTextPresent_returnsFalse() {
+        val editText = vut.getEditText()!!
+        editText.setText("test")
+
         assertThat(vut.isSearchQueryEmpty()).isFalse()
+    }
 
-        editText?.setText("")
+    @Test
+    fun isSearchQueryEmpty_whenTextCleared_returnsTrue() {
+        val editText = vut.getEditText()!!
+        editText.setText("test")
+        editText.setText("")
+
         assertThat(vut.isSearchQueryEmpty()).isTrue()
     }
 
@@ -157,5 +173,148 @@ class FloatingSearchInputViewTest {
         val editText = vut.getEditText()!!
         editText.setText("query")
         assertThat(vut.inZeroState()).isFalse()
+    }
+
+    /**
+     * In gesture navigation mode, WindowInsets.Type.systemBars() reports gesture bar insets at the
+     * window level. These are intentionally ignored for dynamic translation because gesture nav
+     * spacing is handled via layout positioning / [com.android.launcher3.Insettable.setInsets].
+     */
+    @Test
+    fun updateTranslationY_withSystemBarsInsets_remainsZero() {
+        val gestureBarHeight = 24
+        val insets =
+            WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.systemBars(), Insets.of(0, 0, 0, gestureBarHeight))
+                .build()
+
+        vut.updateTranslationY(insets)
+
+        assertThat(vut.translationY).isZero()
+    }
+
+    @Test
+    fun setInsets_withPositiveBottomInset_translatesUpward() {
+        val navBarHeight = 48
+        val insets = Rect(0, 0, 0, navBarHeight)
+
+        vut.setInsets(insets)
+
+        assertThat(vut.translationY).isEqualTo(-navBarHeight.toFloat())
+    }
+
+    @Test
+    fun updateTranslationY_withTappableElementInsets_translatesUpward() {
+        val threeButtonNavHeight = 48
+        val insets =
+            WindowInsets.Builder()
+                .setInsets(
+                    WindowInsets.Type.tappableElement(),
+                    Insets.of(0, 0, 0, threeButtonNavHeight),
+                )
+                .build()
+
+        vut.updateTranslationY(insets)
+
+        assertThat(vut.translationY).isEqualTo(-threeButtonNavHeight.toFloat())
+    }
+
+    @Test
+    fun updateTranslationY_whenImeTallerThanTappableElement_translatesWithImeMargin() {
+        val threeButtonNavHeight = 48
+        val imeHeight = 300
+        val insets =
+            WindowInsets.Builder()
+                .setInsets(
+                    WindowInsets.Type.tappableElement(),
+                    Insets.of(0, 0, 0, threeButtonNavHeight),
+                )
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, imeHeight))
+                .build()
+
+        vut.updateTranslationY(insets)
+
+        val expectedOffset = -(imeHeight + imeBottomMargin - restingBottomMargin).toFloat()
+        assertThat(vut.translationY).isEqualTo(expectedOffset)
+    }
+
+    @Test
+    fun updateTranslationY_whenImeShorterThanTappableElement_translatesByTappableElement() {
+        val threeButtonNavHeight = 48
+        val imeHeight = 30
+        val insets =
+            WindowInsets.Builder()
+                .setInsets(
+                    WindowInsets.Type.tappableElement(),
+                    Insets.of(0, 0, 0, threeButtonNavHeight),
+                )
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, imeHeight))
+                .build()
+
+        vut.updateTranslationY(insets)
+
+        assertThat(vut.translationY).isEqualTo(-threeButtonNavHeight.toFloat())
+    }
+
+    @Test
+    fun updateTranslationY_whenImeTallerThanSetInsets_translatesWithImeMargin() {
+        val navBarHeight = 48
+        val imeHeight = 300
+        vut.setInsets(Rect(0, 0, 0, navBarHeight))
+
+        val insets =
+            WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, imeHeight))
+                .build()
+
+        vut.updateTranslationY(insets)
+
+        val expectedOffset = -(imeHeight + imeBottomMargin - restingBottomMargin).toFloat()
+        assertThat(vut.translationY).isEqualTo(expectedOffset)
+    }
+
+    @Test
+    fun updateTranslationY_whenImeShorterThanSetInsets_translatesBySetInsets() {
+        val navBarHeight = 48
+        val imeHeight = 30
+        vut.setInsets(Rect(0, 0, 0, navBarHeight))
+
+        val insets =
+            WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, imeHeight))
+                .build()
+
+        vut.updateTranslationY(insets)
+
+        assertThat(vut.translationY).isEqualTo(-navBarHeight.toFloat())
+    }
+
+    @Test
+    fun onApplyWindowInsets_withImeInsets_updatesTranslationY() {
+        val imeHeight = 300
+        val insets =
+            WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, imeHeight))
+                .build()
+
+        vut.onApplyWindowInsets(insets)
+
+        val expectedOffset = -(imeHeight + imeBottomMargin - restingBottomMargin).toFloat()
+        assertThat(vut.translationY).isEqualTo(expectedOffset)
+    }
+
+    @Test
+    fun onKeyboardTranslationProgress_withImeInsets_updatesTranslationYAndReturnsTrue() {
+        val imeHeight = 250
+        val insets =
+            WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, imeHeight))
+                .build()
+
+        val handled = vut.onKeyboardTranslationProgress(insets)
+
+        val expectedOffset = -(imeHeight + imeBottomMargin - restingBottomMargin).toFloat()
+        assertThat(handled).isTrue()
+        assertThat(vut.translationY).isEqualTo(expectedOffset)
     }
 }

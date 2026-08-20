@@ -82,18 +82,20 @@
         <item name="workspaceSurfaceColor">@color/workspace_surface_color</item>
         <item name="dropTargetHoverTextColor">@color/drop_target_hover_text_color_light</item>
         <item name="dropTargetHoverButtonColor">@color/drop_target_hover_button_color_light</item>
-        <item name="overviewScrimColorFallback">@color/overview_scrim</item>
+        <item name="overviewScrimColorFallback">@color/customColorSurfaceEffect0Fallback</item>
         <item name="overviewScrimColorBlur">@color/overview_scrim_blur</item>
         <item name="overviewEmptyRecentsBackgroundColorBlur">@color/overview_empty_recents_background_color</item>
-        <item name="desktopTaskBackgroundColorFallback">@android:color/system_neutral2_300</item>
+        <item name="desktopTaskBackgroundColorFallback">@color/customColorSurfaceEffect0</item>
         <item name="desktopTaskBackgroundColorBlur">@color/desktop_task_background</item>
+        <item name="desktopTaskForegroundColorFallback">@color/customColorSurfaceEffect1</item>
+        <item name="desktopTaskForegroundColorBlur">@android:color/transparent</item>
         <item name="preloadIconAccentColor">@color/preload_icon_accent_color_light</item>
         <item name="preloadIconBackgroundColor">@color/preload_icon_background_color_light</item>
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:windowTranslucentNavigation">false</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
-        <item name="android:statusBarColor">#00000000</item>
-        <item name="android:navigationBarColor">#00000000</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:switchStyle">@style/SwitchStyle</item>
     </style>
 
@@ -149,7 +151,6 @@
         <item name="isMainColorDark">true</item>
         <item name="loadingIconColor">#99FFFFFF</item>
         <item name="iconOnlyShortcutColor">#B3FFFFFF</item>
-        <item name="overviewScrimColorFallback">@color/overview_scrim_dark</item>
         <item name="preloadIconAccentColor">@color/preload_icon_accent_color_dark</item>
         <item name="preloadIconBackgroundColor">@color/preload_icon_background_color_dark</item>
     </style>

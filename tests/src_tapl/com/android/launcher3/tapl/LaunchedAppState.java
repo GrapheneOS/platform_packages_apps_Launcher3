@@ -16,6 +16,7 @@
 
 package com.android.launcher3.tapl;
 
+import static com.android.launcher3.tapl.ImplicitCheck.TASKBAR;
 import static com.android.launcher3.tapl.LauncherInstrumentation.DEFAULT_POLL_INTERVAL;
 import static com.android.launcher3.tapl.LauncherInstrumentation.DESKTOP_MODE_CAPTION_RES_ID;
 import static com.android.launcher3.tapl.LauncherInstrumentation.SYSTEMUI_PACKAGE;
@@ -70,9 +71,11 @@ public final class LaunchedAppState extends Background {
     LaunchedAppState(LauncherInstrumentation launcher, boolean inDesktopMode) {
         super(launcher);
         verifyActiveContainer();
-        if (inDesktopMode) {
-            mLauncher.assertTrue("Taskbar should be persistent in desktop mode",
-                    !mLauncher.getLauncherProcessInfo().isTransientTaskbar());
+        if (mLauncher.isImplicitCheckEnabled(TASKBAR)) {
+            if (inDesktopMode) {
+                mLauncher.assertTrue("Taskbar should be persistent in desktop mode",
+                        !mLauncher.getLauncherProcessInfo().isTransientTaskbar());
+            }
         }
     }
 
