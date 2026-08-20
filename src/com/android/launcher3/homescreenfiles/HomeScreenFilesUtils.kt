@@ -67,7 +67,11 @@ class HomeScreenFilesUtils {
         /** Returns `true` if the feature to show files on the home screen is enabled. */
         @JvmStatic
         val isFeatureEnabled: Boolean by lazy {
-            showFilesOnHomeScreen() && Environment.isExternalStorageManager()
+            showFilesOnHomeScreen() &&
+                runCatching(Environment::isExternalStorageManager).getOrElse { exception ->
+                    Log.e(TAG, "Failed to check external storage manager", exception)
+                    false
+                }
         }
 
         /** Returns whether an [itemType] represents a file system item. */

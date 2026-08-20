@@ -21,11 +21,13 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Environment
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags.FLAG_ENABLE_HOME_SCREEN_FILES_COPY_PASTE
+import com.android.launcher3.Flags.FLAG_SHOW_FILES_ON_HOME_SCREEN
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FILE
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FILE_SYSTEM_FOLDER
@@ -36,18 +38,22 @@ import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYST
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_DISABLED_FILE_SYSTEM_ITEM_PLACEHOLDER
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ApiWrapper
+import com.android.launcher3.util.LauncherMultivalentJUnit
+import com.android.launcher3.util.LauncherMultivalentJUnit.Companion.isRunningInRobolectric
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.StaticMockRule
+import com.android.launcher3.util.StaticMockRule.Companion.staticMockHelper
 import com.android.launcher3.util.rule.setFlags
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
-import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -56,12 +62,14 @@ import org.mockito.kotlin.whenever
 
 /** Tests for [HomeScreenFilesUtils]. */
 @SmallTest
-@RunWith(AndroidJUnit4::class)
+@RunWith(LauncherMultivalentJUnit::class)
 @MutatedComponent(target = LauncherAppComponent::class)
 class HomeScreenFilesUtilsTest {
 
+    private val environment = staticMockHelper<Environment>()
+
     @get:Rule(order = 1) val flags = SetFlagsRule()
-    @get:Rule(order = 2) val mockito = MockitoJUnit.rule()
+    @get:Rule(order = 2) val mockito = StaticMockRule(environment)
     @get:Rule(order = 3) val app = SandboxApplication()
 
     @BindValue @Mock lateinit var apiWrapper: ApiWrapper
@@ -71,6 +79,20 @@ class HomeScreenFilesUtilsTest {
     @Before
     fun setUp() {
         app.initDaggerComponent(mutatedComponentBuilder())
+    }
+
+    @Test
+    @EnableFlags(FLAG_SHOW_FILES_ON_HOME_SCREEN)
+    fun testIsFeatureEnabledHandlesExceptions() {
+        // NOTE: [HomeScreenFilesUtils.isFeatureEnabled] is lazily computed and statically cached so
+        // it can only be re-evaluated for testing purposes in Robolectric.
+        Assume.assumeTrue(isRunningInRobolectric)
+
+        environment
+            .whenever { Environment.isExternalStorageManager() }
+            .thenThrow(RuntimeException())
+
+        assertThat(HomeScreenFilesUtils.isFeatureEnabled).isFalse()
     }
 
     @Test
