@@ -92,6 +92,7 @@ import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statehandlers.DesktopVisibilityController.DesktopVisibilityListener;
 import com.android.launcher3.statemanager.StatefulActivity;
 import com.android.launcher3.taskbar.TaskbarNavButtonController.TaskbarNavButtonCallbacks;
+import com.android.launcher3.taskbar.customization.TaskbarFeatureEvaluator;
 import com.android.launcher3.taskbar.unfold.NonDestroyableScopedUnfoldTransitionProgressProvider;
 import com.android.launcher3.util.ListenableStream;
 import com.android.launcher3.util.LockedUserState;
@@ -180,6 +181,7 @@ public class TaskbarManagerImpl {
 
     private final DisplayModel<PerDisplayTaskbarResource> mResources;
     private final PerDisplayRepository<PerDisplayComponent> mPerDisplayComponentRepo;
+    private final PerDisplayRepository<TaskbarFeatureEvaluator> mTaskbarFeatureEvaluatorRepo;
 
     private @Nullable ActivityInteractor mActivityInteractor;
     private @Nullable RecentsViewContainerInteractor mRecentsViewContainerInteractor;
@@ -348,7 +350,8 @@ public class TaskbarManagerImpl {
             ActivityManagerWrapper activityManagerWrapper,
             DesktopState desktopState,
             PerDisplayRepository<PerDisplayComponent> perDisplayComponentRepo,
-            ActiveTrackpadList activeTrackpadList) {
+            ActiveTrackpadList activeTrackpadList,
+            PerDisplayRepository<TaskbarFeatureEvaluator> taskbarFeatureEvaluatorRepo) {
         Preconditions.assertTaskbarUiThread();
         mBaseContext = context;
         mPrimaryDisplayId = mBaseContext.getDisplayId();
@@ -361,6 +364,7 @@ public class TaskbarManagerImpl {
         mActivityManagerWrapper = activityManagerWrapper;
         mDesktopState = desktopState;
         mPerDisplayComponentRepo = perDisplayComponentRepo;
+        mTaskbarFeatureEvaluatorRepo = taskbarFeatureEvaluatorRepo;
 
         // Only initialize this context when the user is truly locked. Thus, check unlock state
         // separately from mUserUnlocked, which starts at false until TIS calls onUserUnlocked().
@@ -1231,6 +1235,12 @@ public class TaskbarManagerImpl {
                 resource.debugMsg("createTaskbarActivityContext: display null");
                 return null;
             }
+            TaskbarFeatureEvaluator taskbarFeatureEvaluator =
+                    mTaskbarFeatureEvaluatorRepo.get(displayId);
+            if (taskbarFeatureEvaluator == null) {
+                resource.debugMsg("createTaskbarActivityContext: taskbarFeatureEvaluator null");
+                return null;
+            }
 
             Context navigationBarPanelContext = mBaseContext.createWindowContext(display,
                     TYPE_NAVIGATION_BAR_PANEL, null);
@@ -1245,7 +1255,7 @@ public class TaskbarManagerImpl {
                             dp, resource.getNavButtonController(), mUnfoldProgressProvider,
                             !resource.isExternalDisplay(), getPrimaryDisplayId(),
                             mSystemUiProxy, mActivityManagerWrapper, mDesktopState,
-                            mWeakTaskbarProvider);
+                            mWeakTaskbarProvider, taskbarFeatureEvaluator);
             mAmbientCueRepository = taskbarActivityContext.getControllers().cueBarController
                     .getAmbientCueRepository();
             return taskbarActivityContext;

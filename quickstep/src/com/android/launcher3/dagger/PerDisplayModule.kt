@@ -273,7 +273,7 @@ object PerDisplayScopedProviderModule {
     fun provideTaskbarFeatureEvaluator(
         @DisplayId displayId: Int,
         repo: PerDisplayRepository<TaskbarFeatureEvaluator>,
-    ): TaskbarFeatureEvaluator = requireNotNull(repo[displayId])
+    ): TaskbarFeatureEvaluator = repo.getOrDefault(displayId)
 }
 
 /**
