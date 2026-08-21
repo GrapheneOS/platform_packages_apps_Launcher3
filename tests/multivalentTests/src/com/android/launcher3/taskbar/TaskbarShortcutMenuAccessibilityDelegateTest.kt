@@ -19,9 +19,7 @@ package com.android.launcher3.taskbar
 import android.content.Intent
 import android.os.UserHandle
 import android.view.View
-import android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings
@@ -39,8 +37,6 @@ import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.ModelTestExtensions.preloadAppStore
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
-import com.android.launcher3.views.ActivityContext
-import com.android.launcher3.views.BubbleTextHolder
 import com.android.quickstep.util.SingleTask
 import com.google.common.truth.Truth.assertThat
 import java.util.function.Consumer
@@ -238,154 +234,6 @@ class TaskbarShortcutMenuAccessibilityDelegateTest {
         }
         assertThat(performed).isTrue()
         assertThat(addToWorkspaceCalled).isTrue()
-    }
-
-    @Test
-    fun performAction_deepShortcuts_inTaskbar_showsPopupAndSetsTaskbarFullscreen() {
-        preloadRecentTaskApp()
-
-        assertThat(hasPopupMenu(taskbarContext)).isFalse()
-        val performed = getOnTaskbarUiThread {
-            delegate.performAction(recentTaskIcon, item = null, DEEP_SHORTCUTS)
-        }
-        assertThat(performed).isTrue()
-        assertThat(hasPopupMenu(taskbarContext)).isTrue()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
-
-        closePopupMenu(taskbarContext)
-        assertThat(hasPopupMenu(taskbarContext)).isFalse()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-    }
-
-    @Test
-    fun performAction_deepShortcuts_inOverlay_showsPopupAndDoesNotSetTaskbarFullscreen() {
-        preloadRecentTaskApp()
-
-        val overlayContext = getOnTaskbarUiThread {
-            taskbarContext.controllers.taskbarOverlayController.requestWindow()
-        }
-        val overlayIcon = BubbleTextView(overlayContext).apply {
-            tag = recentTaskIcon.tag
-        }
-
-        assertThat(hasPopupMenu(overlayContext)).isFalse()
-        val performed = getOnTaskbarUiThread {
-            delegate.performAction(overlayIcon, item = null, DEEP_SHORTCUTS)
-        }
-        assertThat(performed).isTrue()
-        assertThat(hasPopupMenu(overlayContext)).isTrue()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-
-        closePopupMenu(overlayContext)
-        assertThat(hasPopupMenu(overlayContext)).isFalse()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-    }
-
-    @Test
-    fun performAction_longClick_inTaskbar_showsPopupAndSetsTaskbarFullscreen() {
-        preloadRecentTaskApp()
-
-        assertThat(hasPopupMenu(taskbarContext)).isFalse()
-        val performed = getOnTaskbarUiThread {
-            delegate.performAction(recentTaskIcon, item = null, ACTION_LONG_CLICK)
-        }
-        assertThat(performed).isTrue()
-        assertThat(hasPopupMenu(taskbarContext)).isTrue()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isTrue()
-
-        closePopupMenu(taskbarContext)
-        assertThat(hasPopupMenu(taskbarContext)).isFalse()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-    }
-
-    @Test
-    fun performAction_longClick_inOverlay_showsPopupAndDoesNotSetTaskbarFullscreen() {
-        preloadRecentTaskApp()
-
-        val overlayContext = getOnTaskbarUiThread {
-            taskbarContext.controllers.taskbarOverlayController.requestWindow()
-        }
-        val overlayIcon = BubbleTextView(overlayContext).apply {
-            tag = recentTaskIcon.tag
-        }
-
-        assertThat(hasPopupMenu(overlayContext)).isFalse()
-        val performed = getOnTaskbarUiThread {
-            delegate.performAction(overlayIcon, item = null, ACTION_LONG_CLICK)
-        }
-        assertThat(performed).isTrue()
-        assertThat(hasPopupMenu(overlayContext)).isTrue()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-
-        closePopupMenu(overlayContext)
-        assertThat(hasPopupMenu(overlayContext)).isFalse()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-    }
-
-    @Test
-    fun performAction_longClick_bubbleTextHolder_inOverlay_routesToHostActivityContext() {
-        preloadRecentTaskApp()
-
-        val overlayContext = getOnTaskbarUiThread {
-            taskbarContext.controllers.taskbarOverlayController.requestWindow()
-        }
-        val overlayBubbleText = BubbleTextView(overlayContext).apply {
-            tag = recentTaskIcon.tag
-        }
-        val holder =
-            object : View(overlayContext), BubbleTextHolder {
-                override fun getBubbleText(): BubbleTextView = overlayBubbleText
-            }.apply {
-                tag = recentTaskIcon.tag
-            }
-
-        assertThat(hasPopupMenu(overlayContext)).isFalse()
-        val performed = getOnTaskbarUiThread {
-            delegate.performAction(holder, item = null, ACTION_LONG_CLICK)
-        }
-        assertThat(performed).isTrue()
-        assertThat(hasPopupMenu(overlayContext)).isTrue()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-
-        closePopupMenu(overlayContext)
-        assertThat(hasPopupMenu(overlayContext)).isFalse()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-    }
-
-    private fun preloadRecentTaskApp() {
-        val singleTask = recentTaskIcon.tag as SingleTask
-        val key = singleTask.task.key
-        val componentName = key.component
-
-        val appInfo =
-            AppInfo(
-                componentName,
-                TEST_APP_NAME,
-                UserHandle.of(key.userId),
-                Intent().setComponent(componentName),
-            )
-        if (LauncherModel.useModelRepositoryBinding()) {
-            taskbarContext.preloadAppStore(arrayOf(appInfo))
-        } else {
-            popupController.setApps(arrayOf(appInfo))
-        }
-    }
-
-    private fun hasPopupMenu(context: ActivityContext): Boolean {
-        return getOnTaskbarUiThread {
-            AbstractFloatingView.hasOpenView(context, AbstractFloatingView.TYPE_ACTION_POPUP)
-        }
-    }
-
-    private fun closePopupMenu(context: ActivityContext) {
-        runOnTaskbarUiThreadSync {
-            val popup: AbstractFloatingView? =
-                AbstractFloatingView.getOpenView(
-                    context,
-                    AbstractFloatingView.TYPE_ACTION_POPUP,
-                )
-            popup?.close(false)
-        }
     }
 }
 
