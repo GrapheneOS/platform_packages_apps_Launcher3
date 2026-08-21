@@ -76,6 +76,7 @@ import com.android.quickstep.util.SplitTask
 import com.android.quickstep.util.binder.OneWayBinderList
 import com.android.quickstep.views.FloatingTaskThumbnailView
 import com.android.quickstep.views.FloatingTaskView
+import com.android.quickstep.views.GroupedTaskView
 import com.android.quickstep.views.IconView
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewContainer
@@ -106,7 +107,9 @@ import org.mockito.Answers
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -172,13 +175,13 @@ class SplitSelectStateControllerTest {
         val mockThumbnailView = mock<FloatingTaskThumbnailView>()
         val mockSplitPlaceholderView = mock<SplitPlaceholderView>()
         val mockIconView = mock<IconView>()
-        whenever(mockSplitPlaceholderView.iconView).thenReturn(mockIconView)
+        doReturn(mockIconView).whenever(mockSplitPlaceholderView).iconView
 
         val mockView = mock<FloatingTaskView>(defaultAnswer = mockContextAnswer)
         val lp = InsettableFrameLayout.LayoutParams(100, 100)
-        whenever(mockView.layoutParams).thenReturn(lp)
+        doReturn(lp).whenever(mockView).layoutParams
         val mockVto = mock<ViewTreeObserver>()
-        whenever(mockView.viewTreeObserver).thenReturn(mockVto)
+        doReturn(mockVto).whenever(mockView).viewTreeObserver
 
         val thumbnailField =
             FloatingTaskView::class.java.getDeclaredField("mThumbnailView").apply {
@@ -199,13 +202,15 @@ class SplitSelectStateControllerTest {
         val mockCancelText = mock<TextView>()
         val mockInstructionText = mock<TextView>()
         val mockVto = mock<ViewTreeObserver>()
-        whenever(mockView.viewTreeObserver).thenReturn(mockVto)
-        whenever(mockCancelText.viewTreeObserver).thenReturn(mockVto)
-        whenever(mockInstructionText.viewTreeObserver).thenReturn(mockVto)
-        whenever(mockView.findViewById<TextView>(R.id.split_instructions_text_cancel))
-            .thenReturn(mockCancelText)
-        whenever(mockView.findViewById<TextView>(R.id.split_instructions_text))
-            .thenReturn(mockInstructionText)
+        doReturn(mockVto).whenever(mockView).viewTreeObserver
+        doReturn(mockVto).whenever(mockCancelText).viewTreeObserver
+        doReturn(mockVto).whenever(mockInstructionText).viewTreeObserver
+        doReturn(mockCancelText)
+            .whenever(mockView)
+            .findViewById<TextView>(R.id.split_instructions_text_cancel)
+        doReturn(mockInstructionText)
+            .whenever(mockView)
+            .findViewById<TextView>(R.id.split_instructions_text)
         return mockView
     }
 
@@ -218,19 +223,19 @@ class SplitSelectStateControllerTest {
 
         val mockDragLayer = mock<BaseDragLayer<*>>(defaultAnswer = mockContextAnswer)
         val mockParent = mock<ViewGroup>()
-        whenever(mockDragLayer.parent).thenReturn(mockParent)
+        doReturn(mockParent).whenever(mockDragLayer).parent
         doReturn(mockDragLayer).whenever(mockRsm).dragLayer
 
         val mockRecentsView = mock<RecentsView<*, *>>(defaultAnswer = mockContextAnswer)
         val mockOrientationHandler = mock<RecentsPagedOrientationHandler>()
         doReturn(mockOrientationHandler).whenever(mockRecentsView).pagedOrientationHandler
-        whenever(mockRecentsView.splitSelectController).thenReturn(splitSelectStateController)
-        whenever(mockRsm.getOverviewPanel<RecentsView<*, *>>()).thenReturn(mockRecentsView)
+        doReturn(splitSelectStateController).whenever(mockRecentsView).splitSelectController
+        doReturn(mockRecentsView).whenever(mockRsm).getOverviewPanel<RecentsView<*, *>>()
 
         val mockDeviceProfile = mock<DeviceProfile>()
         val mockDeviceProperties = mock<DeviceProperties>()
-        whenever(mockDeviceProfile.deviceProperties).thenReturn(mockDeviceProperties)
-        whenever(mockDeviceProperties.isLargeScreen).thenReturn(true)
+        doReturn(mockDeviceProperties).whenever(mockDeviceProfile).deviceProperties
+        doReturn(true).whenever(mockDeviceProperties).isLargeScreen
         doReturn(mockDeviceProfile).whenever(mockRsm).deviceProfile
 
         return mockRsm
@@ -241,57 +246,57 @@ class SplitSelectStateControllerTest {
         if (Looper.myLooper() == null) {
             Looper.prepare()
         }
-        whenever(statsLogManager.logger()).thenReturn(statsLogger)
-        whenever(statsLogger.withInstanceId(anyOrNull())).thenReturn(statsLogger)
-        whenever(statsLogger.withItemInfo(anyOrNull())).thenReturn(statsLogger)
-        whenever(mSplitScreenAppResolver.getResolvedDestinationPackage(any(), any()))
-            .thenReturn(null)
-        whenever(mSplitScreenAppResolver.isTaskAppSingleInstance(any(), any(), any(), any(), any()))
-            .thenReturn(false)
+        doReturn(statsLogger).whenever(statsLogManager).logger()
+        doReturn(statsLogger).whenever(statsLogger).withInstanceId(anyOrNull())
+        doReturn(statsLogger).whenever(statsLogger).withItemInfo(anyOrNull())
+        doReturn(null).whenever(mSplitScreenAppResolver).getResolvedDestinationPackage(any(), any())
+        doReturn(false)
+            .whenever(mSplitScreenAppResolver)
+            .isTaskAppSingleInstance(any(), any(), any(), any(), any())
 
         // Setup the LauncherAppComponent chain
-        whenever(mockAppComponent.getSystemUiProxy()).thenReturn(systemUiProxy)
-        whenever(mockAppComponent.getOverviewComponentObserver())
-            .thenReturn(mOverviewComponentObserver)
-        whenever(mOverviewComponentObserver.overviewIntent).thenReturn(Intent())
-        whenever(mockApp.appComponent).thenReturn(mockAppComponent)
+        doReturn(systemUiProxy).whenever(mockAppComponent).getSystemUiProxy()
+        doReturn(mOverviewComponentObserver)
+            .whenever(mockAppComponent)
+            .getOverviewComponentObserver()
+        doReturn(Intent()).whenever(mOverviewComponentObserver).overviewIntent
+        doReturn(mockAppComponent).whenever(mockApp).appComponent
 
         // Ensure mockContext returns the mockApp
-        whenever(mockContext.applicationContext).thenReturn(mockApp)
-        whenever(mockApp.applicationContext).thenReturn(mockApp)
+        doReturn(mockApp).whenever(mockContext).applicationContext
+        doReturn(mockApp).whenever(mockApp).applicationContext
 
         // Ensure context.asContext() returns our special mockContext
-        whenever(context.asContext()).thenReturn(mockContext)
+        doReturn(mockContext).whenever(context).asContext()
 
         // Setup Resources mock
-        whenever(mockResources.getDimensionPixelSize(any())).thenReturn(100)
+        doReturn(100).whenever(mockResources).getDimensionPixelSize(any())
         val mockConfig = Configuration().apply { densityDpi = 320 }
-        whenever(mockResources.configuration).thenReturn(mockConfig)
+        doReturn(mockConfig).whenever(mockResources).configuration
         val mockDisplayMetrics = DisplayMetrics().apply { densityDpi = 320 }
-        whenever(mockResources.displayMetrics).thenReturn(mockDisplayMetrics)
-        whenever(mockApp.resources).thenReturn(mockResources)
+        doReturn(mockDisplayMetrics).whenever(mockResources).displayMetrics
+        doReturn(mockResources).whenever(mockApp).resources
 
         // Stub getSystemService for LayoutInflater on mockApp
-        whenever(mockApp.getSystemService(Context.LAYOUT_INFLATER_SERVICE))
-            .thenReturn(mockLayoutInflater)
-        whenever(mockLayoutInflater.cloneInContext(any())).thenReturn(mockLayoutInflater)
-        whenever(mockLayoutInflater.inflate(any<Int>(), any(), any())).thenAnswer { invocation ->
-            val resId = invocation.getArgument<Int>(0)
-            if (resId == R.layout.split_instructions_view) {
-                createMockSplitInstructionsView()
-            } else {
-                createMockFloatingTaskView()
+        doReturn(mockLayoutInflater)
+            .whenever(mockApp)
+            .getSystemService(Context.LAYOUT_INFLATER_SERVICE)
+        doReturn(mockLayoutInflater).whenever(mockLayoutInflater).cloneInContext(any())
+        doAnswer { invocation ->
+                val resId = invocation.getArgument<Int>(0)
+                if (resId == R.layout.split_instructions_view) {
+                    createMockSplitInstructionsView()
+                } else {
+                    createMockFloatingTaskView()
+                }
             }
-        }
-        whenever(mockApp.packageManager).thenReturn(mockPackageManager)
-        whenever(mockContext.packageManager).thenReturn(mockPackageManager)
-        whenever(
-                mockPackageManager.getActivityInfo(
-                    any<ComponentName>(),
-                    any<PackageManager.ComponentInfoFlags>(),
-                )
-            )
-            .thenThrow(PackageManager.NameNotFoundException("Activity not found"))
+            .whenever(mockLayoutInflater)
+            .inflate(any<Int>(), any(), any())
+        doReturn(mockPackageManager).whenever(mockApp).packageManager
+        doReturn(mockPackageManager).whenever(mockContext).packageManager
+        doThrow(PackageManager.NameNotFoundException("Activity not found"))
+            .whenever(mockPackageManager)
+            .getActivityInfo(any<ComponentName>(), any<PackageManager.ComponentInfoFlags>())
 
         doReturn(OneWayBinderList(ISplitSelectListener.Stub::asInterface))
             .whenever(systemUiProxy)
@@ -764,34 +769,23 @@ class SplitSelectStateControllerTest {
         val groupTask2 = generateSplitTask(task21, taskMatching)
         val mockAppInfo: AppInfo = mock()
 
-        whenever(
-                mSplitScreenAppResolver.getResolvedDestinationPackage(
-                    any(),
-                    eq(originalComponentName),
-                )
+        doReturn(matchingDestinationPackage)
+            .whenever(mSplitScreenAppResolver)
+            .getResolvedDestinationPackage(any(), eq(originalComponentName))
+        doReturn(mockAppInfo)
+            .whenever(mSplitScreenAppResolver)
+            .resolveAppInfoByComponent(
+                eq(ComponentKey(taskMatching.key.component, UserHandle.of(taskMatching.key.userId)))
             )
-            .thenReturn(matchingDestinationPackage)
-        whenever(
-                mSplitScreenAppResolver.resolveAppInfoByComponent(
-                    eq(
-                        ComponentKey(
-                            taskMatching.key.component,
-                            UserHandle.of(taskMatching.key.userId),
-                        )
-                    )
-                )
+        doReturn(true)
+            .whenever(mSplitScreenAppResolver)
+            .isTaskAppSingleInstance(
+                eq(taskMatching),
+                any(),
+                eq(mockAppInfo),
+                eq(matchingDestinationPackage),
+                any(),
             )
-            .thenReturn(mockAppInfo)
-        whenever(
-                mSplitScreenAppResolver.isTaskAppSingleInstance(
-                    eq(taskMatching),
-                    any(),
-                    eq(mockAppInfo),
-                    eq(matchingDestinationPackage),
-                    any(),
-                )
-            )
-            .thenReturn(true)
 
         val tasks: ArrayList<GroupTask> = ArrayList()
         tasks.add(groupTask2)
@@ -1048,7 +1042,7 @@ class SplitSelectStateControllerTest {
 
     @Test
     fun resetAfterInitial() {
-        whenever(context.getOverviewPanel<RecentsView<*, *>>()).thenReturn(recentsView)
+        doReturn(recentsView).whenever(context).getOverviewPanel<RecentsView<*, *>>()
         splitSelectStateController.setInitialTaskSelect(
             Intent() /*intent*/,
             -1 /*stagePosition*/,
@@ -1065,7 +1059,7 @@ class SplitSelectStateControllerTest {
     fun secondPendingIntentSet() {
         val itemInfo = ItemInfo()
         val itemInfo2 = ItemInfo()
-        whenever(pendingIntent.creatorUserHandle).thenReturn(primaryUserHandle)
+        doReturn(primaryUserHandle).whenever(pendingIntent).creatorUserHandle
         splitSelectStateController.setInitialTaskSelect(null, 0, itemInfo, null, 1)
         splitSelectStateController.setSecondTask(pendingIntent, itemInfo2)
         assertTrue(splitSelectStateController.isBothSplitAppsConfirmed)
@@ -1099,7 +1093,7 @@ class SplitSelectStateControllerTest {
 
     @Test
     fun splitSelectStateControllerDestroyed_doNotResetDeskTopTasks() {
-        whenever(context.getOverviewPanel<RecentsView<*, *>>()).thenReturn(recentsView)
+        doReturn(recentsView).whenever(context).getOverviewPanel<RecentsView<*, *>>()
         splitSelectStateController.setInitialTaskSelect(
             Intent(), /*intent*/
             -1, /*stagePosition*/
@@ -1333,7 +1327,7 @@ class SplitSelectStateControllerTest {
     @Test
     fun desktopSplitSelectListener_onRequestSplitSelect_ableToStart_entersSplitSelectWithSkipHomeRevealTrue() {
         val mockDesktopController = mock<SplitFromDesktopController>()
-        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(true)
+        doReturn(true).whenever(mockDesktopController).ableToStartSplitSelectAnimation(any())
         val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
 
         val taskInfo =
@@ -1368,7 +1362,7 @@ class SplitSelectStateControllerTest {
     @Test
     fun desktopSplitSelectListener_onRequestSplitSelect_ableToStart_entersSplitSelectWithSkipHomeRevealFalse() {
         val mockDesktopController = mock<SplitFromDesktopController>()
-        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(true)
+        doReturn(true).whenever(mockDesktopController).ableToStartSplitSelectAnimation(any())
         val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
 
         val taskInfo =
@@ -1403,7 +1397,7 @@ class SplitSelectStateControllerTest {
     @Test
     fun desktopSplitSelectListener_onRequestSplitSelect_notAbleToStart_doesNotEnterSplitSelect() {
         val mockDesktopController = mock<SplitFromDesktopController>()
-        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(false)
+        doReturn(false).whenever(mockDesktopController).ableToStartSplitSelectAnimation(any())
         val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
 
         val taskInfo =
@@ -1600,7 +1594,7 @@ class SplitSelectStateControllerTest {
     @Test
     fun desktopSplitSelectListener_onRequestSplitSelect_ableToStart_entersSplitSelectWithStartRecentsTrueAndSkipHomeRevealFalse() {
         val mockDesktopController = mock<SplitFromDesktopController>()
-        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(true)
+        doReturn(true).whenever(mockDesktopController).ableToStartSplitSelectAnimation(any())
         val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
 
         val taskInfo =
@@ -1635,7 +1629,7 @@ class SplitSelectStateControllerTest {
     @Test
     fun desktopSplitSelectListener_onRequestSplitSelect_ableToStart_entersSplitSelectWithStartRecentsFalseAndSkipHomeRevealTrue() {
         val mockDesktopController = mock<SplitFromDesktopController>()
-        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(true)
+        doReturn(true).whenever(mockDesktopController).ableToStartSplitSelectAnimation(any())
         val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
 
         val taskInfo =
@@ -1665,5 +1659,28 @@ class SplitSelectStateControllerTest {
                 /* withRecentsWct = */ null,
                 /* skipHomeRevealAnimation = */ true,
             )
+    }
+
+    @Test
+    fun isSplitLaunchOngoing_returnsTrueForTaskIdInLaunchingTaskView() {
+        val mockGroupedTaskView = mock<GroupedTaskView>()
+        doReturn(true).whenever(mockGroupedTaskView).containsTaskId(10)
+        doReturn(true).whenever(mockGroupedTaskView).containsTaskId(20)
+        doReturn(false).whenever(mockGroupedTaskView).containsTaskId(30)
+
+        splitSelectStateController.launchExistingSplitPair(
+            /* groupedTaskView= */ mockGroupedTaskView,
+            /* firstTaskId= */ 10,
+            /* secondTaskId= */ 20,
+            /* stagePosition= */ 0,
+            /* callback= */ {},
+            /* freezeTaskList= */ false,
+            /* snapPosition= */ 0,
+            /* remoteTransition= */ null,
+        )
+
+        assertTrue(splitSelectStateController.isSplitLaunchOngoing(10))
+        assertTrue(splitSelectStateController.isSplitLaunchOngoing(20))
+        assertFalse(splitSelectStateController.isSplitLaunchOngoing(30))
     }
 }

@@ -5988,8 +5988,13 @@ public abstract class RecentsView<
     protected void setLaunchingTaskView(@Nullable TaskView taskView) {
         mUtils.setLaunchingTaskView(taskView);
     }
-
+    /** Returns true if a task launch is currently ongoing in RecentsView. */
     public boolean hasOngoingTaskViewLaunch() {
         return mUtils.hasOngoingTaskViewLaunch();
+    }
+
+    /** Returns true if RecentsView expects a task to appear matching the provided ID. */
+    public boolean isExpectingTaskAppear(int taskId) {
+        return mUtils.isExpectingTaskAppear(taskId);
     }
 }

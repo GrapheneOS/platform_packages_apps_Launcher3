@@ -65,7 +65,6 @@ import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SplitTask
 import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
-import com.android.window.flags.Flags
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
@@ -77,6 +76,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -109,17 +109,17 @@ class RecentsViewUtilsTest {
         val automatedPackagesMock =
             mock<ListenableDiffAwareRef<Set<PackageUserKey>, AutomationChange>>()
         whenever(automatedPackagesMock.changes).thenReturn(MutableListenableStream())
-        whenever(automationRepository.automatedPackages).thenReturn(automatedPackagesMock)
-        whenever(recentsView.container).thenReturn(recentsViewContainer)
+        doReturn(automatedPackagesMock).whenever(automationRepository).automatedPackages
+        doReturn(recentsViewContainer).whenever(recentsView).container
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dp = InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
-        whenever(recentsViewContainer.deviceProfile).thenReturn(dp)
-        whenever(recentsView.resources).thenReturn(context.resources)
+        doReturn(dp).whenever(recentsViewContainer).deviceProfile
+        doReturn(context.resources).whenever(recentsView).resources
         val pagedOrientationHandler = mock<RecentsPagedOrientationHandler>()
-        whenever(recentsView.pagedOrientationHandler).thenReturn(pagedOrientationHandler)
+        doReturn(pagedOrientationHandler).whenever(recentsView).pagedOrientationHandler
         val scroller = mock<OverScroller>()
-        whenever(recentsView.scroller).thenReturn(scroller)
-        whenever(recentsView.scrollEffects).thenReturn(scrollEffects)
+        doReturn(scroller).whenever(recentsView).scroller
+        doReturn(scrollEffects).whenever(recentsView).scrollEffects
         utils =
             RecentsViewUtils(
                 recentsView,
@@ -162,7 +162,7 @@ class RecentsViewUtilsTest {
     @Test
     fun onStateTransitionStart_cancelsTaskViewDrag() {
         val dragControllerMock = mock<TaskViewDragController>()
-        whenever(recentsView.taskViewDragController).thenReturn(dragControllerMock)
+        doReturn(dragControllerMock).whenever(recentsView).taskViewDragController
 
         utils.onStateTransitionStart(DEFAULT)
 
@@ -203,13 +203,9 @@ class RecentsViewUtilsTest {
     fun swipeDownDisallowedWhenFloatingViewIsOpened() {
         val taskView =
             createTaskView(TASK_ID_1, MY_PACKAGE_NAME_1, Process.myUserHandle().identifier)
-        whenever(
-                abstractFloatingViewHelper.getTopOpenViewWithType(
-                    any(),
-                    eq(TYPE_TOUCH_CONTROLLER_NO_INTERCEPT),
-                )
-            )
-            .thenReturn(mock<AbstractFloatingView>())
+        doReturn(mock<AbstractFloatingView>())
+            .whenever(abstractFloatingViewHelper)
+            .getTopOpenViewWithType(any(), eq(TYPE_TOUCH_CONTROLLER_NO_INTERCEPT))
 
         assertThat(utils.shouldSwipeDownLaunchTaskView(taskView)).isFalse()
     }
@@ -219,7 +215,7 @@ class RecentsViewUtilsTest {
         val taskView =
             createTaskView(TASK_ID_1, MY_PACKAGE_NAME_1, Process.myUserHandle().identifier)
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(false) }
-        whenever(recentsView.scroller).thenReturn(scroller)
+        doReturn(scroller).whenever(recentsView).scroller
 
         assertThat(utils.shouldSwipeDownLaunchTaskView(taskView)).isFalse()
     }
@@ -229,12 +225,12 @@ class RecentsViewUtilsTest {
         val taskView =
             createTaskView(TASK_ID_1, MY_PACKAGE_NAME_1, Process.myUserHandle().identifier)
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
-        whenever(recentsView.scroller).thenReturn(scroller)
+        doReturn(scroller).whenever(recentsView).scroller
         val stateManager =
             mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(HIDDEN)
             }
-        whenever(recentsView.getStateManager()).thenReturn(stateManager)
+        doReturn(stateManager).whenever(recentsView).getStateManager()
 
         assertThat(utils.shouldSwipeDownLaunchTaskView(taskView)).isFalse()
     }
@@ -242,12 +238,12 @@ class RecentsViewUtilsTest {
     @Test
     fun swipeDownDisallowedWhenTaskViewIsNull() {
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
-        whenever(recentsView.scroller).thenReturn(scroller)
+        doReturn(scroller).whenever(recentsView).scroller
         val stateManager =
             mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
-        whenever(recentsView.getStateManager()).thenReturn(stateManager)
+        doReturn(stateManager).whenever(recentsView).getStateManager()
 
         assertThat(utils.shouldSwipeDownLaunchTaskView(taskView = null)).isFalse()
     }
@@ -259,13 +255,13 @@ class RecentsViewUtilsTest {
         val currentPageTaskView =
             createTaskView(TASK_ID_2, MY_PACKAGE_NAME_2, Process.myUserHandle().identifier)
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
-        whenever(recentsView.scroller).thenReturn(scroller)
+        doReturn(scroller).whenever(recentsView).scroller
         val stateManager =
             mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
-        whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.currentPageTaskView).thenReturn(currentPageTaskView)
+        doReturn(stateManager).whenever(recentsView).getStateManager()
+        doReturn(currentPageTaskView).whenever(recentsView).currentPageTaskView
 
         assertThat(utils.shouldSwipeDownLaunchTaskView(taskView)).isFalse()
     }
@@ -277,13 +273,13 @@ class RecentsViewUtilsTest {
                 whenever(isGridTask).thenReturn(true)
             }
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
-        whenever(recentsView.scroller).thenReturn(scroller)
+        doReturn(scroller).whenever(recentsView).scroller
         val stateManager =
             mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
-        whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.currentPageTaskView).thenReturn(taskView)
+        doReturn(stateManager).whenever(recentsView).getStateManager()
+        doReturn(taskView).whenever(recentsView).currentPageTaskView
 
         assertThat(utils.shouldSwipeDownLaunchTaskView(taskView)).isFalse()
     }
@@ -293,14 +289,14 @@ class RecentsViewUtilsTest {
         val taskView =
             createTaskView(TASK_ID_1, MY_PACKAGE_NAME_1, Process.myUserHandle().identifier)
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
-        whenever(recentsView.scroller).thenReturn(scroller)
+        doReturn(scroller).whenever(recentsView).scroller
         val stateManager =
             mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
-        whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.currentPageTaskView).thenReturn(taskView)
-        whenever(recentsView.isTaskInExpectedScrollPosition(taskView)).thenReturn(false)
+        doReturn(stateManager).whenever(recentsView).getStateManager()
+        doReturn(taskView).whenever(recentsView).currentPageTaskView
+        doReturn(false).whenever(recentsView).isTaskInExpectedScrollPosition(taskView)
 
         assertThat(utils.shouldSwipeDownLaunchTaskView(taskView)).isFalse()
     }
@@ -310,15 +306,15 @@ class RecentsViewUtilsTest {
         val taskView =
             createTaskView(TASK_ID_1, MY_PACKAGE_NAME_1, Process.myUserHandle().identifier)
         val scroller = mock<OverScroller>().apply { whenever(isFinished).thenReturn(true) }
-        whenever(recentsView.scroller).thenReturn(scroller)
+        doReturn(scroller).whenever(recentsView).scroller
         val stateManager =
             mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
-        whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.currentPageTaskView).thenReturn(taskView)
-        whenever(recentsView.isTaskInExpectedScrollPosition(taskView)).thenReturn(true)
-        whenever(recentsView.isInteractive).thenReturn(true)
+        doReturn(stateManager).whenever(recentsView).getStateManager()
+        doReturn(taskView).whenever(recentsView).currentPageTaskView
+        doReturn(true).whenever(recentsView).isTaskInExpectedScrollPosition(taskView)
+        doReturn(true).whenever(recentsView).isInteractive
 
         assertThat(utils.shouldSwipeDownLaunchTaskView(taskView)).isTrue()
     }
@@ -338,7 +334,7 @@ class RecentsViewUtilsTest {
     @Test
     fun hasOngoingTaskViewLaunch_withNoOngoingDesktopTaskLaunch_returnFalse() {
         val desktopRecentsController = mock<DesktopRecentsTransitionController>()
-        whenever(recentsView.desktopRecentsController).thenReturn(desktopRecentsController)
+        doReturn(desktopRecentsController).whenever(recentsView).desktopRecentsController
 
         assertThat(utils.hasOngoingTaskViewLaunch()).isFalse()
     }
@@ -346,9 +342,9 @@ class RecentsViewUtilsTest {
     @Test
     fun hasOngoingTaskViewLaunch_withOngoingDesktopTaskLaunch_returnTrue() {
         val desktopRecentsController = mock<DesktopRecentsTransitionController>()
-        whenever(recentsView.desktopRecentsController).thenReturn(desktopRecentsController)
+        doReturn(desktopRecentsController).whenever(recentsView).desktopRecentsController
 
-        whenever(desktopRecentsController.isDesktopLaunchOngoing()).thenReturn(true)
+        doReturn(true).whenever(desktopRecentsController).isDesktopLaunchOngoing()
 
         assertThat(utils.hasOngoingTaskViewLaunch()).isTrue()
     }
@@ -356,7 +352,7 @@ class RecentsViewUtilsTest {
     @Test
     fun hasOngoingTaskViewLaunch_withNoOngoingSplitPairLaunch_returnFalse() {
         val splitSelectStateController = mock<SplitSelectStateController>()
-        whenever(recentsView.splitSelectStateController).thenReturn(splitSelectStateController)
+        doReturn(splitSelectStateController).whenever(recentsView).splitSelectStateController
 
         assertThat(utils.hasOngoingTaskViewLaunch()).isFalse()
     }
@@ -364,9 +360,9 @@ class RecentsViewUtilsTest {
     @Test
     fun hasOngoingTaskViewLaunch_withOngoingSplitPairLaunch_returnTrue() {
         val splitSelectStateController = mock<SplitSelectStateController>()
-        whenever(recentsView.splitSelectStateController).thenReturn(splitSelectStateController)
+        doReturn(splitSelectStateController).whenever(recentsView).splitSelectStateController
 
-        whenever(splitSelectStateController.isSplitLaunchOngoing).thenReturn(true)
+        doReturn(true).whenever(splitSelectStateController).isSplitLaunchOngoing
 
         assertThat(utils.hasOngoingTaskViewLaunch()).isTrue()
     }
@@ -374,7 +370,7 @@ class RecentsViewUtilsTest {
     @Test
     fun hasOngoingTaskViewLaunch_withPendingSideTaskLaunchCallback_returnTrue() {
         val sideTaskLaunchCallback = mock<RunnableList>()
-        whenever(recentsView.sideTaskLaunchCallback).thenReturn(sideTaskLaunchCallback)
+        doReturn(sideTaskLaunchCallback).whenever(recentsView).sideTaskLaunchCallback
 
         assertThat(utils.hasOngoingTaskViewLaunch()).isTrue()
     }
@@ -382,11 +378,100 @@ class RecentsViewUtilsTest {
     @Test
     fun hasOngoingTaskViewLaunch_withNoPendingSideTaskLaunchCallback_returnFalse() {
         val sideTaskLaunchCallback = mock<RunnableList>()
-        whenever(recentsView.sideTaskLaunchCallback).thenReturn(sideTaskLaunchCallback)
+        doReturn(sideTaskLaunchCallback).whenever(recentsView).sideTaskLaunchCallback
 
-        whenever(sideTaskLaunchCallback.isDestroyed).thenReturn(true)
+        doReturn(true).whenever(sideTaskLaunchCallback).isDestroyed
 
         assertThat(utils.hasOngoingTaskViewLaunch()).isFalse()
+    }
+
+    @Test
+    fun isExpectingTaskAppear_withNoTrackedLaunches_returnFalse() {
+        assertThat(utils.isExpectingTaskAppear(123)).isFalse()
+    }
+
+    @Test
+    fun isExpectingTaskViewLaunch_withLaunchingTaskView_returnTrue() {
+        val taskView = mock<TaskView>()
+        doReturn(intArrayOf(123)).whenever(taskView).taskIds
+        utils.launchingTaskView = taskView
+
+        assertThat(utils.isExpectingTaskAppear(123)).isTrue()
+        assertThat(utils.isExpectingTaskAppear(456)).isFalse()
+    }
+
+    @Test
+    fun isExpectingDesktopTaskLaunch_returnFalse() {
+        val desktopRecentsController = mock<DesktopRecentsTransitionController>()
+        doReturn(desktopRecentsController).whenever(recentsView).desktopRecentsController
+
+        assertThat(utils.isExpectingTaskAppear(123)).isFalse()
+    }
+
+    @Test
+    fun isExpectingDesktopTaskLaunch_returnTrue() {
+        val desktopRecentsController = mock<DesktopRecentsTransitionController>()
+        doReturn(desktopRecentsController).whenever(recentsView).desktopRecentsController
+
+        doReturn(true).whenever(desktopRecentsController).isDesktopLaunchOngoing(123)
+
+        assertThat(utils.isExpectingTaskAppear(123)).isTrue()
+    }
+
+    @Test
+    fun isExpectingTaskDrag_returnTrue() {
+        val taskViewDragController = mock<TaskViewDragController>()
+        doReturn(taskViewDragController).whenever(recentsView).taskViewDragController
+        doReturn(true).whenever(taskViewDragController).isDropOngoing(123)
+
+        assertThat(utils.isExpectingTaskAppear(123)).isTrue()
+    }
+
+    @Test
+    fun isExpectingTaskDrag_withTaskId_returnsExpectedResult() {
+        val taskViewDragController = mock<TaskViewDragController>()
+        doReturn(taskViewDragController).whenever(recentsView).taskViewDragController
+        doReturn(true).whenever(taskViewDragController).isDropOngoing(123)
+        doReturn(false).whenever(taskViewDragController).isDropOngoing(456)
+
+        assertThat(utils.isExpectingTaskAppear(123)).isTrue()
+        assertThat(utils.isExpectingTaskAppear(456)).isFalse()
+    }
+
+    @Test
+    fun isExpectingSplitPairLaunch_returnFalse() {
+        val splitSelectStateController = mock<SplitSelectStateController>()
+        doReturn(splitSelectStateController).whenever(recentsView).splitSelectStateController
+
+        assertThat(utils.isExpectingTaskAppear(123)).isFalse()
+    }
+
+    @Test
+    fun isExpectingSplitPairLaunch_returnTrue() {
+        val splitSelectStateController = mock<SplitSelectStateController>()
+        doReturn(splitSelectStateController).whenever(recentsView).splitSelectStateController
+
+        doReturn(true).whenever(splitSelectStateController).isSplitLaunchOngoing(123)
+
+        assertThat(utils.isExpectingTaskAppear(123)).isTrue()
+    }
+
+    @Test
+    fun isExpectingTaskViewLaunch_withPendingSideTaskLaunchCallback_returnTrue() {
+        val sideTaskLaunchCallback = mock<RunnableList>()
+        doReturn(sideTaskLaunchCallback).whenever(recentsView).sideTaskLaunchCallback
+
+        assertThat(utils.isExpectingTaskAppear(123)).isTrue()
+    }
+
+    @Test
+    fun isExpectingTaskViewLaunch_withNoPendingSideTaskLaunchCallback_returnFalse() {
+        val sideTaskLaunchCallback = mock<RunnableList>()
+        doReturn(sideTaskLaunchCallback).whenever(recentsView).sideTaskLaunchCallback
+
+        doReturn(true).whenever(sideTaskLaunchCallback).isDestroyed
+
+        assertThat(utils.isExpectingTaskAppear(123)).isFalse()
     }
 
     @Test
@@ -395,8 +480,8 @@ class RecentsViewUtilsTest {
             mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
-        whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.isGestureAnimationOngoing).thenReturn(true)
+        doReturn(stateManager).whenever(recentsView).getStateManager()
+        doReturn(true).whenever(recentsView).isGestureAnimationOngoing
 
         assertThat(utils.isInteractive()).isFalse()
     }
@@ -407,8 +492,8 @@ class RecentsViewUtilsTest {
             mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(DEFAULT)
             }
-        whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.isGestureAnimationOngoing).thenReturn(false)
+        doReturn(stateManager).whenever(recentsView).getStateManager()
+        doReturn(false).whenever(recentsView).isGestureAnimationOngoing
 
         assertThat(utils.isInteractive()).isTrue()
     }
@@ -419,8 +504,8 @@ class RecentsViewUtilsTest {
             mock<StateManager<RecentsState, RecentsSurfaceManager>>().apply {
                 whenever(state).thenReturn(HIDDEN)
             }
-        whenever(recentsView.getStateManager()).thenReturn(stateManager)
-        whenever(recentsView.isGestureAnimationOngoing).thenReturn(false)
+        doReturn(stateManager).whenever(recentsView).getStateManager()
+        doReturn(false).whenever(recentsView).isGestureAnimationOngoing
 
         assertThat(utils.isInteractive()).isFalse()
     }
@@ -428,7 +513,7 @@ class RecentsViewUtilsTest {
     @Test
     fun canCreateDesksChanged_toFalse_addDesktopButton_isInvisible() {
         val addDesktopButton = mock<AddDesktopButton>()
-        whenever(recentsView.addDeskButton).thenReturn(addDesktopButton)
+        doReturn(addDesktopButton).whenever(recentsView).addDeskButton
 
         utils.onCanCreateDesksChanged(false)
         verify(addDesktopButton).setVisibility(INVISIBLE)
@@ -437,7 +522,7 @@ class RecentsViewUtilsTest {
     @Test
     fun canCreateDesksChanged_toTrue_addDesktopButton_isVisible() {
         val addDesktopButton = mock<AddDesktopButton>()
-        whenever(recentsView.addDeskButton).thenReturn(addDesktopButton)
+        doReturn(addDesktopButton).whenever(recentsView).addDeskButton
 
         utils.onCanCreateDesksChanged(true)
         verify(addDesktopButton).setVisibility(VISIBLE)
@@ -447,7 +532,7 @@ class RecentsViewUtilsTest {
         val mockTaskView = mock<TaskView>()
         val task = createTask(id, packageName, userId)
         val containers = listOf(createTaskContainer(mockTaskView, task))
-        whenever(mockTaskView.taskContainers).thenReturn(containers)
+        doReturn(containers).whenever(mockTaskView).taskContainers
         return mockTaskView
     }
 
@@ -564,9 +649,9 @@ class RecentsViewUtilsTest {
             mock<TaskView>().apply { whenever(groupTask).thenReturn(SingleTask(task1)) }
 
         val childrenList = listOf(addDeskButton, singleTaskView, clearAllButton)
-        whenever(recentsView.addDeskButton).thenReturn(addDeskButton)
-        whenever(recentsView.clearAllButton).thenReturn(clearAllButton)
-        whenever(recentsView.childCount).thenReturn(childrenList.size)
+        doReturn(addDeskButton).whenever(recentsView).addDeskButton
+        doReturn(clearAllButton).whenever(recentsView).clearAllButton
+        doReturn(childrenList.size).whenever(recentsView).childCount
         whenever(recentsView.getChildAt(any())).thenAnswer { invocation ->
             val index = invocation.arguments[0] as Int
             childrenList[index]
@@ -582,7 +667,7 @@ class RecentsViewUtilsTest {
 
     @Test
     fun getCurrentRenderables_mapsChildrenCorrectly_whenEmpty() {
-        whenever(recentsView.childCount).thenReturn(0)
+        doReturn(0).whenever(recentsView).childCount
 
         assertThat(utils.getCurrentRenderables()).isEmpty()
     }
@@ -600,7 +685,9 @@ class RecentsViewUtilsTest {
     fun updateCurvedProperties_flagEnabled_ScaleTaskViews() {
         val isLargeScreen = recentsViewContainer.deviceProfile.deviceProperties.isLargeScreen
         assumeFalse(isLargeScreen)
-        whenever(recentsView.visibleTaskViewsWithIndex).thenReturn(emptySequence())
+        doReturn(emptySequence<Pair<Int, TaskView>>())
+            .whenever(recentsView)
+            .visibleTaskViewsWithIndex
         utils.updateCurvedPropertiesForHandheld()
 
         verify(scrollEffects).applyCurveScaleToTaskViews(any())
