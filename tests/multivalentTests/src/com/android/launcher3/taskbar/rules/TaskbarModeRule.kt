@@ -51,11 +51,31 @@ import org.mockito.kotlin.whenever
  */
 class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRule {
     /** The selected Taskbar mode. */
-    enum class Mode {
-        TRANSIENT,
-        PINNED,
-        THREE_BUTTONS,
-        DESKTOP_TASKBAR,
+    enum class Mode(
+        val isPinned: Boolean,
+        val supportsTransitionToTransientTaskbar: Boolean,
+        val isTransient: Boolean = false,
+        val imeDrawsImeNavBar: Boolean = true,
+        val navMode: NavigationMode = NavigationMode.NO_BUTTON,
+        val showDesktopTaskbarForFreeformDisplay: Boolean = false,
+    ) {
+        TRANSIENT(
+            isPinned = false,
+            supportsTransitionToTransientTaskbar = true,
+            isTransient = true,
+        ),
+        PINNED(isPinned = true, supportsTransitionToTransientTaskbar = true),
+        THREE_BUTTONS(
+            isPinned = false,
+            supportsTransitionToTransientTaskbar = false,
+            imeDrawsImeNavBar = false,
+            navMode = NavigationMode.THREE_BUTTONS,
+        ),
+        DESKTOP_TASKBAR(
+            isPinned = true,
+            supportsTransitionToTransientTaskbar = false,
+            showDesktopTaskbarForFreeformDisplay = true,
+        ),
     }
 
     /** Overrides Taskbar [mode] for a test. */
@@ -72,98 +92,24 @@ class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRu
 
                 runOnTaskbarUiThreadSync {
                     TaskbarModeUtil.INSTANCE[context]?.stub {
-                        doReturn(
-                                when (mode) {
-                                    Mode.TRANSIENT -> false
-                                    Mode.PINNED -> true
-                                    Mode.THREE_BUTTONS -> false
-                                    Mode.DESKTOP_TASKBAR -> true
-                                }
-                            )
-                            .whenever(it)
-                            .isPinned(any())
-
-                        doReturn(
-                                when (mode) {
-                                    Mode.TRANSIENT -> true
-                                    Mode.PINNED -> false
-                                    Mode.THREE_BUTTONS -> false
-                                    Mode.DESKTOP_TASKBAR -> false
-                                }
-                            )
-                            .whenever(it)
-                            .isTransient(any())
+                        doReturn(mode.isPinned).whenever(it).isPinned(any())
+                        doReturn(mode.isTransient).whenever(it).isTransient(any())
                     }
 
                     TaskbarFeatureEvaluator.INSTANCE[context][context.displayId]?.stub {
-                        doReturn(
-                                when (mode) {
-                                    Mode.TRANSIENT -> false
-                                    Mode.PINNED -> true
-                                    Mode.THREE_BUTTONS -> false
-                                    Mode.DESKTOP_TASKBAR -> true
-                                }
-                            )
-                            .whenever(it)
-                            .isPinned
-
-                        doReturn(
-                                when (mode) {
-                                    Mode.TRANSIENT -> true
-                                    Mode.PINNED -> false
-                                    Mode.THREE_BUTTONS -> false
-                                    Mode.DESKTOP_TASKBAR -> false
-                                }
-                            )
-                            .whenever(it)
-                            .isTransient
-
-                        doReturn(
-                                when (mode) {
-                                    Mode.TRANSIENT -> false
-                                    Mode.PINNED -> true
-                                    Mode.THREE_BUTTONS -> true
-                                    Mode.DESKTOP_TASKBAR -> true
-                                }
-                            )
-                            .whenever(it)
-                            .isPersistent
-
-                        doReturn(
-                                when (mode) {
-                                    Mode.TRANSIENT -> true
-                                    Mode.PINNED -> true
-                                    Mode.THREE_BUTTONS -> false
-                                    Mode.DESKTOP_TASKBAR -> false
-                                }
-                            )
+                        doReturn(mode.isPinned).whenever(it).isPinned
+                        doReturn(mode.isTransient).whenever(it).isTransient
+                        doReturn(!mode.isTransient).whenever(it).isPersistent
+                        doReturn(mode.supportsTransitionToTransientTaskbar)
                             .whenever(it)
                             .supportsTransitionToTransientTaskbar
-
-                        doReturn(
-                                when (mode) {
-                                    Mode.TRANSIENT,
-                                    Mode.PINNED,
-                                    Mode.DESKTOP_TASKBAR -> true
-
-                                    Mode.THREE_BUTTONS -> false
-                                }
-                            )
-                            .whenever(it)
-                            .imeDrawsImeNavBar
+                        doReturn(mode.imeDrawsImeNavBar).whenever(it).imeDrawsImeNavBar
                     }
                 }
 
                 var originalNavMode = NavigationMode.NO_BUTTON
                 runOnTaskbarUiThreadSync {
-                    val navMode =
-                        when (mode) {
-                            Mode.TRANSIENT,
-                            Mode.PINNED,
-                            Mode.DESKTOP_TASKBAR -> NavigationMode.NO_BUTTON
-
-                            Mode.THREE_BUTTONS -> NavigationMode.THREE_BUTTONS
-                        }
+                    val navMode = mode.navMode
 
                     originalNavMode = DisplayController.getNavigationMode(context)
                     setNavigationModeOverlay(navMode)
@@ -172,14 +118,14 @@ class TaskbarModeRule(private val context: TaskbarWindowSandboxContext) : TestRu
                     if (wmProxy is TestWindowManagerProxy) {
                         wmProxy.setNavigationMode(navMode)
                         wmProxy.setShowDesktopTaskbarForFreeformDisplay(
-                            mode == Mode.DESKTOP_TASKBAR
+                            mode.showDesktopTaskbarForFreeformDisplay
                         )
                     } else {
                         if (!mockingDetails(wmProxy).run { isMock || isSpy }) {
                             wmProxy.convertToSpy()
                         }
                         doReturn(navMode).whenever(wmProxy).getNavigationMode(any())
-                        doReturn(mode == Mode.DESKTOP_TASKBAR)
+                        doReturn(mode.showDesktopTaskbarForFreeformDisplay)
                             .whenever(wmProxy)
                             .showDesktopTaskbarForFreeformDisplay(any())
                     }
