@@ -24,11 +24,13 @@ import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags.FLAG_CONDO_PLANNER
 import com.android.launcher3.Flags.FLAG_CONDO_PLANNER_JUST_OVERVIEW
 import com.android.launcher3.organizer.ui.viewmodel.WorkspaceOrganizerUiState
 import com.android.launcher3.organizer.ui.viewmodel.WorkspacePage
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -141,5 +143,71 @@ class WorkspaceOrganizerTest {
             )
         composeTestRule.onNodeWithContentDescription(addScreenDescription).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Create screen").assertIsDisplayed()
+    }
+
+    @Test
+    @EnableFlags(FLAG_CONDO_PLANNER)
+    fun testNavigationArrows_clickNext_invokesMoveCallback() {
+        val multiPageState =
+            WorkspaceOrganizerUiState(
+                pages =
+                    listOf(
+                        WorkspacePage(screenId = 0, pageId = 0),
+                        WorkspacePage(screenId = 1, pageId = 1),
+                        WorkspacePage(screenId = 2, pageId = 2),
+                        WorkspacePage(screenId = 3, pageId = 3),
+                    ),
+                selectedPageId = 1,
+            )
+        var movedDelta = 0
+        composeTestRule.setContent {
+            WorkspaceOrganizer(
+                uiState = multiPageState,
+                onArrowBack = {},
+                onNavigateToSpaceCreator = {},
+                onLoadPagePreview = {},
+                onSelectPage = {},
+                onMoveWorkspacePage = { _, _ -> },
+                onMoveSelectedWorkspacePage = { delta -> movedDelta = delta },
+                onRemoveSelectedWorkspacePage = {},
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("Next workspace").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Next workspace").performClick()
+        assertEquals(1, movedDelta)
+    }
+
+    @Test
+    @EnableFlags(FLAG_CONDO_PLANNER)
+    fun testNavigationArrows_clickPrev_invokesMoveCallback() {
+        val multiPageState =
+            WorkspaceOrganizerUiState(
+                pages =
+                    listOf(
+                        WorkspacePage(screenId = 0, pageId = 0),
+                        WorkspacePage(screenId = 1, pageId = 1),
+                        WorkspacePage(screenId = 2, pageId = 2),
+                        WorkspacePage(screenId = 3, pageId = 3),
+                    ),
+                selectedPageId = 3,
+            )
+        var movedDelta = 0
+        composeTestRule.setContent {
+            WorkspaceOrganizer(
+                uiState = multiPageState,
+                onArrowBack = {},
+                onNavigateToSpaceCreator = {},
+                onLoadPagePreview = {},
+                onSelectPage = {},
+                onMoveWorkspacePage = { _, _ -> },
+                onMoveSelectedWorkspacePage = { delta -> movedDelta = delta },
+                onRemoveSelectedWorkspacePage = {},
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("Previous workspace").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Previous workspace").performClick()
+        assertEquals(-1, movedDelta)
     }
 }
