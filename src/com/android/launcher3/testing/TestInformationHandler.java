@@ -386,12 +386,6 @@ public class TestInformationHandler {
                         l -> l.getAppsView().getActiveRecyclerView().getClipBounds().top);
             }
 
-            case TestProtocol.REQUEST_ALL_APPS_BOTTOM_PADDING: {
-                return getLauncherUIProperty(Bundle::putInt,
-                        l -> l.getAppsView().getBottom()
-                                - l.getAppsView().getActiveRecyclerView().getBottom()
-                                + l.getAppsView().getActiveRecyclerView().getPaddingBottom());
-            }
 
             case TestProtocol.REQUEST_IS_LAUNCHER_RECENTS_SURFACE_ENABLED: {
                 response.putBoolean(TestProtocol.TEST_INFO_RESPONSE_FIELD,
