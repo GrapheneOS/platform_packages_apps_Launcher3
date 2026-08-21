@@ -958,6 +958,13 @@ flag {
 }
 
 flag {
+  name: "multigrid_workspace_model"
+  namespace: "launcher"
+  description: "Change workspace grid size in response to device orientation change for desktop devices."
+  bug: "550423268"
+}
+
+flag {
   name: "enable_restore_wait_for_widget_id_remapping"
   namespace: "launcher"
   description: "Enables a post-restore waiting window for widget id remapping to arrive."
