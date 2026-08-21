@@ -31,6 +31,7 @@ import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThr
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
+import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.DESKTOP_TASKBAR
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
@@ -38,6 +39,7 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.Executors.getTaskbarUiThread
 import com.android.launcher3.util.MutableListenableRef
+import com.android.launcher3.util.TestUtil
 import com.android.quickstep.HomeVisibilityState
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_AWAKE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_WAKEFULNESS_TRANSITION
@@ -258,6 +260,68 @@ class TaskbarLauncherStateControllerTest {
 
         // 3. Verify overlay closes cleanly on transition completion
         assertThat(allAppsController.isOpen).isFalse()
+    }
+
+    @Test
+    @TaskbarMode(DESKTOP_TASKBAR)
+    @EnableFlags(Flags.FLAG_ALL_APPS_SURFACE)
+    fun testStateTransitionToAllApps_allAppsSurface_focusesSearchEditText() {
+        val launcherInteractor = initForWakeTransitionWithBubbles(SYSUI_STATE_AWAKE)
+
+        val listenerCaptor = argumentCaptor<StateManager.StateListener<LauncherState>>()
+        verify(launcherInteractor).addStateListener(listenerCaptor.capture(), any())
+        val stateListener = listenerCaptor.firstValue
+
+        val allAppsController =
+            taskbarUnitTestRule.activityContext.controllers.taskbarAllAppsController
+        val overlayController =
+            taskbarUnitTestRule.activityContext.controllers.taskbarOverlayController
+
+        // 1. Transition to ALL_APPS starts
+        runOnTaskbarUiThreadSync { stateListener.onStateTransitionStart(LauncherState.ALL_APPS) }
+        assertThat(allAppsController.isOpen).isTrue()
+
+        // 2. Advance animator time for attachment and open animation
+        runOnTaskbarUiThreadSync {
+            animatorTestRule.advanceTimeBy(overlayController.openDuration.toLong())
+        }
+
+        // 3. Verify search edit text received focus
+        val hasFocus = TestUtil.getOnTaskbarUiThread {
+            overlayController.requestWindow().appsView?.searchUiManager?.editText?.hasFocus()
+        }
+        assertThat(hasFocus).isTrue()
+    }
+
+    @Test
+    @TaskbarMode(TRANSIENT)
+    @EnableFlags(Flags.FLAG_ALL_APPS_SURFACE)
+    fun testStateTransitionToAllApps_allAppsSurface_transientTaskbar_doesNotFocusSearchEditText() {
+        val launcherInteractor = initForWakeTransitionWithBubbles(SYSUI_STATE_AWAKE)
+
+        val listenerCaptor = argumentCaptor<StateManager.StateListener<LauncherState>>()
+        verify(launcherInteractor).addStateListener(listenerCaptor.capture(), any())
+        val stateListener = listenerCaptor.firstValue
+
+        val allAppsController =
+            taskbarUnitTestRule.activityContext.controllers.taskbarAllAppsController
+        val overlayController =
+            taskbarUnitTestRule.activityContext.controllers.taskbarOverlayController
+
+        // 1. Transition to ALL_APPS starts
+        runOnTaskbarUiThreadSync { stateListener.onStateTransitionStart(LauncherState.ALL_APPS) }
+        assertThat(allAppsController.isOpen).isTrue()
+
+        // 2. Advance animator time for attachment and open animation
+        runOnTaskbarUiThreadSync {
+            animatorTestRule.advanceTimeBy(overlayController.openDuration.toLong())
+        }
+
+        // 3. Verify search edit text did not receive focus
+        val hasFocus = TestUtil.getOnTaskbarUiThread {
+            overlayController.requestWindow().appsView?.searchUiManager?.editText?.hasFocus()
+        }
+        assertThat(hasFocus).isFalse()
     }
 
     /** Initializes the controller for a wake transition with a transit taskbar and bubbles. */
