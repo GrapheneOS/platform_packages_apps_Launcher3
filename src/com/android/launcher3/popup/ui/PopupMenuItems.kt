@@ -29,13 +29,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,7 +71,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.composelib.components.detectDragGesturesByPointerType
 import com.android.launcher3.model.data.ItemInfoWithIcon
@@ -79,8 +84,11 @@ import com.android.launcher3.popup.ui.PopupMenuItemDimens.iconOnlyButtonSize
 import com.android.launcher3.popup.ui.PopupMenuItemDimens.popupMenuItemHeight
 import com.android.launcher3.popup.ui.PopupMenuItemDimens.popupMenuItemHorizontalPadding
 import com.android.launcher3.popup.ui.PopupMenuItemDimens.popupMenuItemIconSpacerWidth
+import com.android.launcher3.popup.ui.PopupMenuItemDimens.popupMenuItemTrailingSpacerWidth
+import com.android.launcher3.popup.ui.PopupMenuItemDimens.popupMenuItemVerticalPadding
 import com.android.launcher3.popup.ui.PopupMenuItemDimens.popupMenuItemWidth
 import com.android.launcher3.popup.ui.PopupMenuItemDimens.systemShortcutIconPadding
+import com.android.launcher3.popup.ui.PopupMenuItemDimens.useDesktopStyle
 import com.android.launcher3.util.compose.testTag
 import com.android.launcher3.util.compose.textStyleFromResource
 
@@ -169,7 +177,12 @@ fun PopupMenuItem(
             )
 
     Surface(
-        modifier = modifier.size(popupMenuItemWidth, popupMenuItemHeight),
+        modifier =
+            if (useDesktopStyle) {
+                modifier.width(popupMenuItemWidth).heightIn(min = popupMenuItemHeight)
+            } else {
+                modifier.size(popupMenuItemWidth, popupMenuItemHeight)
+            },
         shape = RoundedCornerShape(ComposePopupStyles.popupCornerRadius),
         color =
             if (!isRowHovered) Color.Transparent
@@ -202,8 +215,8 @@ fun PopupMenuItem(
                                     popupMenuItemHorizontalPadding.takeIf {
                                         trailingContent == null
                                     } ?: 0.dp,
-                                top = 0.dp,
-                                bottom = 0.dp,
+                                top = popupMenuItemVerticalPadding,
+                                bottom = popupMenuItemVerticalPadding,
                             ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -211,9 +224,15 @@ fun PopupMenuItem(
                     Spacer(modifier = Modifier.width(popupMenuItemIconSpacerWidth))
                     Text(
                         text = title,
+                        modifier =
+                            if (useDesktopStyle && trailingContent != null) {
+                                Modifier.padding(end = popupMenuItemTrailingSpacerWidth)
+                            } else {
+                                Modifier
+                            },
                         color = colorResource(R.color.materialColorOnSurface),
                         style = PopupMenuStyles.popupMenuItemTextStyle,
-                        maxLines = 1,
+                        maxLines = if (useDesktopStyle) 4 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -432,10 +451,18 @@ fun DeepShortcutMenuItem(
 }
 
 object PopupMenuItemDimens {
-    val popupMenuItemHeight = 52.dp
+    val useDesktopStyle: Boolean
+        get() = Flags.enablePapercutHitContextMenuChanges()
+    val popupMenuItemHeight: Dp
+        get() = if (useDesktopStyle) 56.dp else 52.dp
+    val popupMenuItemVerticalPadding: Dp
+        get() = if (useDesktopStyle) 12.dp else 0.dp
     val popupMenuItemWidth = 216.dp
-    val popupMenuItemHorizontalPadding = 12.dp
-    val popupMenuItemIconSpacerWidth = 8.dp
+    val popupMenuItemHorizontalPadding: Dp
+        get() = if (useDesktopStyle) 16.dp else 12.dp
+    val popupMenuItemIconSpacerWidth: Dp
+        get() = if (useDesktopStyle) 16.dp else 8.dp
+    val popupMenuItemTrailingSpacerWidth = 16.dp
     val systemShortcutIconPadding = 4.dp
     val deepShortcutIconSize = 32.dp
     val deepShortcutAddButtonSize = 48.dp
@@ -443,6 +470,13 @@ object PopupMenuItemDimens {
 }
 
 object PopupMenuStyles {
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val popupMenuItemTextStyle: TextStyle
-        @Composable get() = textStyleFromResource(R.style.PopupMenuItemText)
+        @Composable
+        get() =
+            if (PopupMenuItemDimens.useDesktopStyle) {
+                MaterialTheme.typography.titleSmallEmphasized
+            } else {
+                textStyleFromResource(R.style.PopupMenuItemText)
+            }
 }
