@@ -68,6 +68,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
     @Test
     @SkipOnDeviceless
     @Throws(Exception::class)
+    @DisableFlags(Flags.FLAG_ALL_APPS_SURFACE)
     fun testIconWithoutTheme() {
         setThemeEnabled(false)
         targetContext().setEmptyModelLayout()
@@ -88,7 +89,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
     @SkipOnDeviceless
     @Throws(Exception::class)
     @EnableFlags(Flags.FLAG_EXPANDABLE_LONG_PRESS_MENU)
-    @DesktopStability(flavors = LOCAL, bug = 511577287)
+    @DisableFlags(Flags.FLAG_ALL_APPS_SURFACE)
     fun testShortcutIconWithoutTheme() {
         setThemeEnabled(false)
         targetContext().setEmptyModelLayout()
@@ -108,7 +109,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
     @Test
     @SkipOnDeviceless
     @Throws(Exception::class)
-    @DisableFlags(Flags.FLAG_EXPANDABLE_LONG_PRESS_MENU)
+    @DisableFlags(Flags.FLAG_EXPANDABLE_LONG_PRESS_MENU, Flags.FLAG_ALL_APPS_SURFACE)
     fun testShortcutIconWithoutTheme_oldPopup() {
         setThemeEnabled(false)
         targetContext().setEmptyModelLayout()
@@ -140,6 +141,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
     @Test
     @SkipOnDeviceless
     @Throws(Exception::class)
+    @DisableFlags(Flags.FLAG_ALL_APPS_SURFACE)
     fun testIconWithTheme() {
         setThemeEnabled(true)
         targetContext().setEmptyModelLayout()
@@ -161,6 +163,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
     @SkipOnDeviceless
     @Throws(Exception::class)
     @EnableFlags(Flags.FLAG_EXPANDABLE_LONG_PRESS_MENU)
+    @DisableFlags(Flags.FLAG_ALL_APPS_SURFACE)
     fun testShortcutIconWithTheme() {
         setThemeEnabled(true)
         targetContext().setEmptyModelLayout()
@@ -180,7 +183,7 @@ class ThemeIconsTest : BaseLauncherActivityTest<Launcher>() {
     @Test
     @SkipOnDeviceless
     @Throws(Exception::class)
-    @DisableFlags(Flags.FLAG_EXPANDABLE_LONG_PRESS_MENU)
+    @DisableFlags(Flags.FLAG_EXPANDABLE_LONG_PRESS_MENU, Flags.FLAG_ALL_APPS_SURFACE)
     fun testShortcutIconWithTheme_oldPopup() {
         setThemeEnabled(true)
         targetContext().setEmptyModelLayout()
