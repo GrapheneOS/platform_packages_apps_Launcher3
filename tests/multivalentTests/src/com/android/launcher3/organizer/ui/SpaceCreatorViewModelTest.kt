@@ -21,6 +21,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Process
 import android.util.SparseArray
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites
@@ -31,10 +32,10 @@ import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPAC
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_ENTER
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_ADDED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_CHOOSER_ENTER
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_PERSIST_FAILED
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPIC_SURFACED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_LAYOUT_SURFACED
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_PERSIST_FAILED
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPICS_COUNT
+import com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPACE_CREATOR_TOPIC_SURFACED
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.TransactionContext
 import com.android.launcher3.model.WorkspaceItemSpaceFinder
@@ -49,6 +50,7 @@ import com.android.launcher3.model.testing.FakeModelWriter
 import com.android.launcher3.model.testing.WriterAction
 import com.android.launcher3.organizer.data.OrganizerTransactionContext
 import com.android.launcher3.organizer.data.repository.DeviceProfileRepository
+import com.android.launcher3.organizer.data.repository.WallpaperRepository
 import com.android.launcher3.organizer.data.repository.WidgetPreviewRepository
 import com.android.launcher3.organizer.domain.interactor.CreationSession
 import com.android.launcher3.organizer.domain.model.Topic
@@ -65,6 +67,7 @@ import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -80,9 +83,9 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import org.mockito.kotlin.times
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -96,6 +99,8 @@ class SpaceCreatorViewModelTest {
             folderSessionProvider = { mock() },
         )
     private val mockWidgetPreviewRepository: WidgetPreviewRepository = mock()
+    private val mockWallpaperRepository: WallpaperRepository = mock()
+    private val wallpaperFlow = MutableStateFlow<Bitmap?>(null)
     private val idp: InvariantDeviceProfile = mock()
     private val deviceProfileRepository = DeviceProfileRepository(idp)
     private val fakeModelWriter = FakeModelWriter()
@@ -161,6 +166,8 @@ class SpaceCreatorViewModelTest {
         idp.numColumns = 5
         idp.numRows = 6
         registeredColorHintListener = null
+        wallpaperFlow.value = null
+        whenever(mockWallpaperRepository.wallpaper).thenReturn(wallpaperFlow)
         whenever(mockWallpaperColorHints.registerOnColorHintsChangedListener(any())).thenAnswer {
             invocation ->
             registeredColorHintListener = invocation.getArgument(0) as OnColorHintListener
@@ -197,6 +204,7 @@ class SpaceCreatorViewModelTest {
             idp,
             creationSessionFactory,
             mockWidgetPreviewRepository,
+            mockWallpaperRepository,
             deviceProfileRepository,
             testDispatcher,
             fakeModelWriter,
@@ -506,5 +514,50 @@ class SpaceCreatorViewModelTest {
 
             verify(mockWallpaperColorHints)
                 .unregisterOnColorsChangedListener(registeredColorHintListener!!)
+        }
+
+    @Test
+    fun init_loadsWallpaper_updatesChooseLayoutState() =
+        runTest(testDispatcher) {
+            val testBitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+            wallpaperFlow.value = testBitmap
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            verify(mockWallpaperRepository).refreshWallpaper()
+            assertThat(viewModel.chooseLayoutState.wallpaper?.asAndroidBitmap())
+                .isEqualTo(testBitmap)
+        }
+
+    @Test
+    fun init_wallpaperUnavailable_leavesWallpaperNull() =
+        runTest(testDispatcher) {
+            wallpaperFlow.value = null
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            verify(mockWallpaperRepository).refreshWallpaper()
+            assertThat(viewModel.chooseLayoutState.wallpaper).isNull()
+        }
+
+    @Test
+    fun init_wallpaperLoadingRaceCondition_initialStateIsNullBeforeIdle() =
+        runTest(testDispatcher) {
+            val testBitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+
+            val viewModel = createViewModel()
+
+            // State is initially null before flow emission
+            assertThat(viewModel.chooseLayoutState.wallpaper).isNull()
+
+            // Emit value dynamically to flow
+            wallpaperFlow.value = testBitmap
+            advanceUntilIdle()
+
+            // State is populated after flow emission
+            assertThat(viewModel.chooseLayoutState.wallpaper?.asAndroidBitmap())
+                .isEqualTo(testBitmap)
         }
 }
