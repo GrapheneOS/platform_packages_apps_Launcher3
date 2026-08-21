@@ -46,10 +46,12 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.splitscreen.SplitShortcut;
+import com.android.launcher3.taskbar.BaseTaskbarContext;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ShortcutUtil;
+import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BubbleTextHolder;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.util.GroupTask;
@@ -184,7 +186,12 @@ public class TaskbarShortcutMenuAccessibilityDelegate
         if (action == ACTION_LONG_CLICK) {
             return performLongClick(host);
         } else if (action == DEEP_SHORTCUTS) {
-            mContext.showPopupMenuForIcon((BubbleTextView) host);
+            // Resolve the activity context dynamically from the host view (e.g.
+            // TaskbarOverlayContext when inside All Apps vs TaskbarActivityContext when inside
+            // the taskbar) so the popup is attached to the correct window and does not trigger
+            // taskbar fullscreen mode.
+            BaseTaskbarContext activityContext = ActivityContext.lookupContext(host.getContext());
+            activityContext.showPopupMenuForIcon((BubbleTextView) host);
             return true;
         } else if (action == ADD_TO_WORKSPACE) {
             mContext.addToWorkspace(item, true /*accessibility*/, null /*callback*/);
@@ -269,14 +276,18 @@ public class TaskbarShortcutMenuAccessibilityDelegate
         // Long press should be consumed for workspace items, and it should invoke the
         // Shortcuts / Notifications / Actions pop-up menu, and not start a drag as the
         // standard long press path does.
+        // Resolve the activity context dynamically from the host view (e.g.
+        // TaskbarOverlayContext when inside All Apps vs TaskbarActivityContext when inside
+        // the taskbar) so the popup is attached to the correct window.
+        BaseTaskbarContext activityContext = ActivityContext.lookupContext(host.getContext());
         if (host instanceof BubbleTextView bubbleTextView) {
-            mContext.showPopupMenuForIcon(bubbleTextView);
+            activityContext.showPopupMenuForIcon(bubbleTextView);
             return true;
         }
 
         if (host instanceof BubbleTextHolder holder) {
             if (holder.getBubbleText() != null) {
-                mContext.showPopupMenuForIcon(holder.getBubbleText());
+                activityContext.showPopupMenuForIcon(holder.getBubbleText());
                 return true;
             }
         }
