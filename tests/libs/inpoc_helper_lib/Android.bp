@@ -29,6 +29,7 @@ package {
 // Library with all the dependencies for building quickstep
 android_library {
     name: "Launcher3TestInprocHelperBase",
+    test_only: true,
     srcs: [
         "src_base/**/*.java",
         "src_base/**/*.kt",
