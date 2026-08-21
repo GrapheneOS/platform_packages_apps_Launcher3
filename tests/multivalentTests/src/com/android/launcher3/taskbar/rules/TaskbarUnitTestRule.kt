@@ -22,6 +22,7 @@ import android.provider.Settings.Secure.getUriFor
 import android.view.View
 import android.view.ViewGroup.OnHierarchyChangeListener
 import androidx.core.view.isNotEmpty
+import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.TaskbarControllers
@@ -125,6 +126,7 @@ class TaskbarUnitTestRule(
                     runOnTaskbarUiThreadSync {
                         taskbarManager.currentActivityContext?.let { activityContext ->
                             activityContext.dragLayer?.handler?.removeCallbacksAndMessages(null)
+                            AbstractFloatingView.closeAllOpenViews(activityContext, /* animate= */ false)
                             activityContext.controllers?.taskbarOverlayController?.onDestroy()
                         }
                     }
