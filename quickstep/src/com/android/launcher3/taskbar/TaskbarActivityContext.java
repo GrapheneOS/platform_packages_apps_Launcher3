@@ -350,9 +350,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             ScopedUnfoldTransitionProgressProvider unfoldTransitionProgressProvider,
             boolean isPrimaryDisplay, int primaryDisplayId, SystemUiProxy sysUiProxy,
             ActivityManagerWrapper activityManagerWrapper, DesktopState desktopState,
-            TaskbarIconPositionLocator.TaskbarProvider taskbarProvider) {
+            TaskbarIconPositionLocator.TaskbarProvider taskbarProvider,
+            TaskbarFeatureEvaluator taskbarFeatureEvaluator) {
         super(windowContext, displayId, isPrimaryDisplay);
-        mTaskbarFeatureEvaluator = getActivityComponent().getTaskbarFeatureEvaluator();
+        mTaskbarFeatureEvaluator = taskbarFeatureEvaluator;
         mIsTransient = mTaskbarFeatureEvaluator.isTransient();
         mIsPinned = mTaskbarFeatureEvaluator.isPinned();
         mImeDrawsImeNavBar = mTaskbarFeatureEvaluator.getImeDrawsImeNavBar();
