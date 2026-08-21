@@ -28,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 
 import com.android.launcher3.LauncherState;
+import com.android.launcher3.tapl.ImplicitCheck;
 import com.android.launcher3.tapl.Overview;
 import com.android.launcher3.tapl.OverviewTask;
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests;
@@ -48,6 +49,7 @@ public class TaplOverviewDismissTest extends AbstractQuickStepTest {
 
     @Before
     public void setUp() throws Exception {
+        mLauncher.setEnabledImplicitChecks(ImplicitCheck.of(ImplicitCheck.OVERVIEW));
         super.setUp();
         clearAllRecentTasks();
     }

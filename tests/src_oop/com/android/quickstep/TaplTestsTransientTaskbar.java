@@ -84,4 +84,11 @@ public class TaplTestsTransientTaskbar extends AbstractTaplTestsTaskbar {
         mLauncher.getLaunchedAppState().hoverScreenBottomCornerToTryUnstashTaskbar();
         mLauncher.getLaunchedAppState().assertTaskbarHidden();
     }
+
+    @Test
+    @TaskbarModeSwitch(mode = TRANSIENT)
+    public void testOpenOverviewFromAppWithStashedTaskbarOpensOverview() {
+        getTaskbar().getAppIcon(TEST_APP_NAME).launch(TEST_APP_PACKAGE);
+        mLauncher.getLaunchedAppState().switchToOverview();
+    }
 }
