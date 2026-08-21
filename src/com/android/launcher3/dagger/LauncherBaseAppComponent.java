@@ -83,6 +83,7 @@ import com.android.launcher3.util.window.RefreshRateTracker;
 import com.android.launcher3.util.window.WindowManagerProxy;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory;
+import com.android.launcher3.widget.WidgetHostProvider;
 import com.android.launcher3.widget.custom.CustomWidgetManager;
 import com.android.launcher3.widget.util.WidgetSizeHandler;
 import com.android.launcher3.widgetpicker.WidgetPickerComposeWrapper;
@@ -131,6 +132,7 @@ public interface LauncherBaseAppComponent {
     FolderNameSuggestionLoader getFolderNameSuggestionLoader();
     LoaderCursorFactory getLoaderCursorFactory();
     WidgetHolderFactory getWidgetHolderFactory();
+    WidgetHostProvider getWidgetHostProvider();
     RefreshRateTracker getFrameRateProvider();
     InstantAppResolver getInstantAppResolver();
     DumpManager getDumpManager();

@@ -20,12 +20,11 @@ import android.app.ActivityThread
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
-import android.content.Context
-import android.content.ContextWrapper
 import android.widget.RemoteViews
 import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SafeCloseable
+import com.android.launcher3.widget.WidgetHostProvider.LooperContext
 import java.util.concurrent.CopyOnWriteArraySet
 
 // Any fixed integer as long as it doesn't conflict with other widget hosts
@@ -33,7 +32,7 @@ const val QSB_HOST_ID = 1025
 
 /** AppWidgetHost used for QSB, defined as a process level constant */
 object QsbAppWidgetHost :
-    AppWidgetHost(WrappedContext(ActivityThread.currentApplication()), QSB_HOST_ID) {
+    AppWidgetHost(LooperContext(ActivityThread.currentApplication(), OSE_LOOPER), QSB_HOST_ID) {
 
     private val currentState = MutableState()
     private val callbacks = CopyOnWriteArraySet<MutableState>().apply { add(currentState) }
@@ -94,11 +93,6 @@ object QsbAppWidgetHost :
         } else {
             return INVALID_APPWIDGET_ID
         }
-    }
-
-    private class WrappedContext(ctx: Context) : ContextWrapper(ctx) {
-
-        override fun getMainLooper() = OSE_LOOPER.looper
     }
 
     private class DelegateListener(val widgetId: Int) : AppWidgetHostListener {

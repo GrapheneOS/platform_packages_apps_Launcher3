@@ -32,7 +32,6 @@ import com.android.launcher3.dagger.SettingsModule
 import com.android.launcher3.dagger.StaticObjectModule
 import com.android.launcher3.dagger.StatsLoggerModule
 import com.android.launcher3.dagger.TaskOverlayModule
-import com.android.launcher3.dagger.WidgetModule
 import com.android.launcher3.dagger.WindowManagerProxyModule
 import com.android.launcher3.dagger.WorkspaceFunctionsLauncherModule
 import com.android.launcher3.util.dagger.LauncherExecutorsModule
@@ -52,7 +51,6 @@ abstract class FakePrefsModule {
         [
             BackupRestoreModule::class,
             StaticObjectModule::class,
-            WidgetModule::class,
             AppModule::class,
             PerDisplayModule::class,
             ExecutorsModule::class,
