@@ -98,7 +98,7 @@ class TaskViewDragControllerTest {
                 clipDataCaptor.capture(),
                 any(),
                 eq(task),
-                eq(View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_OPAQUE),
+                eq(View.DRAG_FLAG_OPAQUE),
             )
 
         verify(taskContentView).setVisibility(View.INVISIBLE)

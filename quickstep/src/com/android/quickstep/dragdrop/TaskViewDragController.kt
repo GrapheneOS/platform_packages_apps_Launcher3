@@ -86,12 +86,7 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
         recentsView.setOnDragListener(this)
 
         taskContentView.apply {
-            startDragAndDrop(
-                clipData,
-                shadowBuilder,
-                task,
-                View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_OPAQUE,
-            )
+            startDragAndDrop(clipData, shadowBuilder, task, View.DRAG_FLAG_OPAQUE)
             visibility = View.INVISIBLE
         }
     }
