@@ -19,9 +19,11 @@ package com.android.quickstep.recents;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.launcher3.tapl.ImplicitCheck.OVERVIEW;
+import static com.android.launcher3.tapl.ImplicitCheck.TASKBAR;
+import static com.android.launcher3.tapl.ImplicitCheck.of;
 import static com.android.launcher3.util.ui.ActivityStartUtils.getAppPackageName;
 import static com.android.launcher3.util.ui.ActivityStartUtils.startExcludeFromRecentsTestActivity;
-import static com.android.quickstep.TaskbarModeSwitchRule.Mode.TRANSIENT;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -58,6 +60,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
 
     @Before
     public void setUp() throws Exception {
+        mLauncher.setEnabledImplicitChecks(of(OVERVIEW));
         super.setUp();
         clearAllRecentTasks();
     }
@@ -118,19 +121,6 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
     public void testOpenOverviewFromApp() throws Exception {
         startFullScreenTestAppsWithCheck();
         mLauncher.getLaunchedAppState().switchToOverview();
-    }
-
-    @Test
-    @TaskbarModeSwitch(mode = TRANSIENT)
-    public void testOpenOverviewFromAppWithStashedTaskbar() throws Exception {
-        startFullScreenTestAppsWithCheck();
-        try {
-            // Set ignoreTaskbarVisibility, as transient taskbar will be stashed after app launch.
-            mLauncher.setIgnoreTaskbarVisibility(true);
-            mLauncher.getLaunchedAppState().switchToOverview();
-        } finally {
-            mLauncher.setIgnoreTaskbarVisibility(false);
-        }
     }
 
     @Test
@@ -197,6 +187,7 @@ public class TaplOverviewTest extends AbstractQuickStepTest {
                 mLauncher.getLauncherProcessInfo().isLargeScreen());
 
         startFullScreenTestAppsWithCheck();
+        mLauncher.getEnabledImplicitChecks().add(TASKBAR);
 
         Overview overview = mLauncher.goHome().switchToOverview();
 

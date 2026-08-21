@@ -19,6 +19,9 @@ package com.android.quickstep.recents
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.platform.test.annotations.LargeTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.tapl.ImplicitCheck.Companion.of
+import com.android.launcher3.tapl.ImplicitCheck.HOMESCREEN
+import com.android.launcher3.tapl.ImplicitCheck.OVERVIEW
 import com.android.launcher3.util.rule.ScreenRecordRule.ScreenRecord
 import com.android.launcher3.util.ui.BaseLauncherTaplTest.AllowInRecentsSurfaceTests
 import com.android.quickstep.AbstractQuickStepTest
@@ -35,6 +38,7 @@ class TaplOverviewExternalDisplayTest : AbstractQuickStepTest() {
 
     @Before
     override fun setUp() {
+        mLauncher.enabledImplicitChecks = of(OVERVIEW, HOMESCREEN)
         super.setUp()
         clearAllRecentTasks()
         startTestActivity(2, WINDOWING_MODE_FREEFORM)

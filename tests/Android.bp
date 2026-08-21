@@ -85,6 +85,7 @@ filegroup {
 // Library with all the dependencies for building quickstep
 android_library {
     name: "Launcher3TestLib",
+    test_only: true,
     srcs: [],
     static_libs: [
         "flag-junit-base",
@@ -128,9 +129,6 @@ android_library {
     asset_dirs: ["assets"],
     // TODO(b/319712088): re-enable use_resource_processor
     use_resource_processor: false,
-    static_libs: [
-        "kotlin-reflect",
-    ],
     manifest: "AndroidManifest-common.xml",
 }
 

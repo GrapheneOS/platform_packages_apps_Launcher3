@@ -46,10 +46,12 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.splitscreen.SplitShortcut;
+import com.android.launcher3.taskbar.BaseTaskbarContext;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.ShortcutUtil;
+import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BubbleTextHolder;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.util.GroupTask;
@@ -173,9 +175,15 @@ public class TaskbarShortcutMenuAccessibilityDelegate
     @Override
     protected boolean performAction(
             @Nullable View host, @Nullable ItemInfo item, int action, boolean fromKeyboard) {
-        if (item == null && host != null && host.getTag() instanceof SingleTask singleTask) {
-            // Icons for recent tasks have no ItemInfo, so try to convert the task to one.
-            item = getItemInfoForTask(singleTask);
+        if (item == null && host != null) {
+            if (host.getTag() instanceof SingleTask singleTask) {
+                // Icons for recent tasks have no ItemInfo, so try to convert the task to one.
+                item = getItemInfoForTask(singleTask);
+            } else if (host instanceof BubbleTextHolder holder
+                    && holder.getBubbleText() != null
+                    && holder.getBubbleText().getTag() instanceof SingleTask singleTask) {
+                item = getItemInfoForTask(singleTask);
+            }
         }
         if (item == null) {
             return false;
@@ -184,8 +192,19 @@ public class TaskbarShortcutMenuAccessibilityDelegate
         if (action == ACTION_LONG_CLICK) {
             return performLongClick(host);
         } else if (action == DEEP_SHORTCUTS) {
-            mContext.showPopupMenuForIcon((BubbleTextView) host);
-            return true;
+            // Resolve the activity context dynamically from the host view (e.g.
+            // TaskbarOverlayContext when inside All Apps vs TaskbarActivityContext when inside
+            // the taskbar) so the popup is attached to the correct window and does not trigger
+            // taskbar fullscreen mode.
+            BaseTaskbarContext activityContext = ActivityContext.lookupContext(host.getContext());
+            BubbleTextView icon = host instanceof BubbleTextView btv
+                    ? btv
+                    : (host instanceof BubbleTextHolder holder ? holder.getBubbleText() : null);
+            if (icon != null) {
+                activityContext.showPopupMenuForIcon(icon);
+                return true;
+            }
+            return false;
         } else if (action == ADD_TO_WORKSPACE) {
             mContext.addToWorkspace(item, true /*accessibility*/, null /*callback*/);
             AbstractFloatingView.closeAllOpenViews(mContext);
@@ -269,14 +288,18 @@ public class TaskbarShortcutMenuAccessibilityDelegate
         // Long press should be consumed for workspace items, and it should invoke the
         // Shortcuts / Notifications / Actions pop-up menu, and not start a drag as the
         // standard long press path does.
+        // Resolve the activity context dynamically from the host view (e.g.
+        // TaskbarOverlayContext when inside All Apps vs TaskbarActivityContext when inside
+        // the taskbar) so the popup is attached to the correct window.
+        BaseTaskbarContext activityContext = ActivityContext.lookupContext(host.getContext());
         if (host instanceof BubbleTextView bubbleTextView) {
-            mContext.showPopupMenuForIcon(bubbleTextView);
+            activityContext.showPopupMenuForIcon(bubbleTextView);
             return true;
         }
 
         if (host instanceof BubbleTextHolder holder) {
             if (holder.getBubbleText() != null) {
-                mContext.showPopupMenuForIcon(holder.getBubbleText());
+                activityContext.showPopupMenuForIcon(holder.getBubbleText());
                 return true;
             }
         }

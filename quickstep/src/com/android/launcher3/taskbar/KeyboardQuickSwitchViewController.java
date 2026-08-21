@@ -201,8 +201,10 @@ public class KeyboardQuickSwitchViewController {
         if (isCloseAnimationRunning()) {
             if (!animate) {
                 // Intentionally call end() instead of cancel() to immediately fast-forward the
-                // animation to its final state. onCloseComplete(boolean) will receive the success
-                // status to determine whether the CUJ should be marked as ended or cancelled.
+                // animation to its final state. Cancel the CUJ beforehand so we do not record a
+                // misleading jank trace for a fast-forwarded/truncated close animation.
+                InteractionJankMonitorWrapper.cancel(
+                        Cuj.CUJ_LAUNCHER_KEYBOARD_QUICK_SWITCH_CLOSE);
                 mCloseAnimation.end();
             }
             // Let currently-running animation finish.

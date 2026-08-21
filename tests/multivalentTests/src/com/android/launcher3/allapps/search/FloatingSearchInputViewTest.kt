@@ -26,6 +26,8 @@ import com.android.launcher3.ExtendedEditText
 import com.android.launcher3.R
 import com.android.launcher3.allapps.ActivityAllAppsContainerView
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem
+import com.android.launcher3.search.SearchAlgorithm
+import com.android.launcher3.search.SearchCallback
 import com.android.launcher3.util.TestActivityContext
 import com.google.common.truth.Truth.assertThat
 import java.util.ArrayList
@@ -54,11 +56,32 @@ class FloatingSearchInputViewTest {
         ActivityAllAppsContainerView<TestActivityContext>(context) {
         var lastReceivedItems: ArrayList<AdapterItem>? = null
         var lastSearchResultCode: Int? = null
-        var cleared = false
+        var searchResultCleared = false
 
         override fun onAppsUpdated() {}
 
+        override fun createSearchUiDelegate(): AllAppsSearchUiDelegate {
+            return object : AllAppsSearchUiDelegate(this) {
+                override fun createSearchAlgorithm(): SearchAlgorithm<AdapterItem> {
+                    return object : SearchAlgorithm<AdapterItem> {
+                        override fun doSearch(
+                            query: String,
+                            callback: SearchCallback<AdapterItem>,
+                        ) {}
+
+                        override fun cancel(interruptActiveRequests: Boolean) {}
+
+                        override fun destroy() {}
+                    }
+                }
+            }
+        }
+
         override fun rebindAdapters(force: Boolean) {}
+
+        override fun onClearSearchResult() {
+            searchResultCleared = true
+        }
 
         override fun setSearchResults(items: ArrayList<AdapterItem>?, notify: Boolean) {
             lastReceivedItems = items
@@ -71,10 +94,6 @@ class FloatingSearchInputViewTest {
         ) {
             lastReceivedItems = items
             lastSearchResultCode = searchResultCode
-        }
-
-        override fun onClearSearchResult() {
-            cleared = true
         }
     }
 
@@ -119,6 +138,15 @@ class FloatingSearchInputViewTest {
     }
 
     @Test
+    fun inZeroState_whenEmpty_returnsTrue() {
+        assertThat(vut.inZeroState()).isTrue()
+
+        val editText = vut.getEditText()!!
+        editText.setText("query")
+        assertThat(vut.inZeroState()).isFalse()
+    }
+
+    @Test
     fun requestFocus_delegatesToEditText() {
         val fakeEditText = FakeEditText(context)
 
@@ -152,11 +180,11 @@ class FloatingSearchInputViewTest {
         vut.initializeSearch(fakeAppsView)
 
         vut.clearSearchResult()
-        assertThat(fakeAppsView.cleared).isTrue()
+        assertThat(fakeAppsView.searchResultCleared).isTrue()
     }
 
     @Test
-    fun resetSearch_clearsQuery() {
+    fun resetSearch_resetsQuery() {
         vut.initializeSearch(fakeAppsView)
         val editText = vut.getEditText()!!
         editText.setText("test")
@@ -164,15 +192,6 @@ class FloatingSearchInputViewTest {
         vut.resetSearch()
 
         assertThat(vut.isSearchQueryEmpty()).isTrue()
-    }
-
-    @Test
-    fun inZeroState_whenEmpty_returnsTrue() {
-        assertThat(vut.inZeroState()).isTrue()
-
-        val editText = vut.getEditText()!!
-        editText.setText("query")
-        assertThat(vut.inZeroState()).isFalse()
     }
 
     /**

@@ -489,6 +489,10 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
     }
 
     public void onDestroy() {
+        if (enableTaskbarTransitionManager()) {
+            TransitionManager.endTransitions(mTaskbarView);
+            mTransitionProvider.getTransition().removeListener(mTransitionListenerAdapter);
+        }
         mTaskbarView.removeOnLayoutChangeListener(mTaskbarViewLayoutChangeListener);
         mActivity.removeOnDeviceProfileChangeListener(mDeviceProfileChangeListener);
         mRunningStateController.onDestroy();

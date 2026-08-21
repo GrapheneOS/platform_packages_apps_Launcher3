@@ -280,8 +280,11 @@ public class TaskbarLauncherStateController {
                     if (Flags.allAppsSurface()
                             && toState == LauncherState.ALL_APPS
                             && !mControllers.taskbarAllAppsController.isOpen()) {
+                        boolean isDesktopFirstContext = mControllers.taskbarActivityContext
+                                .showDesktopTaskbarForFreeformDisplay();
                         mControllers.taskbarAllAppsController.show(
-                                /* animate = */ false, /* showKeyboard = */ false);
+                                /* animate = */ false,
+                                /* showKeyboard = */ isDesktopFirstContext);
                     }
                     if (!mShouldDelayLauncherStateAnim) {
                         if (toState == LauncherState.NORMAL) {

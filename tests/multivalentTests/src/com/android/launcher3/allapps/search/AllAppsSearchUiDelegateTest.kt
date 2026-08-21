@@ -61,4 +61,16 @@ class AllAppsSearchUiDelegateTest {
         assertThat(searchBar).isNotNull()
         assertThat(searchBar).isNotInstanceOf(FloatingSearchInputView::class.java)
     }
+
+    @Test
+    fun createMainAdapterProvider_returnsNonNull() {
+        val adapterProvider = delegate.createMainAdapterProvider()
+        assertThat(adapterProvider).isNotNull()
+    }
+
+    @Test
+    fun createSearchAlgorithm_returnsNonNull() {
+        val searchAlgorithm = delegate.createSearchAlgorithm()
+        assertThat(searchAlgorithm).isNotNull()
+    }
 }

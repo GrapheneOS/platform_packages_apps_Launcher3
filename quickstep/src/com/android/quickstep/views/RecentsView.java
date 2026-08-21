@@ -80,6 +80,7 @@ import static com.android.quickstep.views.RecentsViewUtils.DESK_EXPLODE_PROGRESS
 import static com.android.quickstep.views.RecentsViewUtils.ICON_SETTLED_PROGRESS_GESTURE;
 import static com.android.quickstep.views.TaskView.SPLIT_ALPHA;
 import static com.android.wm.shell.Flags.enableDeskLm;
+import static com.android.wm.shell.Flags.enablePipOnAnyAppSwitch;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK;
 
 import static java.util.Objects.requireNonNull;
@@ -5046,7 +5047,12 @@ public abstract class RecentsView<
             return;
         }
 
-        final boolean sendUserLeaveHint = toHome && shouldPip;
+        final boolean sendUserLeaveHint;
+        if (enablePipOnAnyAppSwitch()) {
+            sendUserLeaveHint = shouldPip;
+        } else {
+            sendUserLeaveHint = toHome && shouldPip;
+        }
         if (sendUserLeaveHint && !PipFlags.isPip2ExperimentEnabled()) {
             // Notify the SysUI to use fade-in animation when entering PiP from live tile.
             // Note: PiP2 handles entering differently, so skip if enable_pip2=true.
