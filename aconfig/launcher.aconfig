@@ -958,6 +958,20 @@ flag {
 }
 
 flag {
+  name: "multigrid_workspace_model"
+  namespace: "launcher"
+  description: "Change workspace grid size in response to device orientation change for desktop devices."
+  bug: "550423268"
+}
+
+flag {
+  name: "flexible_desktop_workspace_spec"
+  namespace: "launcher"
+  description: "Programmatically calculate workspace grid layout from display size, and update grid dimensions when home moves to external display"
+  bug: "550422887"
+}
+
+flag {
   name: "enable_restore_wait_for_widget_id_remapping"
   namespace: "launcher"
   description: "Enables a post-restore waiting window for widget id remapping to arrive."

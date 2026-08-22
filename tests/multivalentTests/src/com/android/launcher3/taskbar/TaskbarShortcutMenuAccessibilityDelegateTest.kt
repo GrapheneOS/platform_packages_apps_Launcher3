@@ -40,7 +40,6 @@ import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
 import com.android.launcher3.util.ModelTestExtensions.preloadAppStore
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.launcher3.views.ActivityContext
-import com.android.launcher3.views.BubbleTextHolder
 import com.android.quickstep.util.SingleTask
 import com.google.common.truth.Truth.assertThat
 import java.util.function.Consumer
@@ -312,36 +311,6 @@ class TaskbarShortcutMenuAccessibilityDelegateTest {
         assertThat(hasPopupMenu(overlayContext)).isFalse()
         val performed = getOnTaskbarUiThread {
             delegate.performAction(overlayIcon, item = null, ACTION_LONG_CLICK)
-        }
-        assertThat(performed).isTrue()
-        assertThat(hasPopupMenu(overlayContext)).isTrue()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-
-        closePopupMenu(overlayContext)
-        assertThat(hasPopupMenu(overlayContext)).isFalse()
-        assertThat(getOnTaskbarUiThread { taskbarContext.isTaskbarWindowFullscreen }).isFalse()
-    }
-
-    @Test
-    fun performAction_longClick_bubbleTextHolder_inOverlay_routesToHostActivityContext() {
-        preloadRecentTaskApp()
-
-        val overlayContext = getOnTaskbarUiThread {
-            taskbarContext.controllers.taskbarOverlayController.requestWindow()
-        }
-        val overlayBubbleText = BubbleTextView(overlayContext).apply {
-            tag = recentTaskIcon.tag
-        }
-        val holder =
-            object : View(overlayContext), BubbleTextHolder {
-                override fun getBubbleText(): BubbleTextView = overlayBubbleText
-            }.apply {
-                tag = recentTaskIcon.tag
-            }
-
-        assertThat(hasPopupMenu(overlayContext)).isFalse()
-        val performed = getOnTaskbarUiThread {
-            delegate.performAction(holder, item = null, ACTION_LONG_CLICK)
         }
         assertThat(performed).isTrue()
         assertThat(hasPopupMenu(overlayContext)).isTrue()

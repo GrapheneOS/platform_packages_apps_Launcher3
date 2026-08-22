@@ -175,15 +175,9 @@ public class TaskbarShortcutMenuAccessibilityDelegate
     @Override
     protected boolean performAction(
             @Nullable View host, @Nullable ItemInfo item, int action, boolean fromKeyboard) {
-        if (item == null && host != null) {
-            if (host.getTag() instanceof SingleTask singleTask) {
-                // Icons for recent tasks have no ItemInfo, so try to convert the task to one.
-                item = getItemInfoForTask(singleTask);
-            } else if (host instanceof BubbleTextHolder holder
-                    && holder.getBubbleText() != null
-                    && holder.getBubbleText().getTag() instanceof SingleTask singleTask) {
-                item = getItemInfoForTask(singleTask);
-            }
+        if (item == null && host != null && host.getTag() instanceof SingleTask singleTask) {
+            // Icons for recent tasks have no ItemInfo, so try to convert the task to one.
+            item = getItemInfoForTask(singleTask);
         }
         if (item == null) {
             return false;
@@ -197,14 +191,8 @@ public class TaskbarShortcutMenuAccessibilityDelegate
             // the taskbar) so the popup is attached to the correct window and does not trigger
             // taskbar fullscreen mode.
             BaseTaskbarContext activityContext = ActivityContext.lookupContext(host.getContext());
-            BubbleTextView icon = host instanceof BubbleTextView btv
-                    ? btv
-                    : (host instanceof BubbleTextHolder holder ? holder.getBubbleText() : null);
-            if (icon != null) {
-                activityContext.showPopupMenuForIcon(icon);
-                return true;
-            }
-            return false;
+            activityContext.showPopupMenuForIcon((BubbleTextView) host);
+            return true;
         } else if (action == ADD_TO_WORKSPACE) {
             mContext.addToWorkspace(item, true /*accessibility*/, null /*callback*/);
             AbstractFloatingView.closeAllOpenViews(mContext);

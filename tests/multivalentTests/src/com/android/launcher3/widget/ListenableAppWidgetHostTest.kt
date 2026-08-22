@@ -23,15 +23,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.launcher3.Flags
+import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.testutil.Wait
 import com.android.launcher3.util.Executors
+import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.util.TestUtil
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import java.util.function.IntConsumer
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,40 +42,28 @@ import org.mockito.Mockito.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class LauncherAppWidgetHostTest {
+@MutatedComponent(LauncherAppComponent::class)
+class ListenableAppWidgetHostTest {
 
-    @get:Rule val context = TestActivityContext()
-    @get:Rule val setFlagsRule = SetFlagsRule()
+    @get:Rule(order = 0) val setFlagsRule = SetFlagsRule()
+    @get:Rule(order = 1) val app = SandboxApplication()
+    @get:Rule(order = 2) val context = TestActivityContext(app)
 
-    private var underTest = LauncherAppWidgetHost(context, HOST_ID)
+    private var underTest = ListenableAppWidgetHost(context, HOST_ID)
+    @BindValue
+    val hostProvider: WidgetHostProvider =
+        object : WidgetHostProvider() {
+            override val host: ListenableAppWidgetHost = underTest
+        }
 
-    @Test
-    fun `Host set view to recycle`() {
-        val mockRecycleView = mock(ListenableHostView::class.java)
-
-        assertNull(underTest.viewToRecycle)
-        underTest.recycleViewForNextCreation(mockRecycleView)
-
-        assertSame(mockRecycleView, underTest.viewToRecycle)
-    }
-
-    @Test
-    fun `Host create view`() {
-        val mockRecycleView = mock(ListenableHostView::class.java)
-
-        var resultView = underTest.onCreateView(context, WIDGET_ID, null)
-
-        assertNotSame(mockRecycleView, resultView)
-
-        underTest.recycleViewForNextCreation(mockRecycleView)
-        resultView = underTest.onCreateView(context, WIDGET_ID, null)
-
-        assertSame(mockRecycleView, resultView)
+    @Before
+    fun setup() {
+        app.initDaggerComponent(mutatedComponentBuilder())
     }
 
     @Test
     fun `Runnable called when app widget removed`() {
-        val holder = LauncherWidgetHolder(context, underTest)
+        val holder = LauncherWidgetHolder.newInstance(context)
         holder.appWidgetRemovedCallback = mock(IntConsumer::class.java)
         TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) {}
 
@@ -88,7 +78,7 @@ class LauncherAppWidgetHostTest {
     @Test
     @DisableFlags(Flags.FLAG_DEBOUNCE_WIDGET_PROVIDER_CHANGES)
     fun `onProvidersChanged notifies registered listeners immediately when flag is disabled`() {
-        val holder = LauncherWidgetHolder(context, underTest)
+        val holder = LauncherWidgetHolder.newInstance(context)
         var callCount = 0
         holder.addProviderChangeListener { callCount++ }
         getInstrumentation().waitForIdleSync()
@@ -103,7 +93,7 @@ class LauncherAppWidgetHostTest {
     @Test
     @EnableFlags(Flags.FLAG_DEBOUNCE_WIDGET_PROVIDER_CHANGES)
     fun `onProvidersChanged debounces notifications when flag is enabled`() {
-        val holder = LauncherWidgetHolder(context, underTest)
+        val holder = LauncherWidgetHolder.newInstance(context)
         var callCount = 0
         holder.addProviderChangeListener { callCount++ }
         getInstrumentation().waitForIdleSync()

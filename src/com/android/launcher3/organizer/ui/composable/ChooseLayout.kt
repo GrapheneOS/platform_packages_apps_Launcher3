@@ -21,6 +21,7 @@ import android.graphics.Rect
 import android.util.Size
 import android.view.LayoutInflater
 import android.widget.LinearLayout
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,8 +54,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -195,6 +199,7 @@ fun ChooseLayout(
                             state.widgetPadding,
                             getWidgetPreviewInfo = getWidgetPreviewInfo,
                             isTailored = state.tailoredPageIndices.contains(i),
+                            wallpaper = state.wallpaper,
                         )
                     }
                     Spacer(modifier = Modifier.height(renderConfig.spacerBelowPager))
@@ -252,15 +257,22 @@ fun LayoutPreview(
     widgetPadding: Rect,
     getWidgetPreviewInfo: suspend (WidgetId) -> DatabaseWidgetPreviewLoader.WidgetPreviewInfo?,
     isTailored: Boolean = false,
+    wallpaper: ImageBitmap? = null,
 ) {
     Row(
         Modifier.wrapContentSize()
-            .background(
-                color = Color(ChooseLayoutDimens.previewPageBackgroundColor),
-                shape = RoundedCornerShape(size = ChooseLayoutDimens.previewCornerSize),
-            )
+            .clip(RoundedCornerShape(size = ChooseLayoutDimens.previewCornerSize))
+            .background(Color(ChooseLayoutDimens.previewPageBackgroundColor))
     ) {
         Box(contentAlignment = Alignment.TopStart) {
+            if (wallpaper != null) {
+                Image(
+                    bitmap = wallpaper,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
             CellLayoutCompose(
                 width = width,
                 height = height,
@@ -312,7 +324,8 @@ fun LayoutPreview(
                             }
                         }
                         is WorkspaceItemInfo -> {
-                            item(cellAndSpan = ItemLocation(itemInfo.cellX, itemInfo.cellY)) { size ->
+                            item(cellAndSpan = ItemLocation(itemInfo.cellX, itemInfo.cellY)) { size
+                                ->
                                 Box(
                                     Modifier.width(size.width).height(size.height),
                                     contentAlignment = Alignment.Center,
@@ -322,7 +335,8 @@ fun LayoutPreview(
                             }
                         }
                         is FolderInfo -> {
-                            item(cellAndSpan = ItemLocation(itemInfo.cellX, itemInfo.cellY)) { size ->
+                            item(cellAndSpan = ItemLocation(itemInfo.cellX, itemInfo.cellY)) { size
+                                ->
                                 Box(
                                     Modifier.width(size.width).height(size.height),
                                     contentAlignment = Alignment.Center,
@@ -337,29 +351,29 @@ fun LayoutPreview(
             if (isTailored) {
                 val contentColor = colorResource(R.color.materialColorOnPrimaryContainer)
                 Box(
-                    modifier = Modifier
-                        .padding(ChooseLayoutDimens.tailoredBadgeOuterPadding)
-                        .background(
-                            colorResource(R.color.materialColorPrimaryContainer),
-                            RoundedCornerShape(ChooseLayoutDimens.tailoredBadgeCornerRadius)
-                        )
-                        .padding(
-                            horizontal = ChooseLayoutDimens.tailoredBadgeHorizontalPadding,
-                            vertical = ChooseLayoutDimens.tailoredBadgeVerticalPadding
-                        )
+                    modifier =
+                        Modifier.padding(ChooseLayoutDimens.tailoredBadgeOuterPadding)
+                            .background(
+                                colorResource(R.color.materialColorPrimaryContainer),
+                                RoundedCornerShape(ChooseLayoutDimens.tailoredBadgeCornerRadius),
+                            )
+                            .padding(
+                                horizontal = ChooseLayoutDimens.tailoredBadgeHorizontalPadding,
+                                vertical = ChooseLayoutDimens.tailoredBadgeVerticalPadding,
+                            )
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             painter = painterResource(R.drawable.ic_sparkle),
                             contentDescription = null,
                             tint = contentColor,
-                            modifier = Modifier.size(ChooseLayoutDimens.tailoredBadgeIconSize)
+                            modifier = Modifier.size(ChooseLayoutDimens.tailoredBadgeIconSize),
                         )
                         Spacer(modifier = Modifier.width(ChooseLayoutDimens.tailoredBadgeSpacing))
                         Text(
                             text = stringResource(R.string.organizer_tailored_badge_text),
                             color = contentColor,
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall,
                         )
                     }
                 }

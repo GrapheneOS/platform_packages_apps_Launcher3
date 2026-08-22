@@ -32,6 +32,7 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,6 +72,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,6 +91,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -95,18 +99,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.view.size
-import com.android.internal.annotations.VisibleForTesting
 import com.android.launcher3.CellLayout
 import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
 import com.android.launcher3.composelib.components.detectDragGesturesByPointerType
 import com.android.launcher3.organizer.ui.view.WorkspacePageSynchronizer
+import com.android.launcher3.organizer.ui.viewmodel.AutoScrollZone
 import com.android.launcher3.organizer.ui.viewmodel.DragAndDropWorkspaceState
 import com.android.launcher3.organizer.ui.viewmodel.WorkspaceOrganizerUiState
 import com.android.launcher3.organizer.ui.viewmodel.WorkspacePage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.isActive
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -323,6 +330,18 @@ private fun WorkspaceOrganizerContent(
                 pageWidth / targetPageDimensions.aspectRatio
             }
         val dragAndDropState = remember { DragAndDropWorkspaceState() }
+        val autoScrollThresholdPx =
+            with(density) { WorkspaceOrganizerDimens.dragAutoScrollThreshold.toPx() }
+        val maxAutoScrollSpeedPxPerSec =
+            with(density) { WorkspaceOrganizerDimens.dragAutoScrollMaxSpeed.toPx() }
+
+        DragAutoScrollEffect(
+            dragAndDropState = dragAndDropState,
+            gridState = gridState,
+            pages = uiState.pages,
+            autoScrollThresholdPx = autoScrollThresholdPx,
+            maxAutoScrollSpeedPxPerSec = maxAutoScrollSpeedPxPerSec,
+        )
 
         ScrollToSelectedPageEffect(
             selectedPageIndex = selectedPageIndex,
@@ -387,6 +406,7 @@ private fun WorkspaceOrganizerContent(
                                         gridState = gridState,
                                         page = item,
                                         originalPages = uiState.pages,
+                                        autoScrollThresholdPx = autoScrollThresholdPx,
                                         onDragStart = { onSelectPage(item.pageId) },
                                         onDragEnd = { toIndex ->
                                             onMoveWorkspacePage(item.pageId, toIndex)
@@ -418,6 +438,7 @@ fun LazyGridItemScope.reorderableItem(
     gridState: LazyGridState,
     page: WorkspacePage,
     originalPages: List<WorkspacePage>,
+    autoScrollThresholdPx: Float,
     onDragStart: () -> Unit,
     onDragEnd: (Int) -> Unit,
 ): Modifier {
@@ -456,13 +477,21 @@ fun LazyGridItemScope.reorderableItem(
                 onDragStart()
                 state.onDragStart(page.pageId, currentPages)
             }
-            val handleDragEnd: () -> Unit = { state.onDragEnd(onDragEnd) }
-            val handleDragCancel: () -> Unit = { state.onDragCancel() }
+            val handleDragEnd: () -> Unit = {
+                state.onDragEnd(onDragEnd)
+            }
+            val handleDragCancel: () -> Unit = {
+                state.onDragCancel(onDragEnd)
+            }
             val handleDrag: (PointerInputChange, Offset) -> Unit = { change, dragAmount ->
                 if (state.draggedItemPageId == page.pageId) {
                     change.consume()
-                    state.onDrag(dragAmount)
-                    state.reorderItemForDrag(gridState, currentPages)
+                    state.onDrag(
+                        offset = dragAmount,
+                        gridState = gridState,
+                        originalPages = currentPages,
+                        autoScrollThresholdPx = autoScrollThresholdPx,
+                    )
                 }
             }
             if (Flags.enableCursorDrivenWorkflows()) {
@@ -526,6 +555,63 @@ private fun ScrollToSelectedPageEffect(
     }
 }
 
+/**
+ * Automatically scrolls the grid when a page is dragged near the top or bottom viewport bounds.
+ */
+@Composable
+private fun DragAutoScrollEffect(
+    dragAndDropState: DragAndDropWorkspaceState,
+    gridState: LazyGridState,
+    pages: List<WorkspacePage>,
+    autoScrollThresholdPx: Float,
+    maxAutoScrollSpeedPxPerSec: Float,
+) {
+    val currentPages by rememberUpdatedState(pages)
+    LaunchedEffect(dragAndDropState.autoScrollZone) {
+        if (dragAndDropState.autoScrollZone == AutoScrollZone.NONE) return@LaunchedEffect
+
+        gridState.scroll(MutatePriority.UserInput) {
+            var lastFrameTimeNanos = 0L
+            while (dragAndDropState.autoScrollZone != AutoScrollZone.NONE) {
+                withFrameNanos { frameTimeNanos ->
+                    val dtNanos =
+                        if (lastFrameTimeNanos == 0L) {
+                            16_000_000L
+                        } else {
+                            (frameTimeNanos - lastFrameTimeNanos).coerceAtMost(32_000_000L)
+                        }
+                    lastFrameTimeNanos = frameTimeNanos
+                    val dtSeconds = dtNanos / 1_000_000_000f
+
+                    val speedFraction = dragAndDropState.autoScrollFraction
+                    val directionDelta =
+                        when (dragAndDropState.autoScrollZone) {
+                            AutoScrollZone.TOP ->
+                                -maxAutoScrollSpeedPxPerSec * speedFraction * dtSeconds
+                            AutoScrollZone.BOTTOM ->
+                                maxAutoScrollSpeedPxPerSec * speedFraction * dtSeconds
+                            AutoScrollZone.NONE -> 0f
+                        }
+
+                    if (directionDelta != 0f) {
+                        val consumed = scrollBy(directionDelta)
+                        if (consumed != 0f) {
+                            dragAndDropState.onAutoScrolled(
+                                scrollDelta = consumed,
+                                gridState = gridState,
+                                originalPages = currentPages,
+                                autoScrollThresholdPx = autoScrollThresholdPx,
+                            )
+                        } else {
+                            dragAndDropState.autoScrollZone = AutoScrollZone.NONE
+                            dragAndDropState.autoScrollFraction = 0f
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 /** Consolidates layout and visual styling for a workspace page container. */
 private fun Modifier.workspacePageContainer(
     pageWidth: Dp,
@@ -913,6 +999,8 @@ object WorkspaceOrganizerDimens {
     val floatingMenuHeight = 64.dp
     val floatingMenuPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp)
     val navigationArrowsSpacing = 4.dp
+    val dragAutoScrollThreshold = 64.dp
+    val dragAutoScrollMaxSpeed = 600.dp
 }
 
 /**

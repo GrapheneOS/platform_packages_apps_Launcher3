@@ -23,14 +23,16 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
 import android.util.SparseArray
+import android.widget.RemoteViews
 import android.widget.Toast
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
+import androidx.core.util.forEach
+import androidx.core.util.getOrPut
 import com.android.launcher3.BaseActivity
-import com.android.launcher3.R.bool
 import com.android.launcher3.R.string
 import com.android.launcher3.Utilities
-import com.android.launcher3.dagger.LauncherComponentProvider.get
+import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.testing.TestLogging
 import com.android.launcher3.testing.shared.TestProtocol
@@ -39,6 +41,11 @@ import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.widget.ListenableAppWidgetHost.Companion.widgetHolderExecutor
 import com.android.launcher3.widget.ListenableAppWidgetHost.ProviderChangedListener
+import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateHandler
+import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey
+import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.CollectWidgetEvent
+import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ProviderUpdate
+import com.android.launcher3.widget.ListenableAppWidgetHost.UpdateKey.ViewsUpdate
 import com.android.launcher3.widget.custom.CustomWidgetManager
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -51,13 +58,18 @@ import java.util.function.IntConsumer
  * A wrapper for LauncherAppWidgetHost. This class is created so the AppWidgetHost could run in
  * background.
  */
-open class LauncherWidgetHolder(
-    @JvmField protected val context: Context,
-    @JvmField protected val widgetHost: ListenableAppWidgetHost,
+class LauncherWidgetHolder
+@AssistedInject
+constructor(
+    @Assisted("UI_CONTEXT") private val context: Context,
+    hostProvider: WidgetHostProvider,
+    private val viewFactory: LauncherAppWidgetHostView.Factory,
 ) {
 
+    private val widgetHost: ListenableAppWidgetHost = hostProvider.host
+
     /** Get the widget views, mapped by widget ID. This should only be called on the main thread. */
-    @JvmField val views = SparseArray<LauncherAppWidgetHostView>()
+    val views = SparseArray<LauncherAppWidgetHostView>()
 
     /** package visibility */
     val providerChangedListeners = ArrayList<ProviderChangedListener>()
@@ -74,20 +86,22 @@ open class LauncherWidgetHolder(
     val appWidgetIds: IntArray
         get() = widgetHost.getAppWidgetIds()
 
-    constructor(
-        context: Context,
-        hostId: Int,
-    ) : this(context, LauncherAppWidgetHost(context, hostId))
+    private val updateHandler: UpdateHandler =
+        object : UpdateHandler {
+            override fun <T> onWidgetUpdate(widgetId: Int, key: UpdateKey<T>, data: T) {
+                this@LauncherWidgetHolder.onWidgetUpdate(widgetId, key, data)
+            }
+        }
 
-    @AssistedInject
-    constructor(@Assisted("UI_CONTEXT") context: Context) : this(context, APPWIDGET_HOST_ID)
+    // Map to all pending updated keyed with appWidgetId;
+    private val pendingUpdateMap = SparseArray<PendingUpdate>()
 
     init {
         Executors.MAIN_EXECUTOR.execute { widgetHost.holders.add(this) }
     }
 
     /** Starts listening to the widget updates from the server side */
-    open fun startListening() {
+    fun startListening() {
         widgetHolderExecutor.execute {
             try {
                 widgetHost.startListening()
@@ -111,27 +125,45 @@ open class LauncherWidgetHolder(
      * support listener and adding another listener removes previous listener. Some implementations
      * like QuickstepWidgetHolder support multiple listener by adding another layer of delegation
      */
-    open fun startListeningForSharedUpdate() {}
+    fun startListeningForSharedUpdate() {}
 
     /** Update any views which have been deferred because the host was not listening */
-    protected open fun updateDeferredView() {
-        // Update any views which have been deferred because the host was not listening.
-        // We go in reverse order and inflate any deferred or cached widget
-        for (i in views.size() - 1 downTo 0) {
-            val view = views.valueAt(i)
-            if (view is PendingAppWidgetHostView) {
-                view.reInflate()
+    protected fun updateDeferredView() {
+        pendingUpdateMap.forEach { widgetId, pendingUpdate ->
+            val view = views.get(widgetId) ?: return@forEach
+            pendingUpdate.providerInfo?.let { ProviderUpdate.action.invoke(view, it) }
+            pendingUpdate.remoteViews?.let { ViewsUpdate.action.invoke(view, it) }
+        }
+        pendingUpdateMap.clear()
+    }
+
+    private fun <T> onWidgetUpdate(widgetId: Int, key: UpdateKey<T>, data: T) {
+        if (isListening()) {
+            val view = views.get(widgetId) ?: return
+            key.action.invoke(view, data)
+            return
+        }
+        val pendingUpdate = pendingUpdateMap.getOrPut(widgetId) { PendingUpdate() }
+        when (key) {
+            is ProviderUpdate -> {
+                // For provider change, remove all updates
+                pendingUpdate.providerInfo = data as AppWidgetProviderInfo?
+                pendingUpdate.remoteViews = null
             }
+            is ViewsUpdate -> {
+                // For views update, remove all previous updates, except the provider
+                pendingUpdate.remoteViews = data as RemoteViews?
+            }
+            is CollectWidgetEvent -> {
+                // Nothing to do
+            }
+            else -> throw IllegalStateException("Unexpected value: " + key)
         }
     }
 
     /** Registers an "activity started/stopped" event. */
     fun setActivityStarted(isStarted: Boolean) =
         setShouldListenFlag(FLAG_ACTIVITY_STARTED, isStarted)
-
-    /** Registers an "activity paused/resumed" event. */
-    fun setActivityResumed(isResumed: Boolean) =
-        setShouldListenFlag(FLAG_ACTIVITY_RESUMED, isResumed)
 
     /**
      * Set the NORMAL state of the widget host
@@ -152,6 +184,7 @@ open class LauncherWidgetHolder(
 
     /** Called when the launcher is destroyed */
     fun destroy() {
+        stopListening()
         Executors.MAIN_EXECUTOR.execute {
             clearViews()
             widgetHost.holders.remove(this)
@@ -159,9 +192,7 @@ open class LauncherWidgetHolder(
     }
 
     /** @return The allocated app widget id if allocation is successful, returns -1 otherwise */
-    open fun allocateAppWidgetId(): Int {
-        return widgetHost.allocateAppWidgetId()
-    }
+    fun allocateAppWidgetId(): Int = widgetHost.allocateAppWidgetId()
 
     /**
      * Add a listener that is triggered when the providers of the widgets are changed
@@ -263,16 +294,16 @@ open class LauncherWidgetHolder(
     }
 
     /** Stop the host from listening to the widget updates */
-    open fun stopListening() {
+    private fun stopListening() {
         widgetHolderExecutor.execute {
-            widgetHost.stopListening()
+            if (isListening()) widgetHost.setAppWidgetHidden()
             setListeningFlag(false)
         }
     }
 
     /** Update [.FLAG_LISTENING] on [.mFlags] after making binder calls from [.mWidgetHost]. */
     @WorkerThread
-    fun setListeningFlag(isListening: Boolean) = flags.setMask(FLAG_LISTENING, isListening)
+    private fun setListeningFlag(isListening: Boolean) = flags.setMask(FLAG_LISTENING, isListening)
 
     /**
      * Adds a callback to be run every time the provided app widget updates.
@@ -284,11 +315,17 @@ open class LauncherWidgetHolder(
         appWidget: LauncherAppWidgetProviderInfo,
         callback: Runnable,
     ): SafeCloseable {
-        val lhv = createView(appWidgetId, appWidget)
-        if (lhv is ListenableHostView) {
-            return lhv.addUpdateListener(callback)
-        }
-        return SafeCloseable {}
+        val handler: UpdateHandler =
+            object : UpdateHandler {
+                override fun <T> onWidgetUpdate(widgetId: Int, key: UpdateKey<T>, data: T) {
+                    if (ViewsUpdate === key) {
+                        callback.run()
+                    }
+                }
+            }
+        val holderListener = widgetHost.getListenerDelegate(appWidgetId)
+        holderListener.addUpdateHandler(handler)
+        return SafeCloseable { holderListener.removeUpdateHandler(handler) }
     }
 
     /**
@@ -333,97 +370,45 @@ open class LauncherWidgetHolder(
     }
 
     /**
-     * Recycling logic:
-     * 1) If the final view should be a pendingView if the provided view is also a pendingView,
-     *    return itself otherwise discard provided view and return a new pending view
-     * 2) If the recycled view is a pendingView, discard it and return a new view
-     * 3) Use the same for as creating a new view, but used the provided view in the host instead of
-     *    creating a new view. This ensures that all the host callbacks are properly attached as a
-     *    result of using the same flow.
+     * Recycling logic: The holder doesn't maintain any states associated with the view, so if the
+     * view was initially initialized by this holder, all its state are already set in the view. We
+     * just update the RemoteViews for this view again, in case the widget sent an update during the
+     * time between inflation and recycle.
      */
     protected open fun recycleExistingView(
         view: LauncherAppWidgetHostView
     ): LauncherAppWidgetHostView {
-        if ((flags.get() and FLAG_LISTENING) == 0) {
-            if (view is PendingAppWidgetHostView && view.isDeferredWidget()) {
-                return view
-            } else {
-                return PendingAppWidgetHostView(
-                    context,
-                    this,
-                    view.getAppWidgetId(),
-                    LauncherAppWidgetProviderInfo.fromProviderInfo(context, view.getAppWidgetInfo()),
-                )
-            }
-        }
-
-        val host = widgetHost as LauncherAppWidgetHost
-        if (view is ListenableHostView) {
-            host.recycleViewForNextCreation(view)
-        }
-
-        val result =
-            createViewInternal(
-                view.getAppWidgetId(),
-                LauncherAppWidgetProviderInfo.fromProviderInfo(context, view.getAppWidgetInfo()),
-            )
-        host.recycleViewForNextCreation(null)
-        return result
+        val views =
+            widgetHost.getListenerDelegate(view.getAppWidgetId()).addUpdateHandler(updateHandler)
+        view.updateAppWidget(views)
+        return view
     }
 
     protected open fun createViewInternal(
         appWidgetId: Int,
         appWidget: LauncherAppWidgetProviderInfo,
     ): LauncherAppWidgetHostView {
-        if ((flags.get() and FLAG_LISTENING) == 0) {
-            // Since the launcher hasn't started listening to widget updates, we can't simply call
-            // host.createView here because the later will make a binder call to retrieve
-            // RemoteViews from system process.
-            return PendingAppWidgetHostView(context, this, appWidgetId, appWidget)
-        } else {
-            if (Looper.myLooper() != Looper.getMainLooper()) {
-                // Widget is being inflated a background thread, just create and
-                // return a placeholder view
-                val hostView = ListenableHostView(context)
-                hostView.setAppWidget(appWidgetId, appWidget)
-                return hostView
-            }
-            try {
-                return widgetHost.createView(context, appWidgetId, appWidget)
-                    as LauncherAppWidgetHostView
-            } catch (e: Exception) {
-                if (!Utilities.isBinderSizeError(e)) {
-                    throw RuntimeException(e)
-                }
-
-                // If the exception was thrown while fetching the remote views, let the view stay.
-                // This will ensure that if the widget posts a valid update later, the view
-                // will update.
-                var view = views.get(appWidgetId)
-                if (view == null) {
-                    view = ListenableHostView(context)
-                }
-                view.setAppWidget(appWidgetId, appWidget)
-                view.switchToErrorView()
-                return view
-            }
-        }
+        val widgetView = viewFactory.createView(context)
+        widgetView.setAppWidget(appWidgetId, appWidget)
+        widgetView.updateAppWidget(
+            widgetHost.getListenerDelegate(appWidgetId).addUpdateHandler(updateHandler)
+        )
+        return widgetView
     }
 
     /** Clears all the views from the host */
     open fun clearViews() {
-        (widgetHost as LauncherAppWidgetHost).clearViews()
         views.clear()
+        widgetHost.clearUpdateHandler(updateHandler)
     }
 
     /** Clears all the internal widget views */
     open fun clearWidgetViews() {
-        clearViews()
+        views.clear()
     }
 
     /** @return True if the host is listening to the updates, false otherwise */
-    val isListening: Boolean
-        get() = (flags.get() and FLAG_LISTENING) != 0
+    fun isListening(): Boolean = (flags.get() and FLAG_LISTENING) != 0
 
     /**
      * Sets or unsets a flag the can change whether the widget host should be in the listening
@@ -432,7 +417,7 @@ open class LauncherWidgetHolder(
     @VisibleForTesting
     fun setShouldListenFlag(flag: Int, on: Boolean) {
         flags.setMask(flag, on)
-        val listening = this.isListening
+        val listening = isListening()
         val currentFlag = flags.get()
         if (!listening && shouldListen(currentFlag)) {
             // Postpone starting listening until all flags are on.
@@ -443,25 +428,16 @@ open class LauncherWidgetHolder(
         }
     }
 
-    /**
-     * Returns true if the holder should be listening for widget updates based on the provided state
-     * flags.
-     */
-    @VisibleForTesting
-    open fun shouldListen(flags: Int): Boolean {
-        return (flags and FLAGS_SHOULD_LISTEN) == FLAGS_SHOULD_LISTEN
-    }
-
-    /** A factory that generates new instances of `LauncherWidgetHolder` */
-    fun interface WidgetHolderFactory {
-        fun newInstance(context: Context): LauncherWidgetHolder
-    }
-
     /** A factory that generates new instances of `LauncherWidgetHolder` */
     @AssistedFactory
-    interface WidgetHolderFactoryImpl : WidgetHolderFactory {
-        override fun newInstance(@Assisted("UI_CONTEXT") context: Context): LauncherWidgetHolder
+    interface WidgetHolderFactory {
+        fun newInstance(@Assisted("UI_CONTEXT") context: Context): LauncherWidgetHolder
     }
+
+    private class PendingUpdate(
+        var providerInfo: AppWidgetProviderInfo? = null,
+        var remoteViews: RemoteViews? = null,
+    )
 
     companion object {
         const val APPWIDGET_HOST_ID: Int = 1024
@@ -469,10 +445,8 @@ open class LauncherWidgetHolder(
         const val FLAG_LISTENING: Int = 1
         const val FLAG_STATE_IS_NORMAL: Int = 1 shl 1
         const val FLAG_ACTIVITY_STARTED: Int = 1 shl 2
-        const val FLAG_ACTIVITY_RESUMED: Int = 1 shl 3
 
-        private val FLAGS_SHOULD_LISTEN: Int =
-            FLAG_STATE_IS_NORMAL or FLAG_ACTIVITY_STARTED or FLAG_ACTIVITY_RESUMED
+        private val FLAGS_SHOULD_LISTEN: Int = FLAG_STATE_IS_NORMAL or FLAG_ACTIVITY_STARTED
 
         // TODO(b/191735836): Replace with ActivityOptions.KEY_SPLASH_SCREEN_STYLE when un-hidden
         private const val KEY_SPLASH_SCREEN_STYLE = "android.activity.splashScreenStyle"
@@ -482,12 +456,16 @@ open class LauncherWidgetHolder(
 
         /** Returns the new LauncherWidgetHolder instance */
         @JvmStatic
-        fun newInstance(context: Context): LauncherWidgetHolder {
-            if (!context.getResources().getBoolean(bool.config_widgets_enabled)) {
-                return NonListeningWidgetHolder(context)
-            }
-            return get(context).getWidgetHolderFactory().newInstance(context)
-        }
+        fun newInstance(context: Context): LauncherWidgetHolder =
+            context.appComponent.widgetHolderFactory.newInstance(context)
+
+        /**
+         * Returns true if the holder should be listening for widget updates based on the provided
+         * state flags.
+         */
+        @VisibleForTesting
+        fun shouldListen(flags: Int): Boolean =
+            (flags and FLAGS_SHOULD_LISTEN) == FLAGS_SHOULD_LISTEN
 
         private fun AtomicInteger.setMask(mask: Int, on: Boolean) = updateAndGet {
             if (on) it.or(mask) else it.and(mask.inv())

@@ -30,7 +30,6 @@ import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.dagger.NoOpLoggerModule
 import com.android.launcher3.dagger.PerDisplayRepositoriesModule
-import com.android.launcher3.dagger.WidgetModule
 import com.android.launcher3.organizer.NoOpGeneratorModule
 import com.android.launcher3.organizer.NoOpOrganizerModule
 import com.android.launcher3.qsb.QsbWidgetFactory
@@ -102,7 +101,6 @@ abstract class QsbWidgetModule {
             PerDisplayRepositoriesModule::class,
             QsbWidgetModule::class,
             NoOpWidgetPickerModule::class,
-            WidgetModule::class,
             NoOpLoggerModule::class,
             BootSafeModules::class,
             NoOpWorkspaceFunctionsModule::class,

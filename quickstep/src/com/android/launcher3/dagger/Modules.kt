@@ -65,7 +65,6 @@ import com.android.launcher3.secondarydisplay.SecondaryDisplayDelegate
 import com.android.launcher3.secondarydisplay.SecondaryDisplayQuickstepDelegateImpl
 import com.android.launcher3.splitscreen.SplitShortcut
 import com.android.launcher3.testing.TestInformationHandler
-import com.android.launcher3.uioverrides.QuickstepWidgetHolder.QuickstepWidgetHolderFactory
 import com.android.launcher3.uioverrides.SystemApiWrapper
 import com.android.launcher3.uioverrides.plugins.PluginManagerWrapperImpl
 import com.android.launcher3.util.ApiWrapper
@@ -82,7 +81,6 @@ import com.android.launcher3.util.WindowBlurStateConstants
 import com.android.launcher3.util.window.RefreshRateTracker
 import com.android.launcher3.util.window.WindowManagerProxy
 import com.android.launcher3.views.ActivityContext
-import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
 import com.android.quickstep.AspectRatioSystemShortcut
 import com.android.quickstep.AutomationRepositoryImpl
 import com.android.quickstep.DesktopShortcut
@@ -202,13 +200,6 @@ abstract class ApiWrapperModule {
         ): PerDisplayRepository<Context> =
             repositoryFactory.create("WindowContext", PerDisplayComponent::getWindowContext)
     }
-}
-
-@Module
-abstract class WidgetModule {
-
-    @Binds
-    abstract fun bindWidgetHolderFactory(factor: QuickstepWidgetHolderFactory): WidgetHolderFactory
 }
 
 @Module

@@ -220,8 +220,10 @@ private fun calculateCellSize(
     gridSize: CellLayoutComposeSize,
     itemSpacing: CellLayoutComposeItemSpacing,
 ): CellSize {
+    val cols = gridSize.x.coerceAtLeast(1)
+    val rows = gridSize.y.coerceAtLeast(1)
     return CellSize(
-        width = (width - itemSpacing.x.times(gridSize.x - 1)).div(gridSize.x),
-        height = (height - itemSpacing.y.times(gridSize.y - 1)).div(gridSize.y),
+        width = (width - itemSpacing.x.times(cols - 1)).div(cols),
+        height = (height - itemSpacing.y.times(rows - 1)).div(rows),
     )
 }

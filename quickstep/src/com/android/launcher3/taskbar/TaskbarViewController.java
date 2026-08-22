@@ -1540,7 +1540,20 @@ public class TaskbarViewController implements TaskbarControllers.LoggableTaskbar
             // We only translate on rotation when icon is aligned with hotseat
             return;
         }
-        int taskbarWindowSize = mActivity.getDefaultTaskbarWindowSize();
+        int taskbarWindowSize;
+        if (mActivity.isPhoneMode()) {
+            taskbarWindowSize = mActivity.getResources().getDimensionPixelSize(
+                    mActivity.isThreeButtonNav()
+                            ? R.dimen.taskbar_phone_size
+                            : R.dimen.taskbar_stashed_size);
+        } else {
+            taskbarWindowSize = mActivity.getDefaultTaskbarWindowSize();
+        }
+        if (mBubbleControllers != null) {
+            int bubbleBarMaxHeight = mBubbleControllers.bubbleBarViewController
+                    .getBubbleBarWithFlyoutMaximumHeight();
+            taskbarWindowSize = Math.max(taskbarWindowSize, bubbleBarMaxHeight);
+        }
         mActivity.setTaskbarWindowSize(taskbarWindowSize);
         mTaskbarNavButtonTranslationY.updateValue(
                 -mActivity.getDeviceProfile().getTaskbarOffsetY());

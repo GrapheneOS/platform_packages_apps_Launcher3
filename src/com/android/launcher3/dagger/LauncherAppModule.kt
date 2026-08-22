@@ -54,7 +54,6 @@ class BootSafeModules
             ProductionAppModule::class,
             PerDisplayModule::class,
             LauncherWidgetPickerModule::class,
-            WidgetModule::class,
             StatsLoggerModule::class,
             WorkspaceFunctionsLauncherModule::class,
             OrganizerLauncherModule::class,
