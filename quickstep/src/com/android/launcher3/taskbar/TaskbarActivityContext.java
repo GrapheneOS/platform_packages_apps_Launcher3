@@ -312,7 +312,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     private TaskbarProfile mTransientTaskbarProfile;
 
     private TaskbarProfile mPersistentTaskbarProfile;
-    private int mExtraHeightForTaskbarTooltips;
 
     private final LauncherPrefs mLauncherPrefs;
     private final int mPrimaryDisplayId;
@@ -660,7 +659,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         mTaskbarUiState.setDeviceProfile(mDeviceProfile);
         resetResourceValueInTaskbarUiState();
 
-
         if (isTransientTaskbar()) {
             mTransientTaskbarProfile = mDeviceProfile.getTaskbarProfile();
             mPersistentTaskbarProfile = TaskbarProfile.Factory.createTaskbarProfile(
@@ -692,7 +690,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     public void bubbleBarVisibilityChanged(boolean isVisible) {
         mControllers.uiController.adjustHotseatForBubbleBar(isVisible);
         mControllers.taskbarViewController.adjustTaskbarForBubbleBar();
-        setTaskbarWindowSize(getDefaultTaskbarWindowSize());
     }
 
     /** Whether app bubbles are supported on this device. */
@@ -1083,12 +1080,6 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
                         R.dimen.taskbar_stashed_screen_edge_hover_deadzone_height));
         mTaskbarUiState.setTaskbarStashedBelowHoverDeadzoneHeightPx(
                 res.getDimensionPixelSize(R.dimen.taskbar_stashed_below_hover_deadzone_height));
-        mExtraHeightForTaskbarTooltips =
-                res.getDimensionPixelSize(R.dimen.arrow_toast_arrow_height)
-                        + (res.getDimensionPixelSize(R.dimen.taskbar_tooltip_vertical_padding)
-                                * 2)
-                        + calculateTextHeight(
-                                res.getDimensionPixelSize(R.dimen.arrow_toast_text_size));
     }
 
     public boolean isThreeButtonNav() {
@@ -1753,9 +1744,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
         // In landscape phone button nav mode, we should set the task bar width instead of height
         // because this is the only case in which the nav bar is not on the display bottom.
         boolean landscapePhoneButtonNav = isPhoneButtonNavMode() && mDeviceProfile.getDeviceProperties().isLandscape();
-        int currentSize =
-                landscapePhoneButtonNav ? mWindowLayoutParams.width : mWindowLayoutParams.height;
-        if (currentSize == size || mIsDestroyed) {
+        if ((landscapePhoneButtonNav ? mWindowLayoutParams.width : mWindowLayoutParams.height)
+                == size || mIsDestroyed) {
             return;
         }
         if (size == MATCH_PARENT) {
@@ -1805,40 +1795,43 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             return getSetupWindowSize();
         }
 
-        int bubbleBarTop = 0;
-        if (mControllers != null && mControllers.bubbleControllers.isPresent()) {
-            bubbleBarTop =
-                    mControllers
-                            .bubbleControllers
-                            .get()
-                            .bubbleBarViewController
-                            .getBubbleBarWithFlyoutMaximumHeight();
-        }
+        int bubbleBarTop = mControllers.bubbleControllers.map(bubbleControllers ->
+                bubbleControllers.bubbleBarViewController.getBubbleBarWithFlyoutMaximumHeight()
+        ).orElse(0);
         int taskbarWindowSize;
         boolean shouldTreatAsTransient =
                 isTransientTaskbar() || (
                         mTaskbarFeatureEvaluator.getSupportsTransitionToTransientTaskbar()
                                 && isPrimaryDisplay());
 
+        int extraHeightForTaskbarTooltips = resources.getDimensionPixelSize(
+                R.dimen.arrow_toast_arrow_height)
+                + (resources.getDimensionPixelSize(R.dimen.taskbar_tooltip_vertical_padding) * 2)
+                + calculateTextHeight(
+                resources.getDimensionPixelSize(R.dimen.arrow_toast_text_size));
+
         // Return transient taskbar window height when pinning feature is enabled, so taskbar view
         // does not get cut off during pinning animation. We should only do this on primary display.
         if (shouldTreatAsTransient) {
-            TaskbarProfile transientTaskbarProfile = getTransientTaskbarProfile();
+            TaskbarProfile transientTaskbarProfile = TaskbarProfile.Factory.createTaskbarProfile(
+                    getResources(),
+                    true,
+                    mDeviceProfile.getDeviceProperties().getTaskbarConfiguration()
+                            .isTaskbarPresent(),
+                    mDeviceProfile.getDisplayOptionSpec()
+            );
 
-            taskbarWindowSize =
-                    transientTaskbarProfile.getHeight()
-                            + (2 * transientTaskbarProfile.getBottomMargin())
-                            + Math.max(
-                                    mExtraHeightForTaskbarTooltips,
-                                    resources.getDimensionPixelSize(
-                                            R.dimen.transient_taskbar_shadow_blur));
+            taskbarWindowSize = transientTaskbarProfile.getHeight()
+                    + (2 * transientTaskbarProfile.getBottomMargin())
+                    + Math.max(extraHeightForTaskbarTooltips, resources.getDimensionPixelSize(
+                    R.dimen.transient_taskbar_shadow_blur));
             return Math.max(taskbarWindowSize, bubbleBarTop);
         }
 
-        taskbarWindowSize =
-                mDeviceProfile.getTaskbarProfile().getHeight()
-                        + getCornerRadius()
-                        + mExtraHeightForTaskbarTooltips;
+
+        taskbarWindowSize = mDeviceProfile.getTaskbarProfile().getHeight()
+                + getCornerRadius()
+                + extraHeightForTaskbarTooltips;
         return Math.max(taskbarWindowSize, bubbleBarTop);
     }
 
