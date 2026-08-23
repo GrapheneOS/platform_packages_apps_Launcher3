@@ -62,11 +62,22 @@ class WidgetPreviewHostView(context: Context) : AppWidgetHostView(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         previewContainerSizePx?.let { containerSizePx ->
             val child = getChildAt(0)
+            if (child == null) {
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                return
+            }
+
             val (childWidth, childHeight) = measureChild(child, containerSizePx)
 
-            val widthScale: Float = containerSizePx.width / childWidth
-            val heightScale: Float = containerSizePx.height / childHeight
-            val scale = widthScale.coerceAtMost(heightScale)
+            val scale =
+                when {
+                    childWidth == 0f || childHeight == 0f -> 1f
+                    else -> {
+                        val widthScale: Float = containerSizePx.width / childWidth
+                        val heightScale: Float = containerSizePx.height / childHeight
+                        widthScale.coerceAtMost(heightScale)
+                    }
+                }
 
             child.scaleX = scale
             child.scaleY = scale
