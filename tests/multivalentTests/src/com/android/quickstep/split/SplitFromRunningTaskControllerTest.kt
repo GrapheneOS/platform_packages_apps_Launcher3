@@ -489,6 +489,7 @@ class SplitFromRunningTaskControllerTest {
                 anyOrNull(),
                 eq(LAUNCHER_DESKTOP_MODE_SPLIT_RIGHT_BOTTOM),
             )
+        verify(mockSssc).setStagingAnimationRunning(true)
     }
 
     @Test
@@ -528,6 +529,7 @@ class SplitFromRunningTaskControllerTest {
                 anyOrNull(),
                 eq(LAUNCHER_DESKTOP_MODE_SPLIT_RIGHT_BOTTOM),
             )
+        verify(mockSssc).setStagingAnimationRunning(true)
     }
 
     @Test
