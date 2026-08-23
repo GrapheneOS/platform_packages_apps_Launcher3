@@ -105,8 +105,8 @@
     <string name="dismiss_prediction_label" msgid="3357562989568808658">"არ შემომთავაზო აპი"</string>
     <string name="pin_prediction" msgid="4196423321649756498">"ჩამაგრების პროგნოზირება"</string>
     <string name="bubble" msgid="3072951361014076670">"ბუშტი"</string>
-    <string name="enable_app_lock" msgid="5606772593969266718">"აპის დაბლოკვა"</string>
-    <string name="disable_app_lock" msgid="2252606435270354961">"აპის დაბლოკ. გაუქმ."</string>
+    <string name="enable_app_lock" msgid="5606772593969266718">"აპის ჩაკეტვა"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"ჩაკეტვის გაუქმება"</string>
     <string name="widget_settings" msgid="5280157748464495511">"პარამეტრები"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"ამოც. ზოლში დამატება"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"ამოც. ზოლიდან ამოშლა"</string>
