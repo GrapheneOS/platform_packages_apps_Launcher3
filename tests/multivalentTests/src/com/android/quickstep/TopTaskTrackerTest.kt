@@ -43,7 +43,7 @@ import com.android.quickstep.TopTaskTracker.HISTORY_SIZE
 import com.android.quickstep.util.FakeTaskFactory
 import com.android.quickstep.util.binder.OneWayBinderList
 import com.android.systemui.shared.system.ActivityManagerWrapper
-import com.android.window.flags.Flags.FLAG_NOTIFY_RECENTS_TO_BACK
+import com.android.window.flags.Flags.FLAG_NOTIFY_RECENTS_MINIMIZE
 import com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING
 import com.android.wm.shell.shared.GroupedTaskInfo
 import com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK
@@ -556,9 +556,9 @@ class TopTaskTrackerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFY_RECENTS_TO_BACK)
+    @EnableFlags(FLAG_NOTIFY_RECENTS_MINIMIZE)
     @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
-    fun handleTaskMovedToBack_taskInList_movesToLast() {
+    fun handleTaskMinimized_taskInList_movesToLast() {
         val task1 = createTaskInfo(taskId = 1)
         val task2 = createTaskInfo(taskId = 2)
         val task3 = createTaskInfo(taskId = 3)
@@ -572,7 +572,7 @@ class TopTaskTrackerTest {
             topTaskTracker.getCachedTopTask(/* filterOnlyVisibleRecents= */ false, DEFAULT_DISPLAY)
         assertThat(cachedInfo.mAllCachedTasks).containsExactly(task3, task2, task1).inOrder()
 
-        topTaskTracker.handleTaskMovedToBack(task2)
+        topTaskTracker.handleTaskMinimized(task2)
 
         // List should now be [3, 1, 2]
         cachedInfo =
@@ -581,9 +581,9 @@ class TopTaskTrackerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFY_RECENTS_TO_BACK)
+    @EnableFlags(FLAG_NOTIFY_RECENTS_MINIMIZE)
     @DisableFlags(FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
-    fun handleTaskMovedToBack_taskNotInList_doesNothing() {
+    fun handleTaskMinimized_taskNotInList_doesNothing() {
         val task1 = createTaskInfo(taskId = 1)
         val task2 = createTaskInfo(taskId = 2)
         val task3 = createTaskInfo(taskId = 3)
@@ -596,7 +596,7 @@ class TopTaskTrackerTest {
             topTaskTracker.getCachedTopTask(/* filterOnlyVisibleRecents= */ false, DEFAULT_DISPLAY)
         assertThat(cachedInfo.mAllCachedTasks).containsExactly(task2, task1).inOrder()
 
-        topTaskTracker.handleTaskMovedToBack(task3)
+        topTaskTracker.handleTaskMinimized(task3)
 
         // List should remain [2, 1]
         cachedInfo =
