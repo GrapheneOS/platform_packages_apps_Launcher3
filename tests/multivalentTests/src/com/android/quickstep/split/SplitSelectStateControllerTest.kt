@@ -22,19 +22,33 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Rect
+import android.os.Bundle
+import android.os.Looper
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.util.DisplayMetrics
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.widget.TextView
+import android.window.IWindowContainerToken
+import android.window.WindowContainerToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.DeviceProfile
+import com.android.launcher3.InsettableFrameLayout
 import com.android.launcher3.LauncherApplication
 import com.android.launcher3.LauncherState
+import com.android.launcher3.R
 import com.android.launcher3.SplitScreenUiState
 import com.android.launcher3.dagger.LauncherAppComponent
+import com.android.launcher3.deviceprofile.DeviceProperties
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.logging.StatsLogManager.StatsLogger
 import com.android.launcher3.model.data.AppInfo
@@ -45,25 +59,41 @@ import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.statemanager.StatefulActivity
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.ComponentKey
+import com.android.launcher3.util.Executors.MAIN_EXECUTOR
+import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
+import com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT
+import com.android.launcher3.views.BaseDragLayer
 import com.android.quickstep.OverviewComponentObserver
+import com.android.quickstep.RecentsAnimationCallbacks
 import com.android.quickstep.RecentsModel
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskViewUtils
+import com.android.quickstep.orientation.RecentsPagedOrientationHandler
+import com.android.quickstep.split.SplitSelectStateController.DesktopSplitSelectListenerImpl
 import com.android.quickstep.split.SplitSelectStateController.SplitFromDesktopController
 import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SplitTask
 import com.android.quickstep.util.binder.OneWayBinderList
+import com.android.quickstep.views.FloatingTaskThumbnailView
+import com.android.quickstep.views.FloatingTaskView
+import com.android.quickstep.views.IconView
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewContainer
+import com.android.quickstep.views.SplitInstructionsView
+import com.android.quickstep.views.SplitPlaceholderView
 import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
+import com.android.systemui.shared.system.RecentsAnimationControllerCompat
 import com.android.wm.shell.Flags
+import com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_ON_FOLDABLE
 import com.android.wm.shell.Flags.FLAG_RESOLVE_TRAMPOLINE_DESTINATION_PACKAGES
+import com.android.wm.shell.recents.IRecentsAnimationController
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50
 import com.android.wm.shell.splitscreen.ISplitSelectListener
 import java.util.function.Consumer
 import java.util.function.Predicate
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -74,6 +104,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Answers
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
@@ -92,7 +123,7 @@ class SplitSelectStateControllerTest {
     private val systemUiProxy: SystemUiProxy = mock()
     private val depthController: DepthController<*, *> = mock()
     private val statsLogManager: StatsLogManager = mock()
-    private val statsLogger: StatsLogger = mock()
+    private val statsLogger: StatsLogger = mock(defaultAnswer = Answers.RETURNS_SELF)
     private val stateManager: StateManager<LauncherState, StatefulActivity<LauncherState>> = mock()
     private val context: RecentsViewContainer = mock()
 
@@ -101,6 +132,7 @@ class SplitSelectStateControllerTest {
     private val mockAppComponent: LauncherAppComponent = mock()
     private val mockResources: Resources = mock()
     private val mockLayoutInflater: LayoutInflater = mock()
+    private val mockPackageManager: PackageManager = mock()
 
     private val recentsModel: RecentsModel = mock()
     private val pendingIntent: PendingIntent = mock()
@@ -123,6 +155,12 @@ class SplitSelectStateControllerTest {
         if (invocation.method.name == "asContext") {
             return@Answer invocation.mock
         }
+        if (
+            invocation.method.name == "getSystemService" &&
+                invocation.arguments.firstOrNull() == Context.LAYOUT_INFLATER_SERVICE
+        ) {
+            return@Answer mockLayoutInflater
+        }
         Answers.RETURNS_DEFAULTS.answer(invocation)
     }
 
@@ -130,11 +168,82 @@ class SplitSelectStateControllerTest {
         return ++taskIdCounter
     }
 
+    private fun createMockFloatingTaskView(): FloatingTaskView {
+        val mockThumbnailView = mock<FloatingTaskThumbnailView>()
+        val mockSplitPlaceholderView = mock<SplitPlaceholderView>()
+        val mockIconView = mock<IconView>()
+        whenever(mockSplitPlaceholderView.iconView).thenReturn(mockIconView)
+
+        val mockView = mock<FloatingTaskView>(defaultAnswer = mockContextAnswer)
+        val lp = InsettableFrameLayout.LayoutParams(100, 100)
+        whenever(mockView.layoutParams).thenReturn(lp)
+        val mockVto = mock<ViewTreeObserver>()
+        whenever(mockView.viewTreeObserver).thenReturn(mockVto)
+
+        val thumbnailField =
+            FloatingTaskView::class.java.getDeclaredField("mThumbnailView").apply {
+                isAccessible = true
+            }
+        thumbnailField.set(mockView, mockThumbnailView)
+        val splitPlaceholderField =
+            FloatingTaskView::class.java.getDeclaredField("mSplitPlaceholderView").apply {
+                isAccessible = true
+            }
+        splitPlaceholderField.set(mockView, mockSplitPlaceholderView)
+
+        return mockView
+    }
+
+    private fun createMockSplitInstructionsView(): SplitInstructionsView {
+        val mockView = mock<SplitInstructionsView>(defaultAnswer = mockContextAnswer)
+        val mockCancelText = mock<TextView>()
+        val mockInstructionText = mock<TextView>()
+        val mockVto = mock<ViewTreeObserver>()
+        whenever(mockView.viewTreeObserver).thenReturn(mockVto)
+        whenever(mockCancelText.viewTreeObserver).thenReturn(mockVto)
+        whenever(mockInstructionText.viewTreeObserver).thenReturn(mockVto)
+        whenever(mockView.findViewById<TextView>(R.id.split_instructions_text_cancel))
+            .thenReturn(mockCancelText)
+        whenever(mockView.findViewById<TextView>(R.id.split_instructions_text))
+            .thenReturn(mockInstructionText)
+        return mockView
+    }
+
+    private fun createMockRsm(displayId: Int): RecentsSurfaceManager {
+        val mockRsm = mock<RecentsSurfaceManager>(defaultAnswer = mockContextAnswer)
+        doReturn(displayId).whenever(mockRsm).displayId
+        doReturn(mockApp).whenever(mockRsm).applicationContext
+        doReturn(mockPackageManager).whenever(mockRsm).packageManager
+        doReturn(mockResources).whenever(mockRsm).resources
+
+        val mockDragLayer = mock<BaseDragLayer<*>>(defaultAnswer = mockContextAnswer)
+        val mockParent = mock<ViewGroup>()
+        whenever(mockDragLayer.parent).thenReturn(mockParent)
+        doReturn(mockDragLayer).whenever(mockRsm).dragLayer
+
+        val mockRecentsView = mock<RecentsView<*, *>>(defaultAnswer = mockContextAnswer)
+        val mockOrientationHandler = mock<RecentsPagedOrientationHandler>()
+        doReturn(mockOrientationHandler).whenever(mockRecentsView).pagedOrientationHandler
+        whenever(mockRecentsView.splitSelectController).thenReturn(splitSelectStateController)
+        whenever(mockRsm.getOverviewPanel<RecentsView<*, *>>()).thenReturn(mockRecentsView)
+
+        val mockDeviceProfile = mock<DeviceProfile>()
+        val mockDeviceProperties = mock<DeviceProperties>()
+        whenever(mockDeviceProfile.deviceProperties).thenReturn(mockDeviceProperties)
+        whenever(mockDeviceProperties.isLargeScreen).thenReturn(true)
+        doReturn(mockDeviceProfile).whenever(mockRsm).deviceProfile
+
+        return mockRsm
+    }
+
     @Before
     fun setup() {
+        if (Looper.myLooper() == null) {
+            Looper.prepare()
+        }
         whenever(statsLogManager.logger()).thenReturn(statsLogger)
-        whenever(statsLogger.withInstanceId(any())).thenReturn(statsLogger)
-        whenever(statsLogger.withItemInfo(any())).thenReturn(statsLogger)
+        whenever(statsLogger.withInstanceId(anyOrNull())).thenReturn(statsLogger)
+        whenever(statsLogger.withItemInfo(anyOrNull())).thenReturn(statsLogger)
         whenever(mSplitScreenAppResolver.getResolvedDestinationPackage(any(), any()))
             .thenReturn(null)
         whenever(mSplitScreenAppResolver.isTaskAppSingleInstance(any(), any(), any(), any(), any()))
@@ -144,6 +253,7 @@ class SplitSelectStateControllerTest {
         whenever(mockAppComponent.getSystemUiProxy()).thenReturn(systemUiProxy)
         whenever(mockAppComponent.getOverviewComponentObserver())
             .thenReturn(mOverviewComponentObserver)
+        whenever(mOverviewComponentObserver.overviewIntent).thenReturn(Intent())
         whenever(mockApp.appComponent).thenReturn(mockAppComponent)
 
         // Ensure mockContext returns the mockApp
@@ -155,11 +265,33 @@ class SplitSelectStateControllerTest {
 
         // Setup Resources mock
         whenever(mockResources.getDimensionPixelSize(any())).thenReturn(100)
+        val mockConfig = Configuration().apply { densityDpi = 320 }
+        whenever(mockResources.configuration).thenReturn(mockConfig)
+        val mockDisplayMetrics = DisplayMetrics().apply { densityDpi = 320 }
+        whenever(mockResources.displayMetrics).thenReturn(mockDisplayMetrics)
         whenever(mockApp.resources).thenReturn(mockResources)
 
         // Stub getSystemService for LayoutInflater on mockApp
         whenever(mockApp.getSystemService(Context.LAYOUT_INFLATER_SERVICE))
             .thenReturn(mockLayoutInflater)
+        whenever(mockLayoutInflater.cloneInContext(any())).thenReturn(mockLayoutInflater)
+        whenever(mockLayoutInflater.inflate(any<Int>(), any(), any())).thenAnswer { invocation ->
+            val resId = invocation.getArgument<Int>(0)
+            if (resId == R.layout.split_instructions_view) {
+                createMockSplitInstructionsView()
+            } else {
+                createMockFloatingTaskView()
+            }
+        }
+        whenever(mockApp.packageManager).thenReturn(mockPackageManager)
+        whenever(mockContext.packageManager).thenReturn(mockPackageManager)
+        whenever(
+                mockPackageManager.getActivityInfo(
+                    any<ComponentName>(),
+                    any<PackageManager.ComponentInfoFlags>(),
+                )
+            )
+            .thenThrow(PackageManager.NameNotFoundException("Activity not found"))
 
         doReturn(OneWayBinderList(ISplitSelectListener.Stub::asInterface))
             .whenever(systemUiProxy)
@@ -179,6 +311,12 @@ class SplitSelectStateControllerTest {
                 null,
                 mockTaskViewUtils,
             )
+    }
+
+    @After
+    fun tearDown() {
+        MAIN_EXECUTOR.submit {}.get()
+        UI_HELPER_EXECUTOR.submit {}.get()
     }
 
     @Test
@@ -461,8 +599,7 @@ class SplitSelectStateControllerTest {
 
     @Test
     fun activeTasks_nullComponentKeyShouldReturnArrayMatchingInputSize() {
-        val nullComponentResolvedTargetInfo =
-            ResolvedTargetInfo(null, null, primaryUserHandle)
+        val nullComponentResolvedTargetInfo = ResolvedTargetInfo(null, null, primaryUserHandle)
 
         val taskConsumer =
             Consumer<Array<Task>> {
@@ -1187,5 +1324,346 @@ class SplitSelectStateControllerTest {
         val result = controller.ableToStartSplitSelectAnimation(taskInfo)
 
         assertFalse("RWM on secondary display should NOT handle tasks on default display", result)
+    }
+
+    private fun flushMainExecutor() {
+        MAIN_EXECUTOR.submit {}.get()
+    }
+
+    @Test
+    fun desktopSplitSelectListener_onRequestSplitSelect_ableToStart_entersSplitSelectWithSkipHomeRevealTrue() {
+        val mockDesktopController = mock<SplitFromDesktopController>()
+        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(true)
+        val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = DEFAULT_DISPLAY
+                taskId = 123
+                token = WindowContainerToken(mock<IWindowContainerToken>())
+            }
+        val taskBounds = Rect(0, 0, 500, 500)
+
+        listener.onRequestSplitSelect(
+            taskInfo,
+            STAGE_POSITION_BOTTOM_OR_RIGHT,
+            taskBounds,
+            /* startRecents = */ true,
+            /* withRecentsWct = */ null,
+            /* skipHomeRevealAnimation = */ true,
+        )
+        flushMainExecutor()
+
+        verify(mockDesktopController)
+            .enterSplitSelect(
+                taskInfo,
+                STAGE_POSITION_BOTTOM_OR_RIGHT,
+                taskBounds,
+                /* startRecents = */ true,
+                /* withRecentsWct = */ null,
+                /* skipHomeRevealAnimation = */ true,
+            )
+    }
+
+    @Test
+    fun desktopSplitSelectListener_onRequestSplitSelect_ableToStart_entersSplitSelectWithSkipHomeRevealFalse() {
+        val mockDesktopController = mock<SplitFromDesktopController>()
+        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(true)
+        val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = DEFAULT_DISPLAY
+                taskId = 124
+                token = WindowContainerToken(mock<IWindowContainerToken>())
+            }
+        val taskBounds = Rect(0, 0, 500, 500)
+
+        listener.onRequestSplitSelect(
+            taskInfo,
+            STAGE_POSITION_BOTTOM_OR_RIGHT,
+            taskBounds,
+            /* startRecents = */ false,
+            /* withRecentsWct = */ null,
+            /* skipHomeRevealAnimation = */ false,
+        )
+        flushMainExecutor()
+
+        verify(mockDesktopController)
+            .enterSplitSelect(
+                taskInfo,
+                STAGE_POSITION_BOTTOM_OR_RIGHT,
+                taskBounds,
+                /* startRecents = */ false,
+                /* withRecentsWct = */ null,
+                /* skipHomeRevealAnimation = */ false,
+            )
+    }
+
+    @Test
+    fun desktopSplitSelectListener_onRequestSplitSelect_notAbleToStart_doesNotEnterSplitSelect() {
+        val mockDesktopController = mock<SplitFromDesktopController>()
+        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(false)
+        val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = 2
+                taskId = 125
+                token = WindowContainerToken(mock<IWindowContainerToken>())
+            }
+
+        listener.onRequestSplitSelect(
+            taskInfo,
+            STAGE_POSITION_BOTTOM_OR_RIGHT,
+            Rect(),
+            /* startRecents = */ true,
+            /* withRecentsWct = */ null,
+            /* skipHomeRevealAnimation = */ true,
+        )
+        flushMainExecutor()
+
+        verify(mockDesktopController, never())
+            .enterSplitSelect(any(), any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun splitFromDesktopController_onDestroy_unregistersListener() {
+        val mockLauncher = mock<QuickstepLauncher>(defaultAnswer = mockContextAnswer)
+        doReturn(mockApp).whenever(mockLauncher).applicationContext
+        doReturn(mockPackageManager).whenever(mockLauncher).packageManager
+        doReturn(mockResources).whenever(mockLauncher).resources
+
+        val controller = splitSelectStateController.SplitFromDesktopController(mockLauncher)
+        assertEquals(1, systemUiProxy.splitSelectListeners.listeners.size)
+
+        controller.onDestroy()
+        assertEquals(0, systemUiProxy.splitSelectListeners.listeners.size)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_APP_HANDLE_ON_FOLDABLE)
+    fun splitFromDesktopController_enterSplitSelect_startRecents_triggersAnimationStartWithSkipHomeReveal() {
+        val mockRwm = createMockRsm(DEFAULT_DISPLAY)
+        val controller = splitSelectStateController.SplitFromDesktopController(mockRwm)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = DEFAULT_DISPLAY
+                taskId = 123
+                realActivity = ComponentName("com.example", "MainActivity")
+                token = WindowContainerToken(mock<IWindowContainerToken>())
+            }
+        val taskBounds = Rect(0, 0, 500, 500)
+
+        controller.enterSplitSelect(
+            taskInfo,
+            STAGE_POSITION_BOTTOM_OR_RIGHT,
+            taskBounds,
+            /* startRecents = */ true,
+            /* withRecentsWct = */ null,
+            /* skipHomeRevealAnimation = */ true,
+        )
+
+        UI_HELPER_EXECUTOR.submit {}.get()
+
+        val callbacksCaptor = argumentCaptor<RecentsAnimationCallbacks>()
+        verify(systemUiProxy)
+            .startRecentsTransition(
+                any(),
+                any(),
+                callbacksCaptor.capture(),
+                eq(false),
+                eq(null),
+                eq(DEFAULT_DISPLAY),
+            )
+
+        val callbacks = callbacksCaptor.firstValue
+        val mockIAnimationController = mock<IRecentsAnimationController>()
+        val mockCompat = RecentsAnimationControllerCompat(mockIAnimationController)
+        callbacks.onAnimationStart(mockCompat, emptyArray(), emptyArray(), Rect(), Bundle(), null)
+        flushMainExecutor()
+        UI_HELPER_EXECUTOR.submit {}.get()
+
+        assertEquals(taskInfo.taskId, splitSelectStateController.initialTaskId)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_APP_HANDLE_ON_FOLDABLE)
+    fun splitFromDesktopController_enterSplitSelect_startRecents_triggersAnimationStartWithSkipHomeRevealFalse() {
+        val mockRwm = createMockRsm(DEFAULT_DISPLAY)
+        val controller = splitSelectStateController.SplitFromDesktopController(mockRwm)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = DEFAULT_DISPLAY
+                taskId = 124
+                realActivity = ComponentName("com.example", "MainActivity")
+                token = WindowContainerToken(mock<IWindowContainerToken>())
+            }
+        val taskBounds = Rect(0, 0, 500, 500)
+
+        controller.enterSplitSelect(
+            taskInfo,
+            STAGE_POSITION_BOTTOM_OR_RIGHT,
+            taskBounds,
+            /* startRecents = */ true,
+            /* withRecentsWct = */ null,
+            /* skipHomeRevealAnimation = */ false,
+        )
+
+        UI_HELPER_EXECUTOR.submit {}.get()
+
+        val callbacksCaptor = argumentCaptor<RecentsAnimationCallbacks>()
+        verify(systemUiProxy)
+            .startRecentsTransition(
+                any(),
+                any(),
+                callbacksCaptor.capture(),
+                eq(false),
+                eq(null),
+                eq(DEFAULT_DISPLAY),
+            )
+
+        val callbacks = callbacksCaptor.firstValue
+        val mockIAnimationController = mock<IRecentsAnimationController>()
+        val mockCompat = RecentsAnimationControllerCompat(mockIAnimationController)
+        callbacks.onAnimationStart(mockCompat, emptyArray(), emptyArray(), Rect(), Bundle(), null)
+        flushMainExecutor()
+        UI_HELPER_EXECUTOR.submit {}.get()
+
+        assertEquals(taskInfo.taskId, splitSelectStateController.initialTaskId)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_APP_HANDLE_ON_FOLDABLE)
+    fun splitFromDesktopController_enterSplitSelect_startRecentsFalse_triggersAnimationStartWithSkipHomeReveal() {
+        if (Looper.myLooper() == null) {
+            Looper.prepare()
+        }
+        val mockRwm = createMockRsm(DEFAULT_DISPLAY)
+        val controller = splitSelectStateController.SplitFromDesktopController(mockRwm)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = DEFAULT_DISPLAY
+                taskId = 125
+                realActivity = ComponentName("com.example", "MainActivity")
+                token = WindowContainerToken(mock<IWindowContainerToken>())
+            }
+        val taskBounds = Rect(0, 0, 500, 500)
+
+        controller.enterSplitSelect(
+            taskInfo,
+            STAGE_POSITION_BOTTOM_OR_RIGHT,
+            taskBounds,
+            /* startRecents = */ false,
+            /* withRecentsWct = */ null,
+            /* skipHomeRevealAnimation = */ true,
+        )
+        flushMainExecutor()
+
+        assertEquals(taskInfo.taskId, splitSelectStateController.initialTaskId)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_APP_HANDLE_ON_FOLDABLE)
+    fun splitFromDesktopController_enterSplitSelect_startRecentsFalse_triggersAnimationStartWithSkipHomeRevealFalse() {
+        if (Looper.myLooper() == null) {
+            Looper.prepare()
+        }
+        val mockRwm = createMockRsm(DEFAULT_DISPLAY)
+        val controller = splitSelectStateController.SplitFromDesktopController(mockRwm)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = DEFAULT_DISPLAY
+                taskId = 126
+                realActivity = ComponentName("com.example", "MainActivity")
+                token = WindowContainerToken(mock<IWindowContainerToken>())
+            }
+        val taskBounds = Rect(0, 0, 500, 500)
+
+        controller.enterSplitSelect(
+            taskInfo,
+            STAGE_POSITION_BOTTOM_OR_RIGHT,
+            taskBounds,
+            /* startRecents = */ false,
+            /* withRecentsWct = */ null,
+            /* skipHomeRevealAnimation = */ false,
+        )
+        flushMainExecutor()
+
+        assertEquals(taskInfo.taskId, splitSelectStateController.initialTaskId)
+    }
+
+    @Test
+    fun desktopSplitSelectListener_onRequestSplitSelect_ableToStart_entersSplitSelectWithStartRecentsTrueAndSkipHomeRevealFalse() {
+        val mockDesktopController = mock<SplitFromDesktopController>()
+        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(true)
+        val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = DEFAULT_DISPLAY
+                taskId = 127
+                token = WindowContainerToken(mock<IWindowContainerToken>())
+            }
+        val taskBounds = Rect(0, 0, 500, 500)
+
+        listener.onRequestSplitSelect(
+            taskInfo,
+            STAGE_POSITION_BOTTOM_OR_RIGHT,
+            taskBounds,
+            /* startRecents = */ true,
+            /* withRecentsWct = */ null,
+            /* skipHomeRevealAnimation = */ false,
+        )
+        flushMainExecutor()
+
+        verify(mockDesktopController)
+            .enterSplitSelect(
+                taskInfo,
+                STAGE_POSITION_BOTTOM_OR_RIGHT,
+                taskBounds,
+                /* startRecents = */ true,
+                /* withRecentsWct = */ null,
+                /* skipHomeRevealAnimation = */ false,
+            )
+    }
+
+    @Test
+    fun desktopSplitSelectListener_onRequestSplitSelect_ableToStart_entersSplitSelectWithStartRecentsFalseAndSkipHomeRevealTrue() {
+        val mockDesktopController = mock<SplitFromDesktopController>()
+        whenever(mockDesktopController.ableToStartSplitSelectAnimation(any())).thenReturn(true)
+        val listener = DesktopSplitSelectListenerImpl(mockDesktopController)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = DEFAULT_DISPLAY
+                taskId = 128
+                token = WindowContainerToken(mock<IWindowContainerToken>())
+            }
+        val taskBounds = Rect(0, 0, 500, 500)
+
+        listener.onRequestSplitSelect(
+            taskInfo,
+            STAGE_POSITION_BOTTOM_OR_RIGHT,
+            taskBounds,
+            /* startRecents = */ false,
+            /* withRecentsWct = */ null,
+            /* skipHomeRevealAnimation = */ true,
+        )
+        flushMainExecutor()
+
+        verify(mockDesktopController)
+            .enterSplitSelect(
+                taskInfo,
+                STAGE_POSITION_BOTTOM_OR_RIGHT,
+                taskBounds,
+                /* startRecents = */ false,
+                /* withRecentsWct = */ null,
+                /* skipHomeRevealAnimation = */ true,
+            )
     }
 }

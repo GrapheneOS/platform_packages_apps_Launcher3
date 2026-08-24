@@ -57,6 +57,7 @@ class HomeVisibilityState {
                         isVisible: Boolean,
                         keyguardGoingAwayOrWaking: Boolean,
                         behindDesktop: Boolean,
+                        skipHomeRevealAnimation: Boolean,
                     ) {
 
                         Utilities.postAsyncCallback(Executors.MAIN_EXECUTOR.handler) {
@@ -71,6 +72,7 @@ class HomeVisibilityState {
                                         isVisible,
                                         keyguardGoingAwayOrWaking,
                                         behindDesktop,
+                                        skipHomeRevealAnimation,
                                     )
                                 }
                             }
@@ -105,6 +107,7 @@ class HomeVisibilityState {
             isVisible: Boolean,
             keyguardGoingAwayOrWaking: Boolean,
             behindDesktop: Boolean,
+            skipHomeRevealAnimation: Boolean,
         )
     }
 
