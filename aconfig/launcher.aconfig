@@ -236,13 +236,6 @@ flag {
 }
 
 flag {
-  name: "msdl_feedback"
-  namespace: "launcher"
-  description: "Enable MSDL feedback for Launcher interactions"
-  bug: "377496684"
-}
-
-flag {
     name: "use_multisensory_manager_feedback"
     namespace: "launcher"
     description: "Use the multisensory manager service for launcher multisensory feedback"
