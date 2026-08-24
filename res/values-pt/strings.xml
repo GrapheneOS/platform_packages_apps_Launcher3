@@ -106,7 +106,7 @@
     <string name="pin_prediction" msgid="4196423321649756498">"Fixar previsão"</string>
     <string name="bubble" msgid="3072951361014076670">"Balão"</string>
     <string name="enable_app_lock" msgid="5606772593969266718">"Bloqueio de app"</string>
-    <string name="disable_app_lock" msgid="2252606435270354961">"Remover bloqueio de app"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"Remover bloqueio"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Configurações"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Adicionar à Barra de Tarefas"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"Remover da Barra de Tarefas"</string>

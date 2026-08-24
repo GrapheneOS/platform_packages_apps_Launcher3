@@ -106,7 +106,7 @@
     <string name="pin_prediction" msgid="4196423321649756498">"Predvidevanje pripenjanja"</string>
     <string name="bubble" msgid="3072951361014076670">"Oblaček"</string>
     <string name="enable_app_lock" msgid="5606772593969266718">"Zaklepanje aplikacij"</string>
-    <string name="disable_app_lock" msgid="2252606435270354961">"Odstrani zaklepanje aplikacij"</string>
+    <string name="disable_app_lock" msgid="2252606435270354961">"Odstrani zaklepanje apl."</string>
     <string name="widget_settings" msgid="5280157748464495511">"Nastavitve"</string>
     <string name="add_to_taskbar" msgid="1442306985857150792">"Dodaj v opravilno vrstico"</string>
     <string name="remove_from_taskbar" msgid="5817026706030273018">"Odstrani iz opravilne vrstice"</string>
