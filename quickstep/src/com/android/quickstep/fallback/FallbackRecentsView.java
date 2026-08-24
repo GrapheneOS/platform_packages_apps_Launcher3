@@ -17,6 +17,7 @@ package com.android.quickstep.fallback;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 
+import static com.android.launcher3.Flags.enableRecentsViewResetStateHandling;
 import static com.android.launcher3.Flags.enableRecentsWindowLivetileFix;
 import static com.android.launcher3.OverviewFlags.finishSyntheticTransitionInOverview;
 import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
@@ -290,7 +291,7 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
         if (!finalState.displayOverviewTasksAsGrid(mContainer.getDeviceProfile())) {
             setOverviewGridEnabled(false);
         }
-        if (!finalState.isRecentsViewVisible()) {
+        if (!enableRecentsViewResetStateHandling() && !finalState.isRecentsViewVisible()) {
             // Clean-up logic that occurs when recents is no longer in use/visible.
             reset();
         }
