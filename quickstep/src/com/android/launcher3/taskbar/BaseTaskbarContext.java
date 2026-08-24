@@ -15,7 +15,6 @@
  */
 package com.android.launcher3.taskbar;
 
-import static com.android.launcher3.Flags.enableTaskbarUiThread;
 import static com.android.launcher3.desktop.DesktopStateProvider.getDesktopState;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 
@@ -70,11 +69,7 @@ public abstract class BaseTaskbarContext extends BaseContext
                 windowContext,
                 Themes.getActivityThemeRes(windowContext),
                 /* destroyOnDetach= */ true,
-                /* lifecycleRegistryProvider= */
-                (owner, uiExecutor) ->
-                        enableTaskbarUiThread()
-                                ? new LifecycleRegistryWrapper(owner, uiExecutor)
-                                : new LifecycleRegistryWrapper(owner)
+                /* lifecycleRegistryProvider= */ LifecycleRegistryWrapper::new
         );
         mDisplayId = displayId;
         mIsPrimaryDisplay = isPrimaryDisplay;
