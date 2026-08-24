@@ -45,18 +45,23 @@ public class TaplTestsPersistentTaskbar extends AbstractTaplTestsTaskbar {
     @NavigationModeSwitch(mode = NavigationModeSwitchRule.Mode.THREE_BUTTON)
     @DesktopStability(flavors = LOCAL, bug = 486280574)
     public void testThreeButtonsTaskbarBoundsAfterConfigChangeDuringIme() {
-        Rect taskbarBoundsBefore = getTaskbar().getVisibleBounds();
-        // Go home and to an IME activity (any configuration change would do, as long as it
-        // triggers taskbar insets or height change while taskbar is stashed).
-        mLauncher.goHome();
-        startImeTestActivity();
-        // IME should stash the taskbar, which hides icons even in 3 button mode.
-        mLauncher.getLaunchedAppState().assertTaskbarHidden();
-        // Close IME to check new taskbar bounds.
-        startTestActivity(2);
-        Rect taskbarBoundsAfter = getTaskbar().getVisibleBounds();
-        Assert.assertEquals(
-                "Taskbar bounds are not the same after a configuration change while stashed.",
-                taskbarBoundsBefore, taskbarBoundsAfter);
+        try {
+            mLauncher.setIgnoreTaskbarVisibility(true);
+            Rect taskbarBoundsBefore = getTaskbar().getVisibleBounds();
+            // Go home and to an IME activity (any configuration change would do, as long as it
+            // triggers taskbar insets or height change while taskbar is stashed).
+            mLauncher.goHome();
+            startImeTestActivity();
+            // IME should stash the taskbar, which hides icons even in 3 button mode.
+            mLauncher.getLaunchedAppState().assertTaskbarHidden();
+            // Close IME to check new taskbar bounds.
+            startTestActivity(2);
+            Rect taskbarBoundsAfter = getTaskbar().getVisibleBounds();
+            Assert.assertEquals(
+                    "Taskbar bounds are not the same after a configuration change while stashed.",
+                    taskbarBoundsBefore, taskbarBoundsAfter);
+        } finally {
+            mLauncher.setIgnoreTaskbarVisibility(false);
+        }
     }
 }
