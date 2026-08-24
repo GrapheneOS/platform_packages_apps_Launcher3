@@ -71,7 +71,6 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
     private boolean mInvertIfRtl = false;
     public boolean mHasOnLayoutBeenCalled = false;
     private int mWidgetLayerEnabledMask = 0;
-    private int mWidgetLayerCount = 0;
 
     @Nullable
     private TranslationProvider mTranslationProvider = null;
@@ -296,7 +295,7 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
         return super.onSetAlpha(alpha);
     }
 
-    private int setWidgetLayer(int mask, boolean enabled) {
+    private void setWidgetLayer(int mask, boolean enabled) {
         boolean hadLayers = mWidgetLayerEnabledMask != 0;
         mWidgetLayerEnabledMask = enabled
                 ? (mWidgetLayerEnabledMask | mask)
@@ -304,29 +303,23 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
         boolean hasLayers = mWidgetLayerEnabledMask != 0;
 
         if (hadLayers == hasLayers) {
-            return mWidgetLayerCount;
+            return;
         }
 
         int layerType = hasLayers ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE;
-        mWidgetLayerCount = 0;
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             if (child instanceof LauncherAppWidgetHostView) {
                 child.setLayerType(layerType, null);
-                if (hasLayers) {
-                    mWidgetLayerCount++;
-                }
             }
         }
-        return mWidgetLayerCount;
     }
 
     /**
      * Enables or disables hardware layer caching on all widget views in this container.
-     * @return the number of widget views updated with a hardware layer
      */
-    public int setWidgetLayersEnabled(boolean enabled) {
-        return setWidgetLayer(WIDGET_LAYER_MANUAL, enabled);
+    public void setWidgetLayersEnabled(boolean enabled) {
+        setWidgetLayer(WIDGET_LAYER_MANUAL, enabled);
     }
 
     @Override
