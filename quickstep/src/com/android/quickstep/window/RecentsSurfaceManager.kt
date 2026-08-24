@@ -43,7 +43,9 @@ import android.view.SurfaceControl.Transaction
 import android.view.SurfaceControlViewHost
 import android.view.View
 import android.view.ViewStub
+import android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 import android.view.WindowlessWindowManager
+import android.view.flags.Flags.preventLocallyManagedWindowConfigLeak
 import android.window.BackEvent
 import android.window.DesktopExperienceFlags
 import android.window.InputTransferToken
@@ -612,7 +614,6 @@ constructor(
                 .setCallsite(TAG)
                 .build()
                 .also { this.recentsSurface = it }
-
         val windowlessWindowManager =
             WindowlessWindowManager(
                     windowContext.resources.configuration,
@@ -620,9 +621,13 @@ constructor(
                     currentHostToken,
                 )
                 .also { this.windowlessWindowManager = it }
+        // TODO(b/550518823): This is a workaround until b/550518823 can be fixed
+        val windowContext =
+            if (preventLocallyManagedWindowConfigLeak()) this
+            else createWindowContext(display, TYPE_APPLICATION_OVERLAY, /* options= */ null)
 
         val surfaceControlViewHost =
-            SurfaceControlViewHost(this, display, windowlessWindowManager, TAG).also {
+            SurfaceControlViewHost(windowContext, display, windowlessWindowManager, TAG).also {
                 this.surfaceControlViewHost = it
             }
         surfaceControlViewHost.setView(surfaceRootView, getWindowLayoutParams())
