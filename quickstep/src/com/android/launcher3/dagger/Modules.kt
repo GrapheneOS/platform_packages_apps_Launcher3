@@ -17,6 +17,7 @@
 package com.android.launcher3.dagger
 
 import android.annotation.ElapsedRealtimeLong
+import android.app.ActivityTaskManager
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
@@ -219,6 +220,9 @@ object StaticObjectModule {
     @Provides
     fun provideActivityManagerWrapper(): ActivityManagerWrapper =
         ActivityManagerWrapper.getInstance()
+
+    @Provides
+    fun provideActivityTaskManager(): ActivityTaskManager = ActivityTaskManager.getInstance()
 
     @Provides
     @JvmStatic
