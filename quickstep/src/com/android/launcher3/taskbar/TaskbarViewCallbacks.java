@@ -21,11 +21,13 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_TASKBAR_ALLAPPS_BUTTON_TAP;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_HOVERING_PINNED_TASKBAR;
 import static com.android.launcher3.taskbar.TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_TASKBAR_OVERFLOW;
+import static com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageProvider.EXTRA_IS_FULL_SCREEN;
 
 import android.annotation.SuppressLint;
 import android.app.contextualsearch.ContextualSearchConfig;
 import android.app.contextualsearch.ContextualSearchManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Rect;
 import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
@@ -38,7 +40,10 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.Flags;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.taskbar.bubbles.BubbleBarViewController;
+import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageInfo;
+import com.android.launcher3.taskbar.remoteapps.TaskbarRemoteAppsButtonContainer;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.touch.CustomActionsListener;
@@ -111,6 +116,34 @@ public class TaskbarViewCallbacks {
                 .withPackageName(runningPackage)
                 .log(LAUNCHER_LAUNCH_OMNI_SUCCESSFUL_META);
         }
+    }
+
+    /** Triggers the remote apps button click action. */
+    public void triggerRemoteAppsButtonClick(TaskbarRemoteAppsButtonContainer view) {
+        final @Nullable RemoteAppsPackageInfo packageInfo = view.getPackageInfo();
+        if (packageInfo == null) {
+            return;
+        }
+
+        final Runnable startActivity = () -> {
+            final Intent intent = new Intent(packageInfo.getIntent());
+            intent.putExtra(EXTRA_IS_FULL_SCREEN, !mActivity.isTaskbarShowingDesktopTasks());
+            intent.setSourceBounds(Utilities.getViewBounds(view));
+            mActivity.startActivity(intent);
+        };
+
+        final @Nullable RecentsViewInteractor recents = getRecentsViewInteractorIfInOverview();
+        if (recents == null) {
+            startActivity.run();
+            return;
+        }
+
+        mControllers.uiController.setSkipNextRecentsAnimEnd();
+        recents.switchToScreenshot(() ->
+                recents.finishRecentsAnimation(
+                    /* toHome= */ true,
+                    /* shouldPip= */ false,
+                    /* onFinishComplete= */ startActivity));
     }
 
     /** @return true if haptic feedback should occur when long pressing the all apps button. */
@@ -341,6 +374,11 @@ public class TaskbarViewCallbacks {
             return 0.0f;
         }
         return divider.getX() + (float) divider.getWidth() / 2;
+    }
+
+    private @Nullable RecentsViewInteractor getRecentsViewInteractorIfInOverview() {
+        final TaskbarUIController uiController = mControllers.uiController;
+        return uiController.isInOverviewUi() ? uiController.getRecentsViewInteractor() : null;
     }
 
     private class TaskbarViewGestureListener extends GestureDetector.SimpleOnGestureListener {
