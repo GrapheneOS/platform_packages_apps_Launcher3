@@ -993,3 +993,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "widget_config_then_add"
+  namespace: "launcher"
+  description: "Enables the configurational widgets to start the configuration activity before adding pending widget placeholder to the workspace."
+  bug: "516996066"
+}
