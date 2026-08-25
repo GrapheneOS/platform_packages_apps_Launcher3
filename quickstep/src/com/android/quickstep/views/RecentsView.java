@@ -4840,6 +4840,7 @@ public abstract class RecentsView<
             @Override
             public void onAnimationStart(Animator animation) {
                 mBlurUtils.setDrawLiveTileBelowRecents(false);
+                mUtils.setLaunchingTaskView(taskView);
             }
         });
         mPendingAnimation.addEndListener(isSuccess -> {
@@ -4879,6 +4880,7 @@ public abstract class RecentsView<
             mBlurUtils.setDrawLiveTileBelowRecents(true);
             redrawLiveTile();
         }
+        mUtils.setLaunchingTaskView(null);
         return Unit.INSTANCE;
     }
 
