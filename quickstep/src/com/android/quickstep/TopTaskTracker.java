@@ -28,7 +28,7 @@ import static android.view.Display.INVALID_DISPLAY;
 import static com.android.launcher3.OverviewFlags.enableHomeAsDefaultDeskForRecents;
 import static com.android.launcher3.statehandlers.DesktopVisibilityController.INACTIVE_DESK_ID;
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_TOP_OR_LEFT;
-import static com.android.window.flags.Flags.notifyRecentsToBack;
+import static com.android.window.flags.Flags.notifyRecentsMinimize;
 import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_SPLIT;
@@ -199,12 +199,12 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
         }
     }
 
-    void handleTaskMovedToBack(TaskInfo taskInfo) {
-        if (enableShellTopTaskTracking() || !notifyRecentsToBack()) {
+    void handleTaskMinimized(TaskInfo taskInfo) {
+        if (enableShellTopTaskTracking() || !notifyRecentsMinimize()) {
             return;
         }
 
-        Log.d(TAG, "handleTaskMovedToBack: " + taskInfo);
+        Log.d(TAG, "handleTaskMinimized: " + taskInfo);
         final boolean removed = mOrderedTaskList.removeIf(rto -> rto.taskId == taskInfo.taskId);
         if (removed) {
             mOrderedTaskList.addLast(taskInfo);

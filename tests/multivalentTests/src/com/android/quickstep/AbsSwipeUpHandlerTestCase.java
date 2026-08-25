@@ -646,7 +646,6 @@ public abstract class AbsSwipeUpHandlerTestCase<
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
     @DisableFlags(Flags.FLAG_ENABLE_SWIPE_UP_MAGNETIC_DETACH)
     public void onMotionPauseDetected_playsSwipeThresholdToken() {
         SWIPE_HANDLER handler = createSwipeHandler();

@@ -42,6 +42,7 @@ import com.android.launcher3.BubbleTextView.RunningAppState
 import com.android.launcher3.DeviceProfile
 import com.android.launcher3.Flags
 import com.android.launcher3.Flags.FLAG_ENABLE_TASKBAR_UI_THREAD
+import com.android.launcher3.Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR
 import com.android.launcher3.Flags.enableTaskbarUiThread
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION
@@ -79,12 +80,12 @@ import com.android.quickstep.util.GroupTask
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.util.SplitTask
 import com.android.quickstep.util.TaskVisualsChangeListener
-import com.android.launcher3.Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR
 import com.android.systemui.shared.recents.model.Task
 import com.android.wm.shell.recents.IRecentTasksListener
 import com.android.wm.shell.shared.split.SplitBounds
 import com.android.wm.shell.shared.split.SplitScreenConstants
 import com.google.common.truth.Truth.assertThat
+import java.util.function.Consumer
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -99,13 +100,11 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.same
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.util.function.Consumer
 
 @UiThreadTest
 @RunWith(LauncherMultivalentJUnit::class)
@@ -797,7 +796,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
 
         updateRecentTasks(
             runningTasks = emptyList(),
-            recentTaskPackages = listOf(HOTSEAT_PACKAGE_2, RECENT_PACKAGE_1)
+            recentTaskPackages = listOf(HOTSEAT_PACKAGE_2, RECENT_PACKAGE_1),
         )
         assertThat(recentShownTasks.map { it.key.packageName }).contains(HOTSEAT_PACKAGE_2)
     }
@@ -2639,6 +2638,7 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
             .thenReturn(inDesktopMode)
         whenever(taskbarControllers.taskbarDesktopModeController.isInDesktopMode(DEFAULT_DISPLAY))
             .thenReturn(inDesktopMode)
+        whenever(taskbarActivityContext.isTaskbarShowingDesktopTasks).thenReturn(inDesktopMode)
     }
 
     private fun waitForTaskbarUiThreadSync() {
@@ -2693,7 +2693,6 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
         // 1. Initial setup with a running task
         val task1 = createTask(id = 1, packageName = RUNNING_APP_PACKAGE_1)
         val task1Group = createDesktopTask(tasks = listOf(task1))
-        whenever(taskbarActivityContext.isTaskbarShowingDesktopTasks).thenReturn(true)
         setInDesktopMode(true)
         updateRecentTasks(runningTasks = listOf(task1Group), recentTaskPackages = emptyList())
 
@@ -2726,7 +2725,6 @@ class TaskbarRecentAppsControllerTest : TaskbarBaseTestCase() {
                 title = "Original Title"
             }
         val task1Group = createDesktopTask(tasks = listOf(task1))
-        whenever(taskbarActivityContext.isTaskbarShowingDesktopTasks).thenReturn(true)
         setInDesktopMode(true)
         updateRecentTasks(runningTasks = listOf(task1Group), recentTaskPackages = emptyList())
 

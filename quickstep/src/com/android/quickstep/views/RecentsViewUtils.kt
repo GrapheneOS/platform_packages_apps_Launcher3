@@ -44,6 +44,7 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.launcher3.AbstractFloatingView.TYPE_TASK_MENU
 import com.android.launcher3.AbstractFloatingView.TYPE_TOUCH_CONTROLLER_NO_INTERCEPT
 import com.android.launcher3.AbstractFloatingViewHelper
+import com.android.launcher3.Flags.enableRecentsViewResetStateHandling
 import com.android.launcher3.Flags.enhanceOverviewScrollAnimationForHandheld
 import com.android.launcher3.Flags.updateTrackpadGestureOverviewTransition
 import com.android.launcher3.PagedView.INVALID_PAGE
@@ -67,6 +68,7 @@ import com.android.quickstep.RotationTouchHelper
 import com.android.quickstep.SystemUiProxy
 import com.android.quickstep.TaskAnimationManager
 import com.android.quickstep.dragdrop.TaskViewDragController
+import com.android.quickstep.fallback.toRecentsState
 import com.android.quickstep.recents.ui.viewmodel.RecentsViewRenderable
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.GroupTask
@@ -117,6 +119,15 @@ constructor(
     val isDesktopModeSupported = desktopState.isDesktopModeSupportedOnDisplay(displayId)
 
     private var isInOverview: Boolean = false
+
+    @VisibleForTesting
+    var isInVisibleState: Boolean = false
+        set(value) {
+            if (enableRecentsViewResetStateHandling() && field && !value) {
+                recentsView.reset()
+            }
+            field = value
+        }
 
     private var automationChangesClosable: SafeCloseable? = null
 
@@ -1079,6 +1090,7 @@ constructor(
             systemUiProxy.onOverviewHidden(displayId)
         }
         isInOverview = finalState.isInOverview
+        isInVisibleState = finalState.toRecentsState()?.isRecentsViewVisible() == true
     }
 
     fun shouldSwipeDownLaunchTaskView(taskView: TaskView?) =

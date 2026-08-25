@@ -114,6 +114,7 @@ class BubbleBarControllerTest {
     @After
     fun tearDown() {
         runOnTaskbarUiThreadSync { bubbleBarController.onDestroy() }
+        PhysicsAnimatorTestUtils.tearDown()
         Executors.MAIN_EXECUTOR.waitForIdleSync()
     }
 

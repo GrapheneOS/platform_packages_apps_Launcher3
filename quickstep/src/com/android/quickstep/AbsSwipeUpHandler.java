@@ -60,8 +60,8 @@ import static com.android.quickstep.GestureState.GestureEndTarget.NEW_TASK;
 import static com.android.quickstep.GestureState.GestureEndTarget.RECENTS;
 import static com.android.quickstep.GestureState.GestureEndTarget.REJECT_HOME;
 import static com.android.quickstep.GestureState.STATE_END_TARGET_ANIMATION_FINISHED;
-import static com.android.quickstep.GestureState.STATE_GESTURE_ENDED;
 import static com.android.quickstep.GestureState.STATE_END_TARGET_SET;
+import static com.android.quickstep.GestureState.STATE_GESTURE_ENDED;
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_CANCELED;
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_STARTED;
 import static com.android.quickstep.GestureState.STATE_RECENTS_SCROLLING_FINISHED;
@@ -90,7 +90,6 @@ import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.IBinder;
-import android.os.SystemProperties;
 import android.util.Log;
 import android.util.Pair;
 import android.util.TimeUtils;
@@ -218,8 +217,8 @@ public abstract class AbsSwipeUpHandler<
     // Fraction of the scroll and transform animation in which the current task fades out
     private static final float KQS_TASK_FADE_ANIMATION_FRACTION = 0.4f;
 
-    private static final float MAX_ANGLE_FOR_QUICK_SWITCH = 30.0f;
-    private static final float MAX_ANGLE_FOR_RECENTS_FALLBACK = 45.0f;
+    private static final float MAX_ANGLE_FOR_QUICK_SWITCH = 15.0f;
+    private static final float MAX_ANGLE_FOR_RECENTS = 45.0f;
 
     private static final long FADE_OUT_DURATION = 250;
 
@@ -1526,26 +1525,6 @@ public abstract class AbsSwipeUpHandler<
         return REJECT_HOME;
     }
 
-    // TODO(b/503887416): remove before advancing the flag
-    private float getMaxAngleForQuickSwitch() {
-        int heightPxProp = SystemProperties.getInt("persist.debug.quickswitch.height_px", -1);
-        if (heightPxProp > 0 && mDp != null) {
-            float halfWidthPx = mDp.getDeviceProperties().getWidthPx() / 2.0f;
-            return (float) Math.toDegrees(Math.atan2(heightPxProp, halfWidthPx));
-        }
-        return MAX_ANGLE_FOR_QUICK_SWITCH;
-    }
-
-    // TODO(b/503887416): remove before advancing the flag
-    private float getMaxAngleForRecentsFallback() {
-        int heightPxProp = SystemProperties.getInt("persist.debug.recents.height_px", -1);
-        if (heightPxProp > 0 && mDp != null) {
-            float halfWidthPx = mDp.getDeviceProperties().getWidthPx() / 2.0f;
-            return (float) Math.toDegrees(Math.atan2(heightPxProp, halfWidthPx));
-        }
-        return MAX_ANGLE_FOR_RECENTS_FALLBACK;
-    }
-
     /**
      * Calculates the {@link GestureEndTarget} when the user flings the finger. This is used for
      * high-velocity gestures where the system must choose between switching to a new/previous task
@@ -1577,18 +1556,15 @@ public abstract class AbsSwipeUpHandler<
         final boolean willGoToNewTask;
 
         if (gesturePapercutsPart1() && gestureNavFlingToRecents()) {
-            final float maxAngleForQuickSwitch = getMaxAngleForQuickSwitch();
-            final float maxAngleForRecentsFallback = getMaxAngleForRecentsFallback();
-
             if (isScrollingToNewTask
-                    && gestureAngle > maxAngleForQuickSwitch
-                    && gestureAngle <= maxAngleForRecentsFallback) {
+                    && gestureAngle > MAX_ANGLE_FOR_QUICK_SWITCH
+                    && gestureAngle <= MAX_ANGLE_FOR_RECENTS) {
                 reasonString.append("isScrollingToNewTask = true, "
                         + "diagonal fallback to RECENTS [gestureAngle=%f]", gestureAngle);
                 return RECENTS;
             }
 
-            willGoToNewTask = isScrollingToNewTask && gestureAngle <= maxAngleForQuickSwitch;
+            willGoToNewTask = isScrollingToNewTask && gestureAngle <= MAX_ANGLE_FOR_QUICK_SWITCH;
 
             reasonString.append("willGoToNewTask = %b, gestureAngle = %f, ", willGoToNewTask,
                     gestureAngle);
@@ -1687,12 +1663,9 @@ public abstract class AbsSwipeUpHandler<
 
         if (gesturePapercutsPart1() && gestureNavFlingToRecents()) {
             if (isQuickSwitchCandidate) {
-                final float maxAngleForQuickSwitch = getMaxAngleForQuickSwitch();
-                final float maxAngleForRecentsFallback = getMaxAngleForRecentsFallback();
-
-                if (gestureAngle <= maxAngleForQuickSwitch) {
+                if (gestureAngle <= MAX_ANGLE_FOR_QUICK_SWITCH) {
                     return NEW_TASK;
-                } else if (gestureAngle <= maxAngleForRecentsFallback) {
+                } else if (gestureAngle <= MAX_ANGLE_FOR_RECENTS) {
                     reasonString.append(
                             ", diagonal quick-switch intent fallback to RECENTS [angle=%f]",
                             gestureAngle);
@@ -1827,6 +1800,11 @@ public abstract class AbsSwipeUpHandler<
                     * maxDuration * SWIPE_DURATION_MULTIPLIER));
             duration = Math.min(maxDuration, expectedDuration);
             startShift = currentShift;
+        } else if (updateTrackpadGestureOverviewTransition() && isLaunchingRecentsAtomically) {
+            // Only update the startShift variable. Atomic gestures shouldn't have their duration
+            // scaled by the fling speed.
+            startShift = Utilities.boundToRange(currentShift - velocityPxPerMs.y
+                    * getSingleFrameMs(mContext) / mTransitionDragLength, 0, mDragLengthFactor);
         } else {
             startShift = Utilities.boundToRange(currentShift - velocityPxPerMs.y
                     * getSingleFrameMs(mContext) / mTransitionDragLength, 0, mDragLengthFactor);

@@ -379,12 +379,10 @@ public class CellLayout extends ViewGroup {
                 : "CellLayout#enableHardwareLayer:false");
         try {
             if (Flags.enableIndividualHwLayersOnSwipe()) {
-                int hwLayerCount = mShortcutsAndWidgets.setWidgetLayersEnabled(hasLayer);
-                Trace.setCounter("Workspace#individualHwLayers", hwLayerCount);
+                mShortcutsAndWidgets.setWidgetLayersEnabled(hasLayer);
             } else {
                 mShortcutsAndWidgets.setLayerType(
                         hasLayer ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, sPaint);
-                Trace.setCounter("Workspace#containerHwLayers", hasLayer ? 1 : 0);
             }
         } finally {
             Trace.endSection();

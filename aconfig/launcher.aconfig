@@ -236,13 +236,6 @@ flag {
 }
 
 flag {
-  name: "msdl_feedback"
-  namespace: "launcher"
-  description: "Enable MSDL feedback for Launcher interactions"
-  bug: "377496684"
-}
-
-flag {
     name: "use_multisensory_manager_feedback"
     namespace: "launcher"
     description: "Use the multisensory manager service for launcher multisensory feedback"
@@ -986,6 +979,16 @@ flag {
   namespace: "launcher"
   description: "Consume long press touches on the navigation gesture bar and reinject quick taps to the underlying app"
   bug: "548709706"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "enable_recents_view_reset_state_handling"
+  namespace: "launcher"
+  description: "Conditionalluy resets the RecentsView state when the RecentsState moves from visible to invisible"
+  bug: "548442256"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
