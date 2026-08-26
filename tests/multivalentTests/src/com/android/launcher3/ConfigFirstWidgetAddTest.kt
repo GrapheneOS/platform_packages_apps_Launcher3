@@ -257,4 +257,50 @@ class ConfigFirstWidgetAddTest {
             assertThat(liveWidgetView).isInstanceOf(LauncherAppWidgetHostView::class.java)
         }
     }
+
+    @Test
+    @EnableFlags(FLAG_WIDGET_CONFIG_THEN_ADD)
+    @SkipOnDeviceless
+    fun testConfigFirstFlow_withBindPermissionGranted_startsConfigWithoutCrash() {
+        var appWidgetId = -1
+        launcherActivity.executeOnLauncher { launcher ->
+            launcher.modelCallbacks.workspaceLoading = false
+            val widgetHolder = checkNotNull(launcher.appWidgetHolder)
+            appWidgetId = widgetHolder.allocateAppWidgetId()
+
+            val bound = AppWidgetManager.getInstance(launcher)
+                .bindAppWidgetIdIfAllowed(appWidgetId, providerInfo.provider)
+            assertThat(bound).isTrue()
+
+            val pendingAddWidgetInfo =
+                PendingAddWidgetInfo(providerInfo, Favorites.CONTAINER_WIDGETS_TRAY).apply {
+                    spanX = 2
+                    spanY = 2
+                }
+            val requestArgs = PendingRequestArgs.forWidgetInfo(
+                appWidgetId,
+                WidgetAddFlowHandler(providerInfo),
+                pendingAddWidgetInfo
+            )
+
+            launcher.setWaitingForResult(requestArgs)
+
+            val dataIntent = Intent().apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            }
+
+            // Simulating returning from the Bind permission dialog.
+            launcher.onActivityResult(
+                ActivityCodes.REQUEST_BIND_APPWIDGET,
+                Activity.RESULT_OK,
+                dataIntent
+            )
+        }
+
+        // ensure no placeholder was accidentally added to the void
+        launcherActivity.executeOnLauncher { launcher ->
+            val widgetView = launcher.workspace.getWidgetForAppWidgetId(appWidgetId)
+            assertThat(widgetView).isNull()
+        }
+    }
 }

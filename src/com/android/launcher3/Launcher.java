@@ -1713,6 +1713,12 @@ public class Launcher extends StatefulActivity<LauncherState>
         final boolean isActivityStarted = !bypassConfig && addFlowHandler.startConfigActivity(
                 this, appWidgetId, info, REQUEST_CREATE_APPWIDGET);
 
+        if (Flags.widgetConfigThenAdd() && isActivityStarted && info.screenId == ItemInfo.NO_ID) {
+            // Config activity was started for a Tap-to-add widget. We can safely return here
+            // since the final widget placement will be handled by REQUEST_CREATE_APPWIDGET.
+            return;
+        }
+
         // If FLAG_ENABLE_ADD_APP_WIDGET_VIA_CONFIG_ACTIVITY_V2 is enabled and config activity is
         // started, we should remove the dropped AppWidgetHostView from drag layer and extract the
         // Bitmap that shows the preview. Then pass the Bitmap to completeAddAppWidget() to create
