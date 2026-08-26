@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.launcher3
+package com.android.launcher3.selection
 
 import android.graphics.Rect
 import android.view.View

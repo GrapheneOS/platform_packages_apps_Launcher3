@@ -46,13 +46,13 @@ import android.view.ViewConfiguration;
 
 import com.android.internal.R;
 import com.android.launcher3.AbstractFloatingView;
-import com.android.launcher3.BoxSelectionHelper;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.logger.LauncherAtom;
+import com.android.launcher3.selection.BoxSelectionHelper;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.SettingsCache;
