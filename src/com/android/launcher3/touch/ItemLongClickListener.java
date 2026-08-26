@@ -47,7 +47,6 @@ import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.ShortcutUtil;
 import com.android.launcher3.views.BubbleTextHolder;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
-import com.android.launcher3.widget.NavigableAppWidgetHostView;
 
 /**
  * Class to handle long-clicks on workspace items and start drag as a result.
@@ -182,7 +181,7 @@ public class ItemLongClickListener {
                     ? launcher.getPopupControllerForAppIcons()
                     : launcher.getPopupControllerForHomeScreenItems();
         } else if (host instanceof FolderIcon || host instanceof AppPairIcon
-                || host instanceof NavigableAppWidgetHostView) {
+                || host instanceof LauncherAppWidgetHostView) {
             popupController = launcher.getPopupControllerForHomeScreenItems();
         }
 

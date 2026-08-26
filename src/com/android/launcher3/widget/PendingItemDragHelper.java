@@ -67,7 +67,7 @@ public class PendingItemDragHelper extends DragPreviewProvider {
     @Nullable private RemoteViews mRemoteViewsPreview;
     @Nullable private WidgetPreviewInfo mWidgetPreviewInfo;
     private float mRemoteViewsPreviewScale = 1f;
-    @Nullable private NavigableAppWidgetHostView mAppWidgetHostViewPreview;
+    @Nullable private LauncherAppWidgetHostView mAppWidgetHostViewPreview;
     private final float mEnforcedRoundedCornersForWidget;
 
     public PendingItemDragHelper(View view) {
@@ -96,7 +96,7 @@ public class PendingItemDragHelper extends DragPreviewProvider {
 
     /** Sets a {@link NavigableAppWidgetHostView} which shows a preview layout of an app widget. */
     public void setAppWidgetHostViewPreview(
-            @Nullable NavigableAppWidgetHostView appWidgetHostViewPreview) {
+            @Nullable LauncherAppWidgetHostView appWidgetHostViewPreview) {
         mAppWidgetHostViewPreview = appWidgetHostViewPreview;
     }
 
