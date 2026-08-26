@@ -496,6 +496,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         setHoverListenerForIcon(mAllAppsButtonContainer);
         setFocusListenerForIcon(mAllAppsButtonContainer);
         if (mRemoteAppsButtonContainer != null) {
+            mRemoteAppsButtonContainer.setUpCallbacks(callbacks);
             setHoverListenerForIcon(mRemoteAppsButtonContainer);
             setFocusListenerForIcon(mRemoteAppsButtonContainer);
         }

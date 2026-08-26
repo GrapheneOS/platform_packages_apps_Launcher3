@@ -16,9 +16,7 @@
 
 package com.android.launcher3.taskbar.remoteapps
 
-import android.content.ContextWrapper
 import android.content.Intent
-import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.ResolveInfo
@@ -29,10 +27,8 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags
-import com.android.launcher3.statehandlers.DesktopVisibilityController
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
-import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageProvider.Companion.EXTRA_IS_FULL_SCREEN
-import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageProvider.Companion.REMOTE_APPS_INTENT_ACTION
+import com.android.launcher3.taskbar.TaskbarViewCallbacks
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
@@ -48,6 +44,8 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -62,9 +60,6 @@ class TaskbarRemoteAppsButtonContainerTest {
 
     private val packageProvider by lazy { context.base.appComponent.remoteAppsPackageProvider }
     private lateinit var buttonContainer: TaskbarRemoteAppsButtonContainer
-    private var interceptedIntent: Intent? = null
-    private val desktopVisibilityController: DesktopVisibilityController
-        get() = DesktopVisibilityController.INSTANCE[context]
 
     @Before
     fun setUp() {
@@ -80,14 +75,7 @@ class TaskbarRemoteAppsButtonContainerTest {
             .getApplicationInfo(eq(TEST_PACKAGE), any<Int>())
 
         runOnTaskbarUiThreadSync {
-            buttonContainer =
-                TaskbarRemoteAppsButtonContainer(
-                    object : ContextWrapper(taskbarUnitTestRule.activityContext) {
-                        override fun startActivity(intent: Intent) {
-                            interceptedIntent = intent
-                        }
-                    }
-                )
+            buttonContainer = TaskbarRemoteAppsButtonContainer(taskbarUnitTestRule.activityContext)
 
             // NOTE: Needed to associate a display with the view.
             taskbarUnitTestRule.activityContext.dragLayer.addView(buttonContainer)
@@ -105,35 +93,15 @@ class TaskbarRemoteAppsButtonContainerTest {
 
     @Test
     @TaskbarMode(Mode.PINNED)
-    fun testClickListener_notDesktopMode_callsSystemUiProxyWithCorrectBounds() {
-        val launchIntent =
-            Intent(REMOTE_APPS_INTENT_ACTION).apply { flags = FLAG_ACTIVITY_NEW_TASK }
-        updatePackageInfo(intent = launchIntent)
-        assertThat(buttonContainer.contentDescription.toString()).isEqualTo(TEST_LABEL)
-
-        setDesktopMode(false)
-        runOnTaskbarUiThreadSync { buttonContainer.performClick() }
-
-        assertThat(interceptedIntent).isNotNull()
-        assertThat(interceptedIntent?.getBooleanExtra(EXTRA_IS_FULL_SCREEN, false)).isTrue()
-    }
-
-    @Test
-    @TaskbarMode(Mode.PINNED)
-    fun testClickListener_desktopMode_callsSystemUiProxyWithCalculatedBounds() {
-        val launchIntent =
-            Intent(REMOTE_APPS_INTENT_ACTION).apply { flags = FLAG_ACTIVITY_NEW_TASK }
-        updatePackageInfo(intent = launchIntent)
-        assertThat(buttonContainer.contentDescription.toString()).isEqualTo(TEST_LABEL)
-        setDesktopMode(true)
+    fun testClickListener() {
+        val callbacks = mock<TaskbarViewCallbacks>()
 
         runOnTaskbarUiThreadSync {
-            buttonContainer.layout(100, 100, 148, 148)
+            buttonContainer.setUpCallbacks(callbacks)
             buttonContainer.performClick()
         }
 
-        assertThat(interceptedIntent).isNotNull()
-        assertThat(interceptedIntent?.getBooleanExtra(EXTRA_IS_FULL_SCREEN, true)).isFalse()
+        verify(callbacks).triggerRemoteAppsButtonClick(buttonContainer)
     }
 
     @Test
@@ -180,10 +148,6 @@ class TaskbarRemoteAppsButtonContainerTest {
         assertThat(buttonContainer.background).isNull()
         assertThat(buttonContainer.backgroundTintList).isNull()
         assertThat(buttonContainer.foregroundTintList).isNull()
-    }
-
-    private fun setDesktopMode(isInDesktopMode: Boolean) {
-        whenever(desktopVisibilityController.isInDesktopMode(any())).thenReturn(isInDesktopMode)
     }
 
     private fun updatePackageInfo(
