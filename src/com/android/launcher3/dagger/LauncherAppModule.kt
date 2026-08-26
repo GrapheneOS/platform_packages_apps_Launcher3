@@ -43,6 +43,7 @@ class LauncherAppModule
             DesktopModule::class,
             AutomationModule::class,
             TaskOverlayModule::class,
+            RecentsModelModule::class,
         ]
 )
 class BootSafeModules

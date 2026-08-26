@@ -53,6 +53,7 @@ import com.android.systemui.shared.system.PackageManagerWrapper
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors.newSingleThreadExecutor
 import javax.inject.Inject
+import javax.inject.Named
 import kotlinx.coroutines.withContext
 
 /** Manages the caching of task icons and related data. */
@@ -66,6 +67,7 @@ constructor(
     private val launcherIconCache: PostUnlockObject<IconCache>,
     @Ui private val uiExecutor: Executor,
     daggerSingletonTracker: DaggerSingletonTracker,
+    @Named("taskDescriptionAllowlist") private val taskDescriptionAllowlist: Set<String>,
 ) : TaskIconDataSource {
     // This bg executor executes thread-unsafe tasks like getBitmapInfoCacheEntry(), getCacheEntry()
     // and createIconFactory(), thus it must be single threaded.
@@ -76,6 +78,12 @@ constructor(
 
     private val recentsIconCacheSize = context.resources.getInteger(R.integer.recentsIconCacheSize)
     private val bitmapInfoCache = TaskKeyLruCache<TaskBitmapInfoCacheEntry>(recentsIconCacheSize)
+
+    /** Helper to check if task is in TaskDescription allowlist. */
+    fun shouldUseTaskDescription(packageName: String?): Boolean =
+        showTaskDescriptionIconInTaskbar() &&
+            packageName != null &&
+            taskDescriptionAllowlist.contains(packageName)
 
     private var taskVisualsChangeListener: TaskVisualsChangeListener? = null
 
@@ -232,8 +240,10 @@ constructor(
             } else {
                 val taskDescriptionLabel = task.taskDescription?.label
                 val label =
-                    if (showTaskDescriptionIconInTaskbar()
-                        && !taskDescriptionLabel.isNullOrEmpty()) {
+                    if (
+                        shouldUseTaskDescription(key.packageName) &&
+                            !taskDescriptionLabel.isNullOrEmpty()
+                    ) {
                         taskDescriptionLabel
                     } else {
                         activityInfo.loadLabel(context.packageManager)
@@ -276,14 +286,15 @@ constructor(
         // Load icon
         val userInfo = UserCache.INSTANCE.get(context).getUserInfo(user)
 
-        if (showTaskDescriptionIconInTaskbar()) {
+        if (shouldUseTaskDescription(key.packageName)) {
             val activityInfo =
                 PackageManagerWrapper.getInstance().getActivityInfo(key.component, key.userId)
                     ?: return ic.getDefaultIcon(user)
             val appInfo = activityInfo.applicationInfo
 
-            var iconDrawableFromDescription: Drawable? =
-                desc?.let { getIconDrawable(it, key.userId) }
+            var iconDrawableFromDescription: Drawable? = desc?.let {
+                getIconDrawable(it, key.userId)
+            }
             val iconDrawable =
                 if (iconDrawableFromDescription != null) {
                     iconDrawableFromDescription
@@ -292,8 +303,7 @@ constructor(
                     request.getIcon(activityInfo)
                 }
 
-            val badge = desc?.getBadge()
-            val badgeDrawable = badge?.loadDrawable(context)
+            val badgeDrawable = desc?.getBadge()?.loadDrawable(context)
             return ic.iconFactory.use { factory ->
                 val mainBitmapInfo =
                     factory.createBadgedIconBitmap(

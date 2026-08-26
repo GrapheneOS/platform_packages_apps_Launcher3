@@ -28,6 +28,7 @@ import com.android.launcher3.dagger.HomeScreenFilesModule
 import com.android.launcher3.dagger.LauncherModelModule
 import com.android.launcher3.dagger.OrganizerLauncherModule
 import com.android.launcher3.dagger.PerDisplayModule
+import com.android.launcher3.dagger.RecentsModelModule
 import com.android.launcher3.dagger.SettingsModule
 import com.android.launcher3.dagger.StaticObjectModule
 import com.android.launcher3.dagger.StatsLoggerModule
@@ -65,6 +66,7 @@ abstract class FakePrefsModule {
             WorkspaceFunctionsLauncherModule::class,
             StatsLoggerModule::class,
             OrganizerLauncherModule::class,
+            RecentsModelModule::class,
         ]
 )
 class CommonModulesForTest
