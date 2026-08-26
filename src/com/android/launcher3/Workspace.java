@@ -2581,7 +2581,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         snapToPage(snapScreen);
                         snappedToNewPage = true;
                     }
+
                     final ItemInfo info = (ItemInfo) cell.getTag();
+                    mLauncher.getModelWriter().modifyItemInDatabase(info, container, screenId,
+                            mTargetCell[0], mTargetCell[1], item.spanX, item.spanY);
+
                     if (hasMovedLayouts) {
                         // Reparent the view
                         CellLayout parentCell = getParentCellLayoutForView(cell);
@@ -2614,8 +2618,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         onCompleteRunnable = getWidgetResizeFrameRunnable(options,
                                 (LauncherAppWidgetHostView) cell, dropTargetLayout);
                     }
-                    mLauncher.getModelWriter().modifyItemInDatabase(info, container, screenId,
-                            lp.getCellX(), lp.getCellY(), item.spanX, item.spanY);
                 } else {
                     if (!returnToOriginalCellToPreventShuffling) {
                         onNoCellFound(dropTargetLayout, d.dragInfo, d.logInstanceId);

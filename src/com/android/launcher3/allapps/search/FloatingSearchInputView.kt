@@ -16,10 +16,13 @@
 package com.android.launcher3.allapps.search
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Rect
+import android.text.BoringLayout
+import android.text.TextPaint
 import android.util.AttributeSet
 import android.view.WindowInsets
-import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.ExtendedEditText
 import com.android.launcher3.Insettable
@@ -38,7 +41,7 @@ import kotlin.math.max
 open class FloatingSearchInputView
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
-    FrameLayout(context, attrs, defStyleAttr),
+    LinearLayout(context, attrs, defStyleAttr),
     SearchUiManager,
     SearchCallback<AdapterItem>,
     Insettable,
@@ -96,6 +99,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val offset = targetMarginFromBottom - restingBottomMargin
         translationY = if (offset <= 0) 0f else -offset.toFloat()
     }
+
+    open override fun hasOverlappingRendering(): Boolean = false
 
     open override fun requestFocus(direction: Int, previouslyFocusedRect: Rect?): Boolean {
         return getEditText()?.requestFocus(direction, previouslyFocusedRect)
@@ -164,4 +169,27 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     open override fun showSuggestions() {}
 
     open override fun inZeroState(): Boolean = isSearchQueryEmpty()
+
+    companion object {
+        /**
+         * Calculates the total expected height of the bottom floating search bar based on current
+         * font metrics and layout dimensions.
+         */
+        @JvmStatic
+        fun calculateTotalHeight(res: Resources): Int {
+            val iconHeight = res.getDimensionPixelSize(R.dimen.floating_search_bar_icon_size)
+            val textPaint =
+                TextPaint().apply {
+                    density = res.displayMetrics.density
+                    textSize = res.getDimension(R.dimen.floating_search_bar_text_size)
+                }
+            val metrics = BoringLayout.isBoring("", textPaint)
+            val textHeight = if (metrics != null) metrics.bottom - metrics.top else 0
+            val paddingVertical =
+                res.getDimensionPixelSize(R.dimen.floating_search_bar_padding_vertical)
+            val contentHeight = maxOf(iconHeight, textHeight) + (2 * paddingVertical)
+            val minHeight = res.getDimensionPixelSize(R.dimen.floating_search_bar_height)
+            return maxOf(minHeight, contentHeight)
+        }
+    }
 }

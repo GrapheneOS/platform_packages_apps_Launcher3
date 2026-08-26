@@ -17,18 +17,16 @@
 package com.android.launcher3.taskbar.remoteapps
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Insets
 import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.Size
 import androidx.core.content.res.ResourcesCompat
 import com.android.launcher3.R
-import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.taskbar.TaskbarActivityContext
+import com.android.launcher3.taskbar.TaskbarViewCallbacks
 import com.android.launcher3.taskbar.customization.TaskbarContainer
-import com.android.launcher3.taskbar.remoteapps.RemoteAppsPackageProvider.Companion.EXTRA_IS_FULL_SCREEN
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.IconButtonView
 
@@ -38,7 +36,8 @@ class TaskbarRemoteAppsButtonContainer
 constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
     IconButtonView(context, attrs, defStyleAttr), TaskbarContainer {
 
-    private var packageInfo: RemoteAppsPackageInfo? = null
+    var packageInfo: RemoteAppsPackageInfo? = null
+        private set
 
     private val taskbarActivityContext: TaskbarActivityContext =
         ActivityContext.lookupContext(context)
@@ -69,12 +68,13 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         get() = taskbarIconViewSize.width
 
     init {
-        setOnClickListener {
-            togglePanel(fullscreen = !taskbarActivityContext.isTaskbarShowingDesktopTasks)
-        }
         updatePadding()
         width = spaceNeeded
         height = spaceNeeded
+    }
+
+    fun setUpCallbacks(callbacks: TaskbarViewCallbacks) {
+        setOnClickListener { callbacks.triggerRemoteAppsButtonClick(this) }
     }
 
     fun update(packageInfo: RemoteAppsPackageInfo) {
@@ -160,15 +160,5 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                     context.theme,
                 )
         }
-    }
-
-    private fun togglePanel(fullscreen: Boolean) {
-        val intent = packageInfo?.intent ?: return
-        val launchIntent =
-            Intent(intent).apply {
-                sourceBounds = Utilities.getViewBounds(this@TaskbarRemoteAppsButtonContainer)
-                putExtra(EXTRA_IS_FULL_SCREEN, fullscreen)
-            }
-        context.startActivity(launchIntent)
     }
 }

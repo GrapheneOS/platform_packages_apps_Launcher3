@@ -152,6 +152,7 @@ import androidx.core.os.BuildCompat;
 import androidx.window.embedding.RuleController;
 
 import com.android.launcher3.DropTarget.DragObject;
+import com.android.launcher3.Flags;
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.allapps.AllAppsTransitionController;
@@ -843,12 +844,38 @@ public class Launcher extends StatefulActivity<LauncherState>
                 final CellLayout dropLayout =
                         mWorkspace.getScreenWithId(presenterPos.screenId);
 
-                dropLayout.setDropPending(true);
+                if (dropLayout != null) {
+                    dropLayout.setDropPending(true);
+                }
                 final Runnable onComplete = new Runnable() {
                     @Override
                     public void run() {
-                        completeTwoStageWidgetDrop(resultCode, appWidgetId, requestArgs);
-                        dropLayout.setDropPending(false);
+                        boolean isPendingWidgetPresent =
+                            getWorkspace().getWidgetForAppWidgetId(appWidgetId) != null;
+                        if (Flags.widgetConfigThenAdd() && !isPendingWidgetPresent) {
+                                LauncherAppWidgetProviderInfo providerInfo =
+                                        mAppWidgetManager.getLauncherAppWidgetInfo(
+                                                appWidgetId, requestArgs.getTargetComponent());
+                            if (providerInfo != null) {
+                                PendingAddWidgetInfo pendingInfo = new PendingAddWidgetInfo(
+                                        providerInfo, requestArgs.container);
+                                pendingInfo.appWidgetId = appWidgetId;
+                                pendingInfo.spanX = requestArgs.spanX;
+                                pendingInfo.spanY = requestArgs.spanY;
+                                pendingInfo.user = requestArgs.user;
+                                pendingInfo.sourceContainer =
+                                    requestArgs.getWidgetSourceContainer();
+
+                                addToWorkspace(pendingInfo, false, null);
+                            } else {
+                                Log.e(TAG,
+                                    "Failed to get provider info for appWidgetId: " + appWidgetId);
+                                mAppWidgetHolder.deleteAppWidgetId(appWidgetId);
+                            }
+                        } else {
+                            completeTwoStageWidgetDrop(resultCode, appWidgetId, requestArgs);
+                            dropLayout.setDropPending(false);
+                        }
                     }
                 };
                 mWorkspace.removeExtraEmptyScreenDelayed(
@@ -1677,8 +1704,20 @@ public class Launcher extends StatefulActivity<LauncherState>
      */
     void addAppWidgetImpl(int appWidgetId, ItemInfo info,
             AppWidgetHostView boundWidget, WidgetAddFlowHandler addFlowHandler, int delay) {
-        final boolean isActivityStarted = addFlowHandler.startConfigActivity(
+        boolean bypassConfig = false;
+        if (Flags.widgetConfigThenAdd()
+                && info instanceof PendingAddWidgetInfo pendingAddWidgetInfo) {
+            bypassConfig = pendingAddWidgetInfo.appWidgetId !=
+                AppWidgetManager.INVALID_APPWIDGET_ID;
+        }
+        final boolean isActivityStarted = !bypassConfig && addFlowHandler.startConfigActivity(
                 this, appWidgetId, info, REQUEST_CREATE_APPWIDGET);
+
+        if (Flags.widgetConfigThenAdd() && isActivityStarted && info.screenId == ItemInfo.NO_ID) {
+            // Config activity was started for a Tap-to-add widget. We can safely return here
+            // since the final widget placement will be handled by REQUEST_CREATE_APPWIDGET.
+            return;
+        }
 
         // If FLAG_ENABLE_ADD_APP_WIDGET_VIA_CONFIG_ACTIVITY_V2 is enabled and config activity is
         // started, we should remove the dropped AppWidgetHostView from drag layer and extract the
@@ -1702,9 +1741,14 @@ public class Launcher extends StatefulActivity<LauncherState>
         // started.
         Runnable onComplete = MULTI_SELECT_EDIT_MODE.get() ? null : () -> mStateManager.goToState(
                 NORMAL, SPRING_LOADED_EXIT_DELAY);
-        completeAddAppWidget(appWidgetId, info, boundWidget,
-                addFlowHandler.getProviderInfo(this), addFlowHandler.needsConfigure(),
-                false, widgetPreviewDrawable);
+        completeAddAppWidget(
+            appWidgetId,
+            info,
+            boundWidget,
+            addFlowHandler.getProviderInfo(this),
+            addFlowHandler.needsConfigure() && !bypassConfig,
+            false,
+            widgetPreviewDrawable);
         // Remove extra screen if widget drop concluded. If a config activity was started, extra
         // screen will be removed when we get back its result.
         if (!isActivityStarted) {
@@ -1769,15 +1813,24 @@ public class Launcher extends StatefulActivity<LauncherState>
         } else {
             // In this case, we either need to start an activity to get permission to bind
             // the widget, or we need to start an activity to configure the widget, or both.
+            // If the widget is already bound during the start of config activity, like by checking
+            // the appWidgetId not being INVALID_APPWIDGET_ID, we should not allocate a new
+            // appWidgetId.
+            boolean alreadyBound = false;
             if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDGET) {
                 appWidgetId = CustomWidgetManager.INSTANCE.get(this)
                         .allocateCustomAppWidgetId(info.componentName);
             } else {
-                appWidgetId = getAppWidgetHolder().allocateAppWidgetId();
+                if (info.appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    appWidgetId = info.appWidgetId;
+                    alreadyBound = true;
+                } else {
+                    appWidgetId = getAppWidgetHolder().allocateAppWidgetId();
+                }
             }
             Bundle options = info.bindOptions;
 
-            boolean success = mAppWidgetManager.bindAppWidgetIdIfAllowed(
+            boolean success = alreadyBound || mAppWidgetManager.bindAppWidgetIdIfAllowed(
                     appWidgetId, info.info, options);
             if (success) {
                 addAppWidgetFromDropImpl(appWidgetId, info, null, addFlowHandler);
