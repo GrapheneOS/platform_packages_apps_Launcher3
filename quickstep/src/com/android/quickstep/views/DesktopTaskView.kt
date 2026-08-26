@@ -533,10 +533,12 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             taskIdReorderToFront = taskIdToReorderToFront
         }
         val launchDesktopFromRecents = {
+            recentsView.setLaunchingTaskView(this)
             InteractionJankMonitorWrapper.begin(/* v= */ this, CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS)
             desktopController.launchDesktopFromRecents(this, animated, taskIdToReorderToFront) {
                 endCallback.add {
                     InteractionJankMonitorWrapper.end(CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS)
+                    recentsView.setLaunchingTaskView(null)
                 }
                 endCallback.executeAllAndDestroy()
             }

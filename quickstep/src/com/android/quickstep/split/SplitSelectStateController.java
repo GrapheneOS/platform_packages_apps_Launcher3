@@ -747,8 +747,15 @@ public class SplitSelectStateController {
 
     }
 
+    /** Returns true if a split launch is currently ongoing. */
     public boolean isSplitLaunchOngoing() {
         return mLaunchingTaskView != null || isBothSplitAppsConfirmed();
+    }
+
+    /** Returns true if a split launch is ongoing for the specified task ID. */
+    public boolean isSplitLaunchOngoing(int taskId) {
+        return (mLaunchingTaskView != null && mLaunchingTaskView.containsTaskId(taskId))
+                || isBothSplitAppsConfirmed();
     }
 
     /**

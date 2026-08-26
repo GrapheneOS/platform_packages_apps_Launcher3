@@ -47,6 +47,7 @@ import com.android.launcher3.AbstractFloatingViewHelper
 import com.android.launcher3.Flags.enableRecentsViewResetStateHandling
 import com.android.launcher3.Flags.enhanceOverviewScrollAnimationForHandheld
 import com.android.launcher3.Flags.updateTrackpadGestureOverviewTransition
+import com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview
 import com.android.launcher3.PagedView.INVALID_PAGE
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.debugLog
@@ -606,8 +607,12 @@ constructor(
         if (displayId != this.displayId) return
         // TaskAnimationManager.onTasksAppeared already handles desktop task launching.
         if (taskAnimationManager.isRecentsAnimationRunning) return
-        // Desktop launch will close Recents when tra]nsition is finished.
-        if (recentsView.desktopRecentsController?.isDesktopLaunchOngoing() == true) return
+        if (enableTasksDragAndDropInOverview()) {
+            if (isExpectingTaskAppear(taskId)) return
+        } else {
+            // Desktop launch will close Recents when transition is finished.
+            if (recentsView.desktopRecentsController?.isDesktopLaunchOngoing() == true) return
+        }
 
         Log.d(
             TAG,
@@ -1141,11 +1146,22 @@ constructor(
             }
         }
 
+    @Deprecated("Use isExpectingTaskAppear(taskId) instead.")
     fun hasOngoingTaskViewLaunch() =
         recentsView.desktopRecentsController?.isDesktopLaunchOngoing() == true ||
             recentsView.splitSelectStateController?.isSplitLaunchOngoing == true ||
             recentsView.sideTaskLaunchCallback?.isDestroyed == false ||
             launchingTaskView != null
+
+    // Handled from Launcher as a workaround for WM Shell async IPC timing discrepancy
+    // (b/537661355).
+    fun isExpectingTaskAppear(taskId: Int) =
+        recentsView.desktopRecentsController?.isDesktopLaunchOngoing(taskId) == true ||
+            (enableTasksDragAndDropInOverview() &&
+                recentsView.taskViewDragController?.isDropOngoing(taskId) == true) ||
+            recentsView.splitSelectStateController?.isSplitLaunchOngoing(taskId) == true ||
+            recentsView.sideTaskLaunchCallback?.isDestroyed == false ||
+            launchingTaskView?.taskIds?.contains(taskId) == true
 
     fun startTaskDrag(
         task: Task,
