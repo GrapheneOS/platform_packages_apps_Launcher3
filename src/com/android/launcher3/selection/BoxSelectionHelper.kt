@@ -13,15 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.launcher3
+package com.android.launcher3.selection
 
+import android.content.Context
+import android.graphics.Outline
 import android.graphics.Rect
 import android.graphics.RectF
+import android.util.TypedValue
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import com.android.launcher3.MotionEventsUtils
+import com.android.launcher3.R
 import com.android.launcher3.views.ActivityContext
 
 /**
@@ -148,27 +154,22 @@ class BoxSelectionHelper(
     }
 
     private fun createBoxSelectionView(): View {
-        val context = activityContext as android.content.Context
+        val context = activityContext as Context
         return View(context).apply {
             // Set background to opaque white and use view's alpha for opacity.
             setBackgroundColor(context.getColor(R.color.materialColorPrimaryFixed))
             alpha = BACKGROUND_ALPHA
 
             val radius =
-                if (context != null) {
-                    android.util.TypedValue.applyDimension(
-                        android.util.TypedValue.COMPLEX_UNIT_DIP,
-                        CORNER_RADIUS_DP,
-                        context.resources.displayMetrics,
-                    )
-                } else {
-                    // Default to a small radius if context is not available.
-                    DEFAULT_CORNER_RADIUS_PX
-                }
+                TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    CORNER_RADIUS_DP,
+                    context.resources.displayMetrics,
+                )
 
             outlineProvider =
-                object : android.view.ViewOutlineProvider() {
-                    override fun getOutline(view: View, outline: android.graphics.Outline) {
+                object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
                         outline.setRoundRect(0, 0, view.width, view.height, radius)
                     }
                 }
