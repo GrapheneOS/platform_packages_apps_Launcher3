@@ -181,6 +181,10 @@
     <dimen name="work_edu_card_text_end_margin">12dp</dimen>
     <dimen name="work_apps_paused_button_stroke">1dp</dimen>
     <dimen name="work_edu_card_button_margin_top">12dp</dimen>
+    <dimen name="work_edu_card_icon_size">32dp</dimen>
+    <dimen name="work_edu_card_icon_margin_end">12dp</dimen>
+    <dimen name="work_edu_card_padding_vertical">10dp</dimen>
+    <dimen name="work_edu_card_padding_horizontal">12dp</dimen>
 
     <dimen name="work_card_margin">24dp</dimen>
     <dimen name="work_card_margin_end">12dp</dimen>

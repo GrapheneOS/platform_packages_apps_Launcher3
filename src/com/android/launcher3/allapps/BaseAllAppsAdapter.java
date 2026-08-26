@@ -39,6 +39,8 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.BubbleTextView;
+import com.android.launcher3.Flags;
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.model.data.AppInfo;
@@ -251,8 +253,12 @@ public abstract class BaseAllAppsAdapter
                 return new ViewHolder(mLayoutInflater.inflate(
                         R.layout.private_space_divider, parent, false));
             case VIEW_TYPE_WORK_EDU_CARD:
+                boolean isDesktop = Flags.enableDesktopWorkProfileEducationCard()
+                        && mActivityContext.getDeviceProfile().inv.deviceType
+                                == InvariantDeviceProfile.TYPE_DESKTOP;
                 return new ViewHolder(mLayoutInflater.inflate(
-                        R.layout.work_apps_edu, parent, false));
+                        isDesktop ? R.layout.work_apps_edu_desktop : R.layout.work_apps_edu,
+                                          parent, false));
             case VIEW_TYPE_WORK_DISABLED_CARD:
                 return new ViewHolder(mLayoutInflater.inflate(
                         R.layout.work_apps_paused, parent, false));
