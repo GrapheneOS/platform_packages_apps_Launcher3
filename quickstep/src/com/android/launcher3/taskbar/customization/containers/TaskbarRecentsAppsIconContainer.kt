@@ -83,8 +83,8 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
 
     private var itemMarginLeftRight = 0
     private val activityContext: TaskbarActivityContext = ActivityContext.lookupContext(context)
-    private val translateDelegate = MultiTranslateDelegate(this)
-    private var reorderBounceScale = DEFAULT_BOUNCE_SCALE
+    override val translateDelegate = MultiTranslateDelegate(this)
+    override var reorderBounceScale = DEFAULT_BOUNCE_SCALE
     private val isRtl = isRtl(activityContext.resources)
 
     private var currentItems: List<GroupTask> = emptyList()
@@ -397,14 +397,6 @@ class TaskbarRecentsAppsIconContainer(context: Context) :
             }
         }
     }
-
-    override fun getTranslateDelegate(): MultiTranslateDelegate = translateDelegate
-
-    override fun setReorderBounceScale(scale: Float) {
-        reorderBounceScale = scale
-    }
-
-    override fun getReorderBounceScale(): Float = reorderBounceScale
 
     override val spaceNeeded: Int
         get() {
