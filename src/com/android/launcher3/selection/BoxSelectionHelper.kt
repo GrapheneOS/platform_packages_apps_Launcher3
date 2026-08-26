@@ -16,7 +16,6 @@
 package com.android.launcher3.selection
 
 import android.content.Context
-import android.graphics.Outline
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.TypedValue
@@ -25,9 +24,9 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
 import com.android.launcher3.MotionEventsUtils
 import com.android.launcher3.R
+import com.android.launcher3.util.ViewEx.OutlineProvider
 import com.android.launcher3.views.ActivityContext
 
 /**
@@ -166,13 +165,7 @@ class BoxSelectionHelper(
                     CORNER_RADIUS_DP,
                     context.resources.displayMetrics,
                 )
-
-            outlineProvider =
-                object : ViewOutlineProvider() {
-                    override fun getOutline(view: View, outline: Outline) {
-                        outline.setRoundRect(0, 0, view.width, view.height, radius)
-                    }
-                }
+            outlineProvider = OutlineProvider { it.setRoundRect(0, 0, width, height, radius) }
             clipToOutline = true
         }
     }

@@ -18,8 +18,8 @@ package com.android.launcher3.widget;
 
 import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
 import static com.android.launcher3.graphics.PreloadIconDelegate.newPendingIcon;
-import static com.android.launcher3.model.data.LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY;
 import static com.android.launcher3.icons.cache.CacheLookupFlag.DEFAULT_LOOKUP_FLAG;
+import static com.android.launcher3.model.data.LauncherAppWidgetInfo.FLAG_PROVIDER_NOT_READY;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
 import android.animation.ObjectAnimator;
@@ -42,6 +42,7 @@ import android.text.TextUtils;
 import android.util.SizeF;
 import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
@@ -120,7 +121,7 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
                 context.getResources().getText(R.string.gadget_complete_setup_text),
                 previewDrawable);
         super.updateAppWidget(null);
-        setOnClickListener(mActivityContext.getItemOnClickListener());
+        setOnClickListener(activityContext.getItemOnClickListener());
 
         if (info.pendingItemInfo == null) {
             info.pendingItemInfo = new PackageItemInfo(info.providerName.getPackageName(),
@@ -176,7 +177,7 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
         mPaint.setColor(Themes.getAttrColor(getContext(), android.R.attr.textColorPrimary));
         mPaint.setTextSize(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_PX,
-                mActivityContext.getDeviceProfile().getWorkspaceProfile().getIconTextSizePx(),
+                activityContext.getDeviceProfile().getWorkspaceProfile().getIconTextSizePx(),
                 getResources().getDisplayMetrics()));
 
         setWillNotDraw(false);
@@ -244,7 +245,7 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
             // This occurs when LauncherAppWidgetHostView is used to render a preview layout.
             return;
         }
-        if (mActivityContext instanceof Launcher launcher) {
+        if (activityContext instanceof Launcher launcher) {
             Drawable snapshot = captureSnapshotOfCurrentView();
             launcher.getActivityComponent().getItemDeleteHandler().removeItem(
                     info,
@@ -282,7 +283,6 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
         ViewGroup parent = (ViewGroup) reInflatedWidget.getParent();
         if (parent == null) return;
 
-        WidgetAnimations widgetAnimator = new WidgetAnimations();
         // Offset the bounds to match the OLD widget's position within the parent
         snapshot.setBounds(
                 getLeft(),
@@ -291,7 +291,7 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
                 getBottom()
         );
 
-        widgetAnimator.animateCrossFadeToNewWidget(
+        WidgetAnimations.animateCrossFadeToNewWidget(
                 parent,
                 reInflatedWidget,
                 snapshot,
@@ -327,7 +327,8 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
 
     @Override
     protected View getDefaultView() {
-        View defaultView = mInflater.inflate(R.layout.appwidget_not_ready, this, false);
+        View defaultView = LayoutInflater.from(getContext())
+                .inflate(R.layout.appwidget_not_ready, this, false);
         defaultView.setOnClickListener(this);
         applyState();
         invalidate();
@@ -432,7 +433,7 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
     }
 
     private void updateDrawableBounds() {
-        DeviceProfile grid = mActivityContext.getDeviceProfile();
+        DeviceProfile grid = activityContext.getDeviceProfile();
         int paddingTop = getPaddingTop();
         int paddingBottom = getPaddingBottom();
         int paddingLeft = getPaddingLeft();
