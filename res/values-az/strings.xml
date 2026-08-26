@@ -253,7 +253,7 @@
     <string name="widget_resize_frame_keyboard_instruction" msgid="2199731678467096659">"<xliff:g id="STRING">%1$s</xliff:g> üçün vidcet ölçüsünü dəyişdirmə çərçivəsi. Ölçünü dəyişmək üçün ox düymələrindən istifadə edin və ya fokusu seçimlər menyusuna köçürmək üçün tab düyməsinə basın."</string>
     <string name="widget_resize_state" msgid="6783069458699614774">"En <xliff:g id="WIDTH">%1$d</xliff:g>, uzunluq <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
     <string name="action_close" msgid="1077760267194136901">"Bağlayın"</string>
-    <string name="action_copy" msgid="891203006154511812">"Kopiyalayın"</string>
+    <string name="action_copy" msgid="891203006154511812">"Kopyalayın"</string>
     <string name="action_paste" msgid="6815421913849632534">"Əlavə edin"</string>
     <string name="action_dismiss_notification" msgid="5909461085055959187">"Rədd edin"</string>
     <string name="accessibility_close" msgid="2277148124685870734">"Bağlayın"</string>
