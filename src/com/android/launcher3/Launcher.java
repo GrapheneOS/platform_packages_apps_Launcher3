@@ -1354,6 +1354,9 @@ public class Launcher extends StatefulActivity<LauncherState>
                     itemInfo.getTargetComponent());
         }
 
+        final boolean wasAddedWithoutPlaceholder = hostView == null
+            && itemInfo instanceof PendingAddWidgetInfo;
+
         if (hostView == null && !showPendingWidget) {
             // Perform actual inflation because we're live
             hostView = mAppWidgetHolder.createView(appWidgetId, appWidgetInfo);
@@ -1405,6 +1408,10 @@ public class Launcher extends StatefulActivity<LauncherState>
         mItemInflater.prepareAppWidget(hostView, launcherInfo);
         if (hostView.getParent() == null) {
             mWorkspace.addInScreen(hostView, launcherInfo);
+            if (wasAddedWithoutPlaceholder) {
+                LauncherWidgetAddAnimation.prepareLauncherWidgetAddForAnimation(hostView);
+                LauncherWidgetAddAnimation.animateLauncherWidgetAdded(hostView);
+            }
         }
 
         // Show the widget resize frame.
