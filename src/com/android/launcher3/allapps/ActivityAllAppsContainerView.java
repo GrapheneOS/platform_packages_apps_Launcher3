@@ -1406,7 +1406,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     public Unit updateWorkUI() {
         setDeviceManagementResources();
         if (mWorkManager.getWorkUtilityView() != null) {
-            mWorkManager.getWorkUtilityView().updateStringFromCache();
+            mWorkManager.getWorkUtilityView().updateStringAndIcon();
         }
         inflateWorkCardsIfNeeded();
         return Unit.INSTANCE;

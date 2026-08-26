@@ -15,6 +15,9 @@
  */
 package com.android.launcher3.allapps;
 
+import static android.app.admin.DevicePolicyResources.Drawables.Source.LAUNCHER_OFF_BUTTON;
+import static android.app.admin.DevicePolicyResources.Drawables.Style.SOLID_COLORED;
+import static android.app.admin.DevicePolicyResources.Drawables.WORK_PROFILE_OFF_ICON;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORK_UTILITY_VIEW_EXPAND_ANIMATION_BEGIN;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORK_UTILITY_VIEW_EXPAND_ANIMATION_END;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORK_UTILITY_VIEW_SHRINK_ANIMATION_BEGIN;
@@ -25,9 +28,11 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.app.admin.DevicePolicyManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.AttributeSet;
@@ -56,6 +61,7 @@ import com.android.launcher3.anim.KeyboardInsetAnimationCallback;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.StringCache;
 import com.android.launcher3.views.ActivityContext;
+import com.android.systemui.shared.Flags;
 
 import java.util.ArrayList;
 
@@ -167,7 +173,7 @@ public class WorkUtilityView extends LinearLayout implements Insettable,
         // Expand is the default state upon initialization.
         addFlag(FLAG_IS_EXPAND);
         setInsets(mActivityContext.getDeviceProfile().getInsets());
-        updateStringFromCache();
+        updateStringAndIcon();
         mSchedulerButton.setVisibility(GONE);
         mSchedulerButton.setOnClickListener(null);
         if (shouldUseScheduler()) {
@@ -459,11 +465,33 @@ public class WorkUtilityView extends LinearLayout implements Insettable,
         return mWorkFAB;
     }
 
-    public void updateStringFromCache(){
+    private void updateStringFromCache() {
         StringCache cache = mActivityContext.getStringCache();
         if (cache != null) {
             mPauseText.setText(cache.workProfilePauseButton);
         }
+    }
+
+    public void updateStringAndIcon() {
+        updateStringFromCache();
+        if (Flags.enableDynamicWorkProfileIconViaDpm()) {
+            DevicePolicyManager dpm = mContext.getSystemService(DevicePolicyManager.class);
+            if (dpm != null && dpm.getResources() != null) {
+                Drawable icon = dpm.getResources().getDrawable(
+                        WORK_PROFILE_OFF_ICON,
+                        SOLID_COLORED,
+                        LAUNCHER_OFF_BUTTON,
+                        () -> mContext.getDrawable(R.drawable.ic_corp_off));
+                if (icon != null) {
+                    mWorkIcon.setImageDrawable(icon);
+                }
+            }
+        }
+    }
+
+    @VisibleForTesting
+    ImageView getWorkIcon() {
+        return mWorkIcon;
     }
 
     @VisibleForTesting
