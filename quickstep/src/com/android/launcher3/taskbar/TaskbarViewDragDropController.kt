@@ -654,9 +654,6 @@ class TaskbarViewDragDropController(
         override fun acceptDrop(dragObject: DropTarget.DragObject?): Boolean {
             if (!isDragItemPinnable(dragObject?.dragInfo)) return false
 
-            // TODO(b/447444838): For now, only accept drops when the number of pinned items has
-            // not reached limit. This will probably be modified after dropping to hotseat overflow
-            // folder UX finalized.
             return targetPinIndex >= 0 && canPinMoreItems
         }
 
