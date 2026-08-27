@@ -57,6 +57,7 @@ import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executor
+import javax.inject.Named
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -107,6 +108,10 @@ class TaskIconCacheTest {
     @Mock private lateinit var mockIconLoadRequest: IconLoadRequest<ApplicationInfo>
     @Mock private lateinit var mockDrawable: Drawable
 
+    @BindValue
+    @Named("taskDescriptionAllowlist")
+    val taskDescriptionAllowlist: Set<String> = setOf(TEST_PACKAGE)
+
     private lateinit var sut: TaskIconCache
 
     @Before
@@ -131,10 +136,10 @@ class TaskIconCacheTest {
             ActivityInfo().apply {
                 applicationInfo =
                     ApplicationInfo().apply {
-                        packageName = "pkg"
-                        nonLocalizedLabel = "Mock Content Description"
+                        packageName = TEST_PACKAGE
+                        nonLocalizedLabel = DEFAULT_LABEL
                     }
-                nonLocalizedLabel = "Mock Content Description"
+                nonLocalizedLabel = DEFAULT_LABEL
             }
 
         val mockPackageManagerWrapper =
@@ -149,8 +154,11 @@ class TaskIconCacheTest {
         sut = app.appComponent.taskIconCache
     }
 
-    private fun createTask(taskDescription: ActivityManager.TaskDescription? = null): Task {
-        val component = ComponentName("pkg", "Activity")
+    private fun createTask(
+        taskDescription: ActivityManager.TaskDescription? = null,
+        packageName: String = TEST_PACKAGE,
+    ): Task {
+        val component = ComponentName(packageName, "Activity")
         val taskKey =
             createTaskKey(
                 userId = UserHandle.myUserId(),
@@ -163,10 +171,23 @@ class TaskIconCacheTest {
         return Task(taskKey).apply { this.taskDescription = taskDescription }
     }
 
+    private fun createTaskDescription(
+        rawIcon: Icon? = null,
+        badge: Icon? = null,
+        label: String? = null,
+        primaryColor: Int = PRIMARY_COLOR,
+    ) =
+        ActivityManager.TaskDescription.Builder()
+            .setIcon(rawIcon)
+            .setBadge(badge)
+            .setLabel(label)
+            .setPrimaryColor(primaryColor)
+            .build()
+
     @Test
     @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
-    fun getBitmapInfo_flagEnabled_usesRawIconIfAvailable() = runTest {
-        val mockRawIcon = mock<android.graphics.drawable.Icon>()
+    fun getIcon_flagEnabled_usesRawIconIfAvailable() = runTest {
+        val mockRawIcon = mock<Icon>()
         val expectedDrawable = mock<Drawable>()
         mockRawIcon.stub { on { loadDrawable(any()) } doReturn expectedDrawable }
 
@@ -174,14 +195,7 @@ class TaskIconCacheTest {
             on { createBadgedIconBitmap(eq(expectedDrawable), any()) } doReturn mockBitmapInfo
         }
 
-        sut.getIcon(
-            createTask(
-                mock<ActivityManager.TaskDescription>().stub {
-                    on { getRawIcon() } doReturn mockRawIcon
-                    on { primaryColor } doReturn PRIMARY_COLOR
-                }
-            )
-        )
+        sut.getIcon(createTask(createTaskDescription(rawIcon = mockRawIcon)))
 
         val optionsCaptor = argumentCaptor<IconOptions>()
         verify(mockIconFactory)
@@ -191,7 +205,7 @@ class TaskIconCacheTest {
 
     @Test
     @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
-    fun getBitmapInfo_flagEnabled_loadsIconFromTaskDescriptionIfRawIconUnavailable() = runTest {
+    fun getIcon_flagEnabled_loadsIconFromTaskDescriptionIfRawIconUnavailable() = runTest {
         val mockBitmap = mock<Bitmap>()
         val drawableCaptor = argumentCaptor<Drawable>()
         mockIconFactory.stub {
@@ -201,7 +215,7 @@ class TaskIconCacheTest {
         taskDescriptionStatic
             .whenever {
                 ActivityManager.TaskDescription.loadTaskDescriptionIcon(
-                    eq("test_icon_filename"),
+                    eq(TEST_ICON_FILENAME),
                     anyInt(),
                 )
             }
@@ -211,7 +225,7 @@ class TaskIconCacheTest {
             createTask(
                 mock<ActivityManager.TaskDescription>().stub {
                     on { getRawIcon() } doReturn null
-                    on { iconFilename } doReturn "test_icon_filename"
+                    on { iconFilename } doReturn TEST_ICON_FILENAME
                     on { primaryColor } doReturn PRIMARY_COLOR
                 }
             )
@@ -226,7 +240,7 @@ class TaskIconCacheTest {
 
     @Test
     @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
-    fun getBitmapInfo_usesPackageIconIfNoTaskDescription() = runTest {
+    fun getIcon_usesPackageIconIfNoTaskDescription() = runTest {
         mockIconFactory.stub {
             on { createBadgedIconBitmap(eq(mockDrawable), any()) } doReturn mockBitmapInfo
         }
@@ -239,7 +253,7 @@ class TaskIconCacheTest {
 
     @Test
     @DisableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
-    fun getBitmapInfo_flagDisabled_usesInMemoryIconIfAvailable() = runTest {
+    fun getIcon_flagDisabled_usesInMemoryIconIfAvailable() = runTest {
         val mockInMemoryBitmap = mock<Bitmap>()
         val drawableCaptor = argumentCaptor<Drawable>()
         mockIconFactory.stub {
@@ -264,7 +278,7 @@ class TaskIconCacheTest {
 
     @Test
     @DisableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
-    fun getBitmapInfo_flagDisabled_loadsIconFromTaskDescriptionIfRawIconUnavailable() = runTest {
+    fun getIcon_flagDisabled_loadsIconFromTaskDescriptionIfRawIconUnavailable() = runTest {
         val mockBitmap = mock<Bitmap>()
         val drawableCaptor = argumentCaptor<Drawable>()
         mockIconFactory.stub {
@@ -274,7 +288,7 @@ class TaskIconCacheTest {
         taskDescriptionStatic
             .whenever {
                 ActivityManager.TaskDescription.loadTaskDescriptionIcon(
-                    eq("test_icon_filename"),
+                    eq(TEST_ICON_FILENAME),
                     anyInt(),
                 )
             }
@@ -284,7 +298,7 @@ class TaskIconCacheTest {
             createTask(
                 mock<ActivityManager.TaskDescription>().stub {
                     on { inMemoryIcon } doReturn null
-                    on { iconFilename } doReturn "test_icon_filename"
+                    on { iconFilename } doReturn TEST_ICON_FILENAME
                     on { primaryColor } doReturn PRIMARY_COLOR
                 }
             )
@@ -316,16 +330,8 @@ class TaskIconCacheTest {
             on { createBadgedIconBitmap(eq(drawable2), any()) } doReturn bitmapInfo2
         }
 
-        val taskDesc1 =
-            mock<ActivityManager.TaskDescription>().stub {
-                on { rawIcon } doReturn mockRawIcon1
-                on { primaryColor } doReturn PRIMARY_COLOR
-            }
-        val taskDesc2 =
-            mock<ActivityManager.TaskDescription>().stub {
-                on { rawIcon } doReturn mockRawIcon2
-                on { primaryColor } doReturn PRIMARY_COLOR
-            }
+        val taskDesc1 = createTaskDescription(rawIcon = mockRawIcon1)
+        val taskDesc2 = createTaskDescription(rawIcon = mockRawIcon2)
 
         val task1 = createTask(taskDesc1)
         val entry1 = sut.getIcon(task1)
@@ -355,18 +361,8 @@ class TaskIconCacheTest {
             on { createBadgedIconBitmap(eq(drawable), any()) } doReturn bitmapInfo
         }
 
-        val taskDesc1 =
-            mock<ActivityManager.TaskDescription>().stub {
-                on { rawIcon } doReturn mockRawIcon
-                on { label } doReturn "Label 1"
-                on { primaryColor } doReturn PRIMARY_COLOR
-            }
-        val taskDesc2 =
-            mock<ActivityManager.TaskDescription>().stub {
-                on { rawIcon } doReturn mockRawIcon
-                on { label } doReturn "Label 2"
-                on { primaryColor } doReturn PRIMARY_COLOR
-            }
+        val taskDesc1 = createTaskDescription(rawIcon = mockRawIcon, label = "Label 1")
+        val taskDesc2 = createTaskDescription(rawIcon = mockRawIcon, label = "Label 2")
 
         val task1 = createTask(taskDesc1)
         sut.getIcon(task1)
@@ -386,15 +382,10 @@ class TaskIconCacheTest {
     fun getIcon_flagEnabled_usesTaskDescriptionLabelIfAvailable() = runTest {
         mockIconFactory.stub { on { createBadgedIconBitmap(any(), any()) } doReturn mockBitmapInfo }
 
-        val customLabel = "Custom Task Description Label"
-        val taskDesc =
-            mock<ActivityManager.TaskDescription>().stub {
-                on { label } doReturn customLabel
-                on { primaryColor } doReturn PRIMARY_COLOR
-            }
+        val taskDesc = createTaskDescription(label = CUSTOM_LABEL)
 
-        val entry = sut.getIcon(createTask(taskDesc))
-        assertThat(entry.title).isEqualTo(customLabel)
+        val entry = sut.getIcon(createTask(taskDescription = taskDesc))
+        assertThat(entry.title).isEqualTo(CUSTOM_LABEL)
     }
 
     @Test
@@ -402,18 +393,198 @@ class TaskIconCacheTest {
     fun getIcon_flagDisabled_usesActivityInfoLabel() = runTest {
         mockIconFactory.stub { on { createBadgedIconBitmap(any(), any()) } doReturn mockBitmapInfo }
 
-        val customLabel = "Custom Task Description Label"
-        val taskDesc =
-            mock<ActivityManager.TaskDescription>().stub {
-                on { label } doReturn customLabel
-                on { primaryColor } doReturn PRIMARY_COLOR
+        val taskDesc = createTaskDescription(label = CUSTOM_LABEL)
+
+        val entry = sut.getIcon(createTask(taskDescription = taskDesc))
+        assertThat(entry.title).isEqualTo(DEFAULT_LABEL)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun getIcon_flagEnabled_notAllowlisted_fallsBackToStandardIconAndLabel() = runTest {
+        val mockRawIcon = mock<Icon>()
+        val rawDrawable = mock<Drawable>()
+        mockRawIcon.stub { on { loadDrawable(any()) } doReturn rawDrawable }
+
+        mockIconFactory.stub {
+            on { createBadgedIconBitmap(eq(mockDrawable), any()) } doReturn mockBitmapInfo
+        }
+
+        val entry =
+            sut.getIcon(
+                createTask(
+                    packageName = UNALLOWLISTED_PACKAGE,
+                    taskDescription =
+                        createTaskDescription(rawIcon = mockRawIcon, label = CUSTOM_LABEL),
+                )
+            )
+
+        verify(mockIconLoadRequest).getIcon(any<ActivityInfo>())
+        verify(mockIconFactory).createBadgedIconBitmap(eq(mockDrawable), any())
+        assertThat(entry.title).isEqualTo(DEFAULT_LABEL)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun getIcon_flagEnabled_rawIconLoadReturnsNull_fallsBackToPackageIcon() = runTest {
+        val mockRawIcon = mock<Icon>()
+        mockRawIcon.stub { on { loadDrawable(any()) } doReturn null }
+
+        mockIconFactory.stub {
+            on { createBadgedIconBitmap(eq(mockDrawable), any()) } doReturn mockBitmapInfo
+        }
+
+        sut.getIcon(createTask(taskDescription = createTaskDescription(rawIcon = mockRawIcon)))
+
+        verify(mockIconLoadRequest).getIcon(any<ActivityInfo>())
+        verify(mockIconFactory).createBadgedIconBitmap(eq(mockDrawable), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun getIcon_flagEnabled_hasBadge_appliesBadgeInfo() = runTest {
+        val mockRawIcon = mock<Icon>()
+        val mockBadgeIcon = mock<Icon>()
+        val rawDrawable = mock<FastBitmapDrawable>()
+        val badgeDrawable = mock<Drawable>()
+        mockRawIcon.stub { on { loadDrawable(any()) } doReturn rawDrawable }
+        mockBadgeIcon.stub { on { loadDrawable(any()) } doReturn badgeDrawable }
+
+        val mockMainBitmapInfo = mock<BitmapInfo>()
+        val mockBadgeBitmapInfo = mock<BitmapInfo>()
+        val mockBadgedResult =
+            mock<BitmapInfo>().stub {
+                on { newIcon(any(), any(), anyOrNull()) } doReturn rawDrawable
             }
 
-        val entry = sut.getIcon(createTask(taskDesc))
-        assertThat(entry.title).isEqualTo("Mock Content Description")
+        mockIconFactory.stub {
+            on { createBadgedIconBitmap(eq(rawDrawable), any()) } doReturn mockMainBitmapInfo
+            on { createBadgedIconBitmap(eq(badgeDrawable), any()) } doReturn mockBadgeBitmapInfo
+        }
+        mockMainBitmapInfo.stub {
+            on { withBadgeInfo(eq(mockBadgeBitmapInfo)) } doReturn mockBadgedResult
+        }
+
+        sut.getIcon(
+            createTask(
+                taskDescription =
+                    createTaskDescription(rawIcon = mockRawIcon, badge = mockBadgeIcon)
+            )
+        )
+
+        verify(mockMainBitmapInfo).withBadgeInfo(eq(mockBadgeBitmapInfo))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun getIcon_flagEnabled_badgeLoadReturnsNull_doesNotApplyBadge() = runTest {
+        val mockRawIcon = mock<Icon>()
+        val mockBadgeIcon = mock<Icon>()
+        val rawDrawable = mock<FastBitmapDrawable>()
+        mockRawIcon.stub { on { loadDrawable(any()) } doReturn rawDrawable }
+        mockBadgeIcon.stub { on { loadDrawable(any()) } doReturn null }
+
+        val mockMainBitmapInfo =
+            mock<BitmapInfo>().stub {
+                on { newIcon(any(), any(), anyOrNull()) } doReturn rawDrawable
+            }
+        mockIconFactory.stub {
+            on { createBadgedIconBitmap(eq(rawDrawable), any()) } doReturn mockMainBitmapInfo
+        }
+
+        sut.getIcon(
+            createTask(
+                taskDescription =
+                    createTaskDescription(rawIcon = mockRawIcon, badge = mockBadgeIcon)
+            )
+        )
+
+        verify(mockMainBitmapInfo, never()).withBadgeInfo(any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun getIcon_flagEnabled_loadTaskDescriptionIconReturnsNull_fallsBackToPackageIcon() = runTest {
+        mockIconFactory.stub {
+            on { createBadgedIconBitmap(eq(mockDrawable), any()) } doReturn mockBitmapInfo
+        }
+
+        taskDescriptionStatic
+            .whenever {
+                ActivityManager.TaskDescription.loadTaskDescriptionIcon(
+                    eq(BAD_ICON_FILENAME),
+                    anyInt(),
+                )
+            }
+            .thenReturn(null)
+
+        sut.getIcon(
+            createTask(
+                taskDescription =
+                    mock<ActivityManager.TaskDescription>().stub {
+                        on { getRawIcon() } doReturn null
+                        on { iconFilename } doReturn BAD_ICON_FILENAME
+                        on { primaryColor } doReturn PRIMARY_COLOR
+                    }
+            )
+        )
+
+        verify(mockIconLoadRequest).getIcon(any<ActivityInfo>())
+        verify(mockIconFactory).createBadgedIconBitmap(eq(mockDrawable), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun getIcon_flagEnabled_emptyTaskDescriptionLabel_fallsBackToActivityInfoLabel() = runTest {
+        mockIconFactory.stub { on { createBadgedIconBitmap(any(), any()) } doReturn mockBitmapInfo }
+
+        val taskDesc = createTaskDescription(label = "")
+
+        val entry = sut.getIcon(createTask(taskDescription = taskDesc))
+        assertThat(entry.title).isEqualTo(DEFAULT_LABEL)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun getIcon_flagEnabled_activityInfoNull_returnsDefaultIcon() = runTest {
+        val mockPackageManagerWrapper =
+            mock<PackageManagerWrapper>().stub {
+                on { getActivityInfo(any(), any()) } doReturn null
+            }
+        packageManagerWrapperStatic
+            .whenever { PackageManagerWrapper.getInstance() }
+            .thenReturn(mockPackageManagerWrapper)
+
+        mockIconCache.stub { on { getDefaultIcon(any()) } doReturn mockBitmapInfo }
+
+        val entry = sut.getIcon(createTask(taskDescription = null))
+        verify(mockIconCache).getDefaultIcon(any())
+        assertThat(entry.title).isEmpty()
+        assertThat(entry.icon).isNotNull()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun shouldUseTaskDescription_flagEnabled_returnsTrueOnlyForAllowlistedPackage() {
+        assertThat(sut.shouldUseTaskDescription(TEST_PACKAGE)).isTrue()
+        assertThat(sut.shouldUseTaskDescription(UNALLOWLISTED_PACKAGE)).isFalse()
+        assertThat(sut.shouldUseTaskDescription(null as String?)).isFalse()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR)
+    fun shouldUseTaskDescription_flagDisabled_alwaysReturnsFalse() {
+        assertThat(sut.shouldUseTaskDescription(TEST_PACKAGE)).isFalse()
+        assertThat(sut.shouldUseTaskDescription(null as String?)).isFalse()
     }
 
     companion object {
         private const val PRIMARY_COLOR = 0xFFFF0000.toInt()
+        private const val TEST_PACKAGE = "pkg"
+        private const val UNALLOWLISTED_PACKAGE = "com.unallowed.app"
+        private const val CUSTOM_LABEL = "Custom Task Description Label"
+        private const val DEFAULT_LABEL = "Mock Content Description"
+        private const val TEST_ICON_FILENAME = "test_icon_filename"
+        private const val BAD_ICON_FILENAME = "bad_filename"
     }
 }

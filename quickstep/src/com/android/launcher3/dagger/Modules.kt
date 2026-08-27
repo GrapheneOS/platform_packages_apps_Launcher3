@@ -410,3 +410,14 @@ object PopupProvidersModule {
     @Named(ICON_POPUP_DATA_MAPPER)
     fun splitScreenSource(splitShortcut: SplitShortcut): PopupDataMapper = splitShortcut
 }
+
+@Module
+object RecentsModelModule {
+    @Provides
+    @LauncherAppSingleton
+    @Named("taskDescriptionAllowlist")
+    fun provideTaskDescriptionAllowlist(@ApplicationContext context: Context): Set<String> =
+        context.resources
+            .getStringArray(com.android.launcher3.R.array.config_taskDescriptionAllowlist)
+            .toSet()
+}
