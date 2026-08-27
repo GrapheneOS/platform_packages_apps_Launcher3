@@ -26,13 +26,17 @@ import android.platform.test.flag.junit.SetFlagsRule
 import androidx.preference.Preference
 import com.android.launcher3.Flags
 import com.android.launcher3.InMemoryLauncherPrefs
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherPrefs.Companion.SHOW_QSB_ON_HOMESCREEN
+import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.WidgetUtils
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -41,7 +45,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
-import org.mockito.Mockito.spy
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -50,17 +53,19 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(LauncherMultivalentJUnit::class)
+@MutatedComponent(LauncherAppComponent::class)
 class OseWidgetOptionsProviderTest {
 
-    @get:Rule val sandboxContext = SandboxApplication()
-    @get:Rule val mockitoRule = MockitoJUnit.rule()
-    @get:Rule val flags = SetFlagsRule()
+    @get:Rule(order = 1) val flags = SetFlagsRule()
+    @get:Rule(order = 2) val mockitoRule = MockitoJUnit.rule()
+    @get:Rule(order = 3) val sandboxContext = SandboxApplication()
 
-    @Mock private lateinit var oseWidgetManager: OseWidgetManager
+    @BindValue @Mock lateinit var oseWidgetManager: OseWidgetManager
+    @BindValue val prefs: LauncherPrefs = InMemoryLauncherPrefs(sandboxContext)
     @Mock lateinit var activity: Activity
-    private val prefs = InMemoryLauncherPrefs(sandboxContext)
 
-    private lateinit var underTest: OseWidgetOptionsProvider
+    private val underTest: OseWidgetOptionsProvider
+        get() = sandboxContext.appComponent.oseWidgetOptionsProvider
 
     private val testProviderInfo =
         MutableListenableRef<AppWidgetProviderInfo?>(WidgetUtils.findWidgetProvider(false))
@@ -68,7 +73,7 @@ class OseWidgetOptionsProviderTest {
     @Before
     fun setup() {
         doReturn(testProviderInfo).whenever(oseWidgetManager).providerInfo
-        underTest = spy(OseWidgetOptionsProvider(oseWidgetManager, prefs))
+        sandboxContext.initDaggerComponent(mutatedComponentBuilder())
     }
 
     @Test
@@ -109,8 +114,9 @@ class OseWidgetOptionsProviderTest {
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_FIXED_QSB_AT_BOTTOM)
     fun `getOptionItems returns empty list when reconfigure is NOT supported`() {
-        doReturn(null).`when`(underTest).getWidgetReconfigureAction()
+        testProviderInfo.dispatchValue(getProviderInfoWithFeatures(2))
 
+        assertNull(underTest.getWidgetReconfigureAction())
         assertTrue(underTest.getOptionItems().isEmpty())
     }
 
