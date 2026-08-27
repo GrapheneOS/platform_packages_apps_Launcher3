@@ -17,7 +17,6 @@
 package com.android.launcher3.widget.util
 
 import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
@@ -25,8 +24,9 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewGroup
 import com.android.app.animation.Interpolators
+import com.android.launcher3.anim.AnimatorListeners.forEndCallback
 
-class WidgetAnimations {
+object WidgetAnimations {
 
     /**
      * Animates the transition from the old widget state (captured as a snapshot) to the new widget
@@ -38,6 +38,7 @@ class WidgetAnimations {
      * @param onComplete callback executed when the animation finishes
      * @return the Animator set representing the transition animation
      */
+    @JvmStatic
     fun animateCrossFadeToNewWidget(
         hostView: ViewGroup,
         newView: View,
@@ -57,16 +58,10 @@ class WidgetAnimations {
 
         // 1. Fade out the snapshot of the old layout
         val fadeOut = ObjectAnimator.ofInt(snapshot, "alpha", 255, 0)
-        fadeOut!!.setDuration(200)
+        fadeOut.setDuration(200)
         fadeOut.interpolator = Interpolators.STANDARD_ACCELERATE
         fadeOut.addUpdateListener { _ -> hostView.invalidate() }
-        fadeOut.addListener(
-            object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(p0: Animator, p1: Boolean) {
-                    hostView.getOverlay().remove(snapshot)
-                }
-            }
-        )
+        fadeOut.addListener(forEndCallback(Runnable { hostView.getOverlay().remove(snapshot) }))
 
         // 2. Fade in and scale up the new view
         val alphaIn = ObjectAnimator.ofFloat(newView, View.ALPHA, 0f, 1f)
@@ -82,13 +77,7 @@ class WidgetAnimations {
 
         val animSet = AnimatorSet()
         animSet.playSequentially(fadeOut, widgetInSet)
-        animSet.addListener(
-            object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(p0: Animator) {
-                    onComplete?.run()
-                }
-            }
-        )
+        onComplete?.let { animSet.addListener(forEndCallback(it)) }
         animSet.start()
         return animSet
     }
