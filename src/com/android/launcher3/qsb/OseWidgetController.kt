@@ -64,15 +64,12 @@ object OseWidgetController {
 
         targetView.registerLifecycleTask {
             oseWidgetManager.providerInfo.forEach(activityContext.uiExecutor) {
-                if (targetView.appWidgetInfo?.provider != it?.provider) {
+                val currentInfo = targetView.appWidgetInfo
+                if (currentInfo !== it) {
                     targetView.setAppWidget(INVALID_APPWIDGET_ID, it)
-                    // We will get valid updateAppWidget remoteview call from OseWidgetManager
-                    // again. This is only for resetting the remoteviews using a broken remote view.
-                    targetView.updateAppWidget(RemoteViews(context.packageName, 0))
-                    if (autoUpdateTag) targetView.tag = getTagInfo(it)
-                    Log.i(TAG, "setAppWidget providerInfo=$it")
-                } else if (targetView.appWidgetInfo !== it) {
-                    targetView.setAppWidget(INVALID_APPWIDGET_ID, it)
+                    // If the provider itself has changed, reset current view, until a valid update
+                    // is received
+                    if (currentInfo?.provider != it?.provider) targetView.switchToErrorView()
                     if (autoUpdateTag) targetView.tag = getTagInfo(it)
                 }
             }
@@ -93,6 +90,8 @@ object OseWidgetController {
         val views = oseWidgetManager.views.value
         if (targetView.appWidgetInfo != null || views != null) {
             targetView.updateAppWidget(views)
+        } else if (targetView.appWidgetInfo == null) {
+            targetView.switchToErrorView()
         }
         if (autoUpdateTag) targetView.tag = getTagInfo(targetView.appWidgetInfo)
     }

@@ -453,7 +453,7 @@ open class LauncherAppWidgetHostView(context: Context) :
      * Update the widget with 0 Layout id, to reset the view to error view.
      */
     fun switchToErrorView() =
-        updateAppWidget(RemoteViews(getAppWidgetInfo().provider.getPackageName(), 0))
+        updateAppWidget(RemoteViews(appWidgetInfo?.provider?.packageName ?: context.packageName, 0))
 
     @UiThread
     private fun resetRoundedCorners() {
