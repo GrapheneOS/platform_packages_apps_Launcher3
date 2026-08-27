@@ -1355,7 +1355,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         final boolean wasAddedWithoutPlaceholder = hostView == null
-            && itemInfo instanceof PendingAddWidgetInfo;
+            && itemInfo instanceof PendingAddWidgetInfo && !showPendingWidget;
 
         if (hostView == null && !showPendingWidget) {
             // Perform actual inflation because we're live
@@ -1408,7 +1408,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         mItemInflater.prepareAppWidget(hostView, launcherInfo);
         if (hostView.getParent() == null) {
             mWorkspace.addInScreen(hostView, launcherInfo);
-            if (wasAddedWithoutPlaceholder) {
+            if (Flags.widgetConfigThenAdd() && wasAddedWithoutPlaceholder) {
                 LauncherWidgetAddAnimation.prepareLauncherWidgetAddForAnimation(hostView);
                 LauncherWidgetAddAnimation.animateLauncherWidgetAdded(hostView);
             }

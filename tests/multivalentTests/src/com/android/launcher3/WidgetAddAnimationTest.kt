@@ -40,12 +40,16 @@ import java.util.Collections
 import org.junit.rules.TestRule
 import android.platform.test.rule.SkipOnDeviceless
 import android.platform.test.rule.LimitDevicesRule
+import com.android.launcher3.Flags.FLAG_WIDGET_CONFIG_THEN_ADD
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 
 @LargeTest
 @RunWith(AndroidJUnit4::class)
 class AppIconAndWidgetAddAnimationTest {
 
     @get:Rule val limitDevicesRule = LimitDevicesRule()
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     @get:Rule
     val launcherActivity = LauncherActivityScenarioRule<Launcher>()
@@ -61,6 +65,7 @@ class AppIconAndWidgetAddAnimationTest {
 
     @Test
     @SkipOnDeviceless
+    @EnableFlags(FLAG_WIDGET_CONFIG_THEN_ADD)
     fun completeAddAppWidget_staticWidgetDirectAdd_appliesLauncherViewAnimation() {
         launcherActivity.executeOnLauncher { launcher: Launcher ->
             val providerInfo = LauncherAppWidgetProviderInfo.fromProviderInfo(
@@ -86,7 +91,7 @@ class AppIconAndWidgetAddAnimationTest {
                 /* itemInfo= */ pendingAddWidgetInfo,
                 /* hostView= */ null,
                 /* appWidgetInfo= */ providerInfo,
-                /* showPendingWidget= */ true,
+                /* showPendingWidget= */ false,
                 /* updateWidgetSize= */ false,
                 /* widgetPreviewDrawable= */ null
             )
