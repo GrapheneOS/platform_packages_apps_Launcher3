@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -296,18 +297,12 @@ fun TopicPreview(
                 }
             }
         }
-        val label =
-            if (topic.labelRes != 0) {
-                stringResource(topic.labelRes)
-            } else {
-                topic.labelText ?: ""
-            }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = label,
+                text = Topic.getLabel(LocalContext.current, topic),
                 color = Color.White,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,

@@ -67,7 +67,7 @@ constructor(
                 .filterValues { it.size >= 3 }
                 .map { (topic, items) ->
                     val folderInfo = FolderInfo()
-                    folderInfo.title = context.getString(topic.labelRes)
+                    folderInfo.title = Topic.getLabel(context, topic)
                     items.forEachIndexed { index, topicItem ->
                         val item = topicItem.itemInfo
                         val workspaceItem =

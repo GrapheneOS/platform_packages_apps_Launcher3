@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
@@ -386,7 +387,7 @@ private fun FolderPreview(
             FolderItem(topicData)
         }
         Text(
-            text = stringResource(topicData.topic.labelRes),
+            text = Topic.getLabel(LocalContext.current, topicData.topic),
             color = colorResource(R.color.materialColorOnSurface),
             style = MaterialTheme.typography.titleSmall,
             maxLines = 1,

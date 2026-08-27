@@ -167,7 +167,7 @@ class HeuristicScreenPlacer @Inject constructor(
                 this.cellX = templateItem.cellAndSpan.cellX
                 this.cellY = templateItem.cellAndSpan.cellY
                 this.screenId = screenIndex
-                this.title = context.getString(topic.labelRes)
+                this.title = Topic.getLabel(context, topic)
             }
         appsForFolder.forEachIndexed { index, topicItem ->
             val item = topicItem.itemInfo
