@@ -421,17 +421,18 @@ public interface ActivityContext extends SavedStateRegistryOwner {
     }
 
     /**
-     * Sends a pending intent animating from a view.
+     * Sends a pending intent animating from a view, or using default options if view is null.
      *
-     * @param v View to animate.
+     * @param v View to animate, or null for default options without element association.
      * @param intent The pending intent being launched.
      * @param item Item associated with the view.
      * @return RunnableList for listening for animation finish if the activity was properly
-     *         or started, {@code null} if the launch finished
+     *         started, {@code null} if the launch finished
      */
+    @Nullable
     default RunnableList sendPendingIntentWithAnimation(
-            @NonNull View v, PendingIntent intent, @Nullable ItemInfo item) {
-        ActivityOptionsWrapper options = getActivityLaunchOptions(v, item);
+            @Nullable View v, @NonNull PendingIntent intent, @Nullable ItemInfo item) {
+        ActivityOptionsWrapper options = getActivityLaunchOptionsOrDefault(v, item);
         try {
             intent.send(null, 0, null, null, null, null, options.toBundle());
             if (item != null) {
@@ -441,8 +442,9 @@ public interface ActivityContext extends SavedStateRegistryOwner {
             }
             return options.onEndCallback;
         } catch (PendingIntent.CanceledException e) {
-            Toast.makeText(v.getContext(),
-                    v.getContext().getResources().getText(R.string.shortcut_not_available),
+            Context context = v != null ? v.getContext() : asContext();
+            Toast.makeText(context,
+                    context.getResources().getText(R.string.shortcut_not_available),
                     Toast.LENGTH_SHORT).show();
         }
         return null;
@@ -472,9 +474,7 @@ public interface ActivityContext extends SavedStateRegistryOwner {
                 && item.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
                 && !((WorkspaceItemInfo) item).isPromise()
                 && item.getIntent().filterEquals(intent);
-        ActivityOptionsWrapper options = v != null ? getActivityLaunchOptions(v, item)
-                : makeDefaultActivityOptions(item != null && item.animationType == DEFAULT_NO_ICON
-                        ? SPLASH_SCREEN_STYLE_SOLID_COLOR : -1 /* SPLASH_SCREEN_STYLE_UNDEFINED */);
+        ActivityOptionsWrapper options = getActivityLaunchOptionsOrDefault(v, item);
         UserHandle user = item == null ? null : item.user;
         Bundle optsBundle = options.toBundle();
         // Prepare intent
@@ -514,6 +514,21 @@ public interface ActivityContext extends SavedStateRegistryOwner {
             InstanceId instanceId) {
         statsLogManager.logger().withItemInfo(info).withInstanceId(instanceId)
                 .log(LAUNCHER_APP_LAUNCH_TAP);
+    }
+
+    /**
+     * Returns launch options for an Activity using the given view, or default options if the view
+     * is null.
+     *
+     * @param v View initiating a launch, or null for default options without element association.
+     * @param item Item associated with the view.
+     */
+    @NonNull
+    default ActivityOptionsWrapper getActivityLaunchOptionsOrDefault(
+            @Nullable View v, @Nullable ItemInfo item) {
+        return v != null ? getActivityLaunchOptions(v, item)
+                : makeDefaultActivityOptions(item != null && item.animationType == DEFAULT_NO_ICON
+                        ? SPLASH_SCREEN_STYLE_SOLID_COLOR : -1 /* SPLASH_SCREEN_STYLE_UNDEFINED */);
     }
 
     /**

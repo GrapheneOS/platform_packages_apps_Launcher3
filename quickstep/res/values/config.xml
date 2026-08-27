@@ -78,4 +78,7 @@
     <!-- Package name for the Taskbar Remote Apps feature. -->
     <string name="remote_apps_package_name" translatable="false"/>
 
+    <!-- Packages allowed to override app icons and labels in taskbar/recents using TaskDescription. -->
+    <string-array name="config_taskDescriptionAllowlist" translatable="false"/>
+
 </resources>

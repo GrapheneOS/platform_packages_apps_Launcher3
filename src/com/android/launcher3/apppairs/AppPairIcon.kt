@@ -79,8 +79,13 @@ class AppPairIcon :
         )
 
     // Required for Reorderable -- handles translation and bouncing movements
-    private val mTranslateDelegate = MultiTranslateDelegate(this)
-    private var mScaleForReorderBounce = 1f
+    override val translateDelegate = MultiTranslateDelegate(this)
+    override var reorderBounceScale = 1f
+        set(value) {
+            field = value
+            super.setScaleX(value)
+            super.setScaleY(value)
+        }
 
     constructor(context: Context, attrs: AttributeSet?) : super(context, attrs)
 
@@ -151,23 +156,6 @@ class AppPairIcon :
 
     override fun getIconHeight(): Int {
         return iconDrawableArea.drawable.bounds.height()
-    }
-
-    // Required for Reorderable
-    override fun getTranslateDelegate(): MultiTranslateDelegate {
-        return mTranslateDelegate
-    }
-
-    // Required for Reorderable
-    override fun setReorderBounceScale(scale: Float) {
-        mScaleForReorderBounce = scale
-        super.setScaleX(scale)
-        super.setScaleY(scale)
-    }
-
-    // Required for Reorderable
-    override fun getReorderBounceScale(): Float {
-        return mScaleForReorderBounce
     }
 
     /** Ensures that both app icons in the pair are loaded in high resolution. */

@@ -33,6 +33,7 @@ import com.android.launcher3.LauncherModel;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.appprediction.PredictionRowView;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.taskbar.TaskbarControllers;
@@ -277,6 +278,13 @@ public final class TaskbarAllAppsController {
         if (!disableTaskbarIconMenuInSplitSelect()) {
             mOverlayContext.getDragController().setDisallowGlobalDrag(mDisallowGlobalDrag);
             mOverlayContext.getDragController().setDisallowLongClick(mDisallowLongClick);
+        }
+
+        if (Flags.enableCloseSystemWindowsOnShowTaskbarAllApps()) {
+            LauncherComponentProvider
+                    .get(mOverlayContext.asContext())
+                    .getTaskUtils()
+                    .closeSystemWindowsAsync("allApps");
         }
     }
 

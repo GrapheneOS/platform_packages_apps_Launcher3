@@ -1000,3 +1000,13 @@ flag {
   description: "Enables the configurational widgets to start the configuration activity before adding pending widget placeholder to the workspace."
   bug: "516996066"
 }
+
+flag {
+  name: "enable_close_system_windows_on_show_taskbar_all_apps"
+  namespace: "launcher"
+  description: "Enables closing of system windows when showing taskbar all apps"
+  bug: "540977738"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

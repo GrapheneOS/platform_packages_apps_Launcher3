@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,6 +30,7 @@ import com.android.launcher3.SplitScreenUiState
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController
+import com.android.launcher3.taskbar.bubbles.stashing.BubbleStashController.BubbleLauncherState
 import com.android.launcher3.taskbar.rules.TaskbarAnimatorTestRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.DESKTOP_TASKBAR
@@ -44,6 +46,7 @@ import com.android.quickstep.HomeVisibilityState
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_AWAKE
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_WAKEFULNESS_TRANSITION
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags
+import com.android.wm.shell.Flags.FLAG_BUBBLES_FIX_LAUNCHER_HOME
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -324,9 +327,36 @@ class TaskbarLauncherStateControllerTest {
         assertThat(hasFocus).isFalse()
     }
 
+    @Test
+    @EnableFlags(FLAG_BUBBLES_FIX_LAUNCHER_HOME)
+    fun homeVisibilityState_flagEnabled_isHomeVisibleTrue_bubbleStateIsHome() {
+        initForWakeTransitionWithBubbles(SYSUI_STATE_AWAKE, isHomeVisible = true)
+
+        assertThat(bubbleBarStashController.launcherState).isEqualTo(BubbleLauncherState.HOME)
+    }
+
+    @Test
+    @EnableFlags(FLAG_BUBBLES_FIX_LAUNCHER_HOME)
+    fun homeVisibilityState_flagEnabled_isHomeVisibleFalse_bubbleStateIsInApp() {
+        initForWakeTransitionWithBubbles(SYSUI_STATE_AWAKE, isHomeVisible = false)
+
+        assertThat(bubbleBarStashController.launcherState).isEqualTo(BubbleLauncherState.IN_APP)
+    }
+
+    @Test
+    @DisableFlags(FLAG_BUBBLES_FIX_LAUNCHER_HOME)
+    fun homeVisibilityState_flagDisabled_launcherNotActive_bubbleStateIsInApp() {
+        // Without the flag, if FLAG_ACTIVE is false, bubble state is IN_APP even if isHomeVisible
+        // is true
+        initForWakeTransitionWithBubbles(SYSUI_STATE_AWAKE, isHomeVisible = true)
+
+        assertThat(bubbleBarStashController.launcherState).isEqualTo(BubbleLauncherState.IN_APP)
+    }
+
     /** Initializes the controller for a wake transition with a transit taskbar and bubbles. */
     private fun initForWakeTransitionWithBubbles(
-        @SystemUiStateFlags sysUiStateFlags: Long
+        @SystemUiStateFlags sysUiStateFlags: Long,
+        isHomeVisible: Boolean = false,
     ): LauncherInteractor {
         val launcherStateManager =
             mock<StateManager<LauncherState, Launcher>> {
@@ -361,10 +391,12 @@ class TaskbarLauncherStateControllerTest {
                 on { stateManager } doReturn launcherStateManager
                 on { launcherUiState } doReturn mockedLauncherUiState
             }
+        val mockHomeVisibilityState =
+            mock<HomeVisibilityState> { on { this.isHomeVisible } doReturn isHomeVisible }
         val launcherInteractor =
             spy(LauncherInteractor(quickstepLauncher, mock())) {
                 doReturn(dp).whenever(mock).getDeviceProfile()
-                doReturn(HomeVisibilityState()).whenever(mock).homeVisibilityState
+                doReturn(mockHomeVisibilityState).whenever(mock).homeVisibilityState
             }
         val controllers = taskbarUnitTestRule.activityContext.controllers
         runOnTaskbarUiThreadSync {

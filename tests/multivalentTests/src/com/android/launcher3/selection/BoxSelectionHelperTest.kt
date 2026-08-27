@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.launcher3.util
+package com.android.launcher3.selection
 
 import android.app.Instrumentation
 import android.content.Context
@@ -25,10 +25,7 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.android.launcher3.BoxSelectionHelper
-import com.android.launcher3.FakeWorkspaceSelectionManager
 import com.android.launcher3.Launcher
-import com.android.launcher3.WorkspaceSelectionManager
 import com.android.launcher3.dagger.ActivityContextComponent
 import com.android.launcher3.dragndrop.DragLayer
 import org.junit.Assert.assertEquals

@@ -17,6 +17,7 @@
 package com.android.launcher3.dagger
 
 import android.annotation.ElapsedRealtimeLong
+import android.app.ActivityTaskManager
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
@@ -221,6 +222,9 @@ object StaticObjectModule {
         ActivityManagerWrapper.getInstance()
 
     @Provides
+    fun provideActivityTaskManager(): ActivityTaskManager = ActivityTaskManager.getInstance()
+
+    @Provides
     @JvmStatic
     fun provideTaskStackChangeListeners(): TaskStackChangeListeners =
         TaskStackChangeListeners.getInstance()
@@ -405,4 +409,15 @@ object PopupProvidersModule {
     @IntoSet
     @Named(ICON_POPUP_DATA_MAPPER)
     fun splitScreenSource(splitShortcut: SplitShortcut): PopupDataMapper = splitShortcut
+}
+
+@Module
+object RecentsModelModule {
+    @Provides
+    @LauncherAppSingleton
+    @Named("taskDescriptionAllowlist")
+    fun provideTaskDescriptionAllowlist(@ApplicationContext context: Context): Set<String> =
+        context.resources
+            .getStringArray(com.android.launcher3.R.array.config_taskDescriptionAllowlist)
+            .toSet()
 }

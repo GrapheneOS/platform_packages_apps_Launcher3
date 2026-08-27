@@ -26,6 +26,7 @@ import static android.window.DesktopModeFlags.ENABLE_TASKBAR_OVERFLOW;
 import static com.android.launcher3.AbstractFloatingView.TYPE_ALL;
 import static com.android.launcher3.AbstractFloatingView.TYPE_REBIND_SAFE;
 import static com.android.launcher3.LauncherState.ALL_APPS;
+import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import static com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage;
 import static com.android.systemui.shared.Flags.cueBarAceMigration;
@@ -59,18 +60,22 @@ import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
 import com.android.launcher3.taskbar.TaskbarBootAppContext;
 import com.android.launcher3.taskbar.TaskbarControllers;
 import com.android.launcher3.taskbar.allapps.TaskbarAllAppsSlideInView;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter.Listener;
+import com.android.launcher3.taskbar.overlay.TaskbarOverlayRunningTaskListDiffer.Diff;
+import com.android.launcher3.taskbar.overlay.TaskbarOverlayRunningTaskListDiffer.Diff.Operation;
 import com.android.systemui.shared.system.BlurUtils;
 import com.android.systemui.shared.system.TaskStackChangeListener;
 import com.android.systemui.shared.system.TaskStackChangeListeners;
 
 import java.io.PrintWriter;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Handles the Taskbar overlay window lifecycle.
@@ -112,20 +117,27 @@ public final class TaskbarOverlayController
 
         @Override
         public void onTaskStackChanged() {
-            getTaskbarUiThread().execute(() -> {
-                // Skip hiding the window if the task stack change comes from the home activity.
-                if (!mControllers.taskbarStashController.isInApp()) {
+            diffRunningTaskList(diff -> {
+                // Skip hiding the window if the task stack change comes from a pure remove op.
+                if (diff != null && diff.getOperations() == Operation.REMOVE) {
                     return;
                 }
 
-                // The other callbacks are insufficient for All Apps, because there are many cases
-                // where it can relaunch the same task already behind it. However, this callback
-                // needs to be a no-op when only EDU is shown, because going between the EDU steps
-                // invokes this callback.
-                if (mControllers.getSharedState() != null
-                        && mControllers.getSharedState().allAppsVisible) {
-                    hideWindowOnTaskStackChange();
-                }
+                getTaskbarUiThread().execute(() -> {
+                    // Skip hiding the window if the task stack change comes from the home activity.
+                    if (!mControllers.taskbarStashController.isInApp()) {
+                        return;
+                    }
+
+                    // The other callbacks are insufficient for All Apps, because there are many
+                    // cases where it can relaunch the same task already behind it. However, this
+                    // callback needs to be a no-op when only EDU is shown, because going between
+                    // the EDU steps invokes this callback.
+                    if (mControllers.getSharedState() != null
+                            && mControllers.getSharedState().allAppsVisible) {
+                        hideWindowOnTaskStackChange();
+                    }
+                });
             });
         }
 
@@ -160,6 +172,9 @@ public final class TaskbarOverlayController
      */
     private EarlyWakeupInfo mEarlyWakeupInfo = new EarlyWakeupInfo();
 
+    /** Used to diff changes to the list of running tasks. */
+    private final @Nullable TaskbarOverlayRunningTaskListDiffer mRunningTaskListDiffer;
+
     public TaskbarOverlayController(
             TaskbarActivityContext taskbarContext, DeviceProfile launcherDeviceProfile) {
         mTaskbarContext = taskbarContext;
@@ -173,6 +188,14 @@ public final class TaskbarOverlayController
         mEarlyWakeupInfo.trace = TaskbarOverlayController.class.getName();
         mBubbleBarActivityStarter = BubbleActivityStarter.INSTANCE.get(taskbarContext);
         mWallpaperManager = taskbarContext.getSystemService(WallpaperManager.class);
+        mRunningTaskListDiffer =
+            Flags.enableCloseSystemWindowsOnShowTaskbarAllApps()
+                ? new TaskbarOverlayRunningTaskListDiffer(
+                    LauncherComponentProvider
+                        .get(taskbarContext.asContext())
+                        .getActivityTaskManager(),
+                    UI_HELPER_EXECUTOR)
+                : null;
     }
 
     /** Returns the Animator that is currently playing the overlay transition. */
@@ -240,6 +263,7 @@ public final class TaskbarOverlayController
                     wm.updateViewLayout(mOverlayContext.getDragLayer(), layoutParams);
                 }
             }
+            diffRunningTaskList(/* callback= */ null);
             TaskStackChangeListeners.getInstance().registerTaskStackListener(mTaskStackListener);
         } else if (wm != null) {
             wm.updateViewLayout(mOverlayContext.getDragLayer(), layoutParams);
@@ -275,6 +299,9 @@ public final class TaskbarOverlayController
             mControllers.cueBarController.cleanUpOverlay();
         }
         TaskStackChangeListeners.getInstance().unregisterTaskStackListener(mTaskStackListener);
+        if (mRunningTaskListDiffer != null) {
+            mRunningTaskListDiffer.reset();
+        }
         if (mOverlayContext != null) {
             mOverlayContext.getDragLayer().setVisibility(View.GONE);
         }
@@ -585,5 +612,14 @@ public final class TaskbarOverlayController
     private boolean shouldPersistWindow() {
         return (Flags.enableTaskbarBehindShade() || Flags.allAppsSurface())
                 && !(mTaskbarContext.getApplicationContext() instanceof TaskbarBootAppContext);
+    }
+
+    /** Performs a diff of the running task list since the last time a diff was performed. */
+    private void diffRunningTaskList(@Nullable Consumer<Diff> callback) {
+        if (mRunningTaskListDiffer != null) {
+            mRunningTaskListDiffer.diff(callback);
+        } else if (callback != null) {
+            callback.accept(null);
+        }
     }
 }

@@ -13,22 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.launcher3
 
-package com.android.launcher3;
+import com.android.launcher3.util.MultiTranslateDelegate
 
-import com.android.launcher3.util.MultiTranslateDelegate;
+interface Reorderable {
 
-public interface Reorderable {
+    /** Returns the delegate to control translation */
+    val translateDelegate: MultiTranslateDelegate
 
-    /**
-     * Returns the delegate to control translation
-     */
-    MultiTranslateDelegate getTranslateDelegate();
-
-    /**
-     * Set the scale related to reorder hint and "bounce" animations
-     */
-    void setReorderBounceScale(float scale);
-
-    float getReorderBounceScale();
+    /** Set the scale related to reorder hint and "bounce" animations */
+    var reorderBounceScale: Float
 }

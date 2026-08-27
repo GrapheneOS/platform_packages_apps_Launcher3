@@ -21,8 +21,10 @@ import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
 import static com.android.launcher3.util.ViewEx.captureSnapshotAsDrawable;
 
 import android.animation.Animator;
+import android.appwidget.AppWidgetHostView;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
+import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
@@ -34,9 +36,13 @@ import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewDebug;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.AdapterView;
 import android.widget.Advanceable;
@@ -44,31 +50,40 @@ import android.widget.RemoteViews;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.UiThread;
 
 import com.android.launcher3.CheckLongPressHelper;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
+import com.android.launcher3.Reorderable;
+import com.android.launcher3.dragndrop.DraggableView;
 import com.android.launcher3.popup.Poppable;
 import com.android.launcher3.popup.PoppableType;
 import com.android.launcher3.touch.CustomEventsTouchHandler;
 import com.android.launcher3.touch.CustomTouchDelegate;
 import com.android.launcher3.touch.WorkspaceWidgetCustomActionsListener;
+import com.android.launcher3.util.Executors;
+import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.TouchUtil;
+import com.android.launcher3.util.WeakDroppableExecutor;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.BaseDragLayer.TouchCompleteListener;
 import com.android.launcher3.views.UpdateDeferrableView;
 import com.android.launcher3.widget.util.WidgetAnimations;
 
+import java.util.ArrayList;
+import java.util.function.Function;
+
 import javax.inject.Inject;
 
 /**
  * {@inheritDoc}
  */
-public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
+public class LauncherAppWidgetHostView extends AppWidgetHostView
         implements TouchCompleteListener, View.OnLongClickListener, UpdateDeferrableView, Poppable,
-        CustomTouchDelegate {
+        CustomTouchDelegate, DraggableView, Reorderable {
 
     private static final String TAG = "LauncherAppWidgetHostView";
 
@@ -83,11 +98,40 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     private static final String TRACE_METHOD_NAME = "appwidget load-widget ";
 
-    private static final Integer NO_LAYOUT_ID = Integer.valueOf(0);
+    private static final Function<AppWidgetHostView, View> DEFAULT_ERROR_FACTORY = w ->
+            LayoutInflater.from(w.getContext()).inflate(R.layout.appwidget_error, w, false);
+    private static final ViewOutlineProvider VIEW_OUTLINE_PROVIDER = new ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, Outline outline) {
+            // Since ShortcutAndWidgetContainer sets clipChildren to false, we should restrict the
+            // outline to be the view bounds, otherwise widgets might draw themselves outside of
+            // the launcher view. Setting alpha to 0 to match the previous behavior.
+            outline.setRect(0, 0, view.getWidth(), view.getHeight());
+            outline.setAlpha(.0f);
+        }
+    };
 
-    private final CheckLongPressHelper mLongPressHelper;
-    private final CustomEventsTouchHandler mCustomEventsTouchHandler;
     protected final ActivityContext mActivityContext;
+    protected final LayoutInflater mInflater;
+    private final int mFocusRectOutsets;
+
+    private final CheckLongPressHelper mLongPressHelper = new CheckLongPressHelper(this, this);;
+    private final CustomEventsTouchHandler mCustomEventsTouchHandler =
+            new CustomEventsTouchHandler(this, (event) -> true, (event) -> false);
+
+    private final Rect mEnforcedRectangle = new Rect();
+    private final float mEnforcedCornerRadius;
+    private final ViewOutlineProvider mCornerRadiusEnforcementOutline = new ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, Outline outline) {
+            if (mEnforcedRectangle.isEmpty() || mEnforcedCornerRadius <= 0) {
+                outline.setEmpty();
+            } else {
+                outline.setRoundRect(mEnforcedRectangle, mEnforcedCornerRadius);
+            }
+        }
+    };
+    private final MultiTranslateDelegate mTranslateDelegate = new MultiTranslateDelegate(this);
 
     private boolean mIsScrollable;
     private boolean mIsAttachedToWindow;
@@ -105,23 +149,41 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     private boolean mTrackingWidgetUpdate = false;
 
-    private int mFocusRectOutsets = 0;
     private boolean mIsLastTouchFromMouse;
+    private Function<AppWidgetHostView, View> mErrorViewFactory = DEFAULT_ERROR_FACTORY;
+    private boolean mIsCornerRadiusEnforced;
+    private boolean mShouldDelayChildPressedState = false;
+
+    /**
+     * The scaleX and scaleY value such that the widget fits within its cellspans, scaleX = scaleY.
+     */
+    private float mScaleToFit = 1f;
+    private float mScaleForReorderBounce = 1f;
+    @ViewDebug.ExportedProperty(category = "launcher")
+    private boolean mChildrenFocused;
+    private boolean mDisableSetPadding = false;
 
     protected LauncherAppWidgetHostView(Context context) {
         super(context);
+        setClipToOutline(true);
+
+        mInflater = LayoutInflater.from(context);
+        mEnforcedCornerRadius = RoundedCornerEnforcement.computeEnforcedRadius(getContext());
         mActivityContext = ActivityContext.lookupContext(context);
-        mLongPressHelper = new CheckLongPressHelper(this, this);
-        mCustomEventsTouchHandler = new CustomEventsTouchHandler(this, (event) -> true,
-                (event) -> false);
+        mFocusRectOutsets = context.getResources().getDimensionPixelSize(
+                R.dimen.focus_rect_widget_outsets);
+
+        var droppableExecutor = new WeakDroppableExecutor(Executors.THREAD_POOL_EXECUTOR);
+        mActivityContext.closeOnDestroy(droppableExecutor::dropAll);
+        setExecutor(droppableExecutor);
+
         if (Flags.enableCursorDrivenWorkflows()) {
             setCustomActionsListener(WorkspaceWidgetCustomActionsListener.INSTANCE);
         }
         setAccessibilityDelegate(mActivityContext.getAccessibilityDelegate());
         setBackgroundResource(R.drawable.widget_internal_focus_bg);
         setDefaultFocusHighlightEnabled(false);
-        mFocusRectOutsets = context.getResources().getDimensionPixelSize(
-                R.dimen.focus_rect_widget_outsets);
+
 
         if (Themes.getAttrBoolean(context, R.attr.isWorkspaceDarkText)) {
             setOnLightBackground(true);
@@ -146,7 +208,11 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     @Override
     public void setAppWidget(int appWidgetId, AppWidgetProviderInfo info) {
+        // Prevent default padding being set on the view based on provider info. Launcher manages
+        // its own widget spacing
+        mDisableSetPadding = true;
         super.setAppWidget(appWidgetId, info);
+        mDisableSetPadding = false;
         if (!mTrackingWidgetUpdate && appWidgetId != INVALID_APPWIDGET_ID) {
             mTrackingWidgetUpdate = true;
             Trace.beginAsyncSection(TRACE_METHOD_NAME + info.provider, appWidgetId);
@@ -389,7 +455,13 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        super.onLayout(changed, left, top, right, bottom);
+        try {
+            super.onLayout(changed, left, top, right, bottom);
+        } catch (final RuntimeException e) {
+            post(this::switchToErrorView);
+        }
+
+        enforceRoundedCorners();
         mIsScrollable = isTaggedAsScrollable() || checkScrollableRecursively(this);
         mCustomEventsTouchHandler.setScrollable(mIsScrollable);
     }
@@ -488,6 +560,205 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         } catch (Exception e) {
             Log.i(TAG, "Exception: " + e);
         }
+    }
+
+    /** Sets the factory for creating error views */
+    public void setErrorViewFactory(Function<AppWidgetHostView, View> factory) {
+        mErrorViewFactory = factory;
+    }
+
+    @Override
+    protected View getErrorView() {
+        return mErrorViewFactory.apply(this);
+    }
+
+    public void setShouldDelayChildPressedState(boolean v) {
+        mShouldDelayChildPressedState = v;
+    }
+
+    @Override
+    public boolean shouldDelayChildPressedState() {
+        return mShouldDelayChildPressedState;
+    }
+
+    /**
+     * Fall back to error layout instead of showing widget.
+     */
+    public void switchToErrorView() {
+        // Update the widget with 0 Layout id, to reset the view to error view.
+        updateAppWidget(new RemoteViews(getAppWidgetInfo().provider.getPackageName(), 0));
+    }
+
+    @UiThread
+    private void resetRoundedCorners() {
+        setOutlineProvider(VIEW_OUTLINE_PROVIDER);
+        mIsCornerRadiusEnforced = false;
+    }
+
+    @UiThread
+    private void enforceRoundedCorners() {
+        if (mEnforcedCornerRadius <= 0) {
+            resetRoundedCorners();
+            return;
+        }
+        View background = RoundedCornerEnforcement.findBackground(this);
+        if (background == null
+                || RoundedCornerEnforcement.hasAppWidgetOptedOut(background)) {
+            resetRoundedCorners();
+            return;
+        }
+        RoundedCornerEnforcement.computeRoundedRectangle(this,
+                background,
+                mEnforcedRectangle);
+        setOutlineProvider(mCornerRadiusEnforcementOutline);
+        mIsCornerRadiusEnforced = true;
+        invalidateOutline();
+    }
+
+    /** Returns the corner radius currently enforced, in pixels. */
+    public float getEnforcedCornerRadius() {
+        return mEnforcedCornerRadius;
+    }
+
+    /** Returns true if the corner radius are enforced for this App Widget. */
+    public boolean hasEnforcedCornerRadius() {
+        return mIsCornerRadiusEnforced;
+    }
+
+    @Override
+    public int getDescendantFocusability() {
+        return mChildrenFocused ? ViewGroup.FOCUS_BEFORE_DESCENDANTS
+                : ViewGroup.FOCUS_BLOCK_DESCENDANTS;
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (mChildrenFocused && event.getKeyCode() == KeyEvent.KEYCODE_ESCAPE
+                && event.getAction() == KeyEvent.ACTION_UP) {
+            mChildrenFocused = false;
+            requestFocus();
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (!mChildrenFocused && keyCode == KeyEvent.KEYCODE_ENTER) {
+            event.startTracking();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (event.isTracking()) {
+            if (!mChildrenFocused && keyCode == KeyEvent.KEYCODE_ENTER) {
+                mChildrenFocused = true;
+                ArrayList<View> focusableChildren = getFocusables(FOCUS_FORWARD);
+                focusableChildren.remove(this);
+                int childrenCount = focusableChildren.size();
+                switch (childrenCount) {
+                    case 0:
+                        mChildrenFocused = false;
+                        break;
+                    case 1:
+                        focusableChildren.get(0).performClick();
+                        mChildrenFocused = false;
+                        return true;
+                    default:
+                        focusableChildren.get(0).requestFocus();
+                        return true;
+                }
+            }
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    @Override
+    protected void onFocusChanged(boolean gainFocus, int direction, Rect previouslyFocusedRect) {
+        if (gainFocus) {
+            mChildrenFocused = false;
+            dispatchChildFocus(false);
+        }
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
+    }
+
+    @Override
+    public void requestChildFocus(View child, View focused) {
+        super.requestChildFocus(child, focused);
+        dispatchChildFocus(mChildrenFocused && focused != null);
+        if (focused != null) {
+            focused.setFocusableInTouchMode(false);
+        }
+    }
+
+    @Override
+    public void clearChildFocus(View child) {
+        super.clearChildFocus(child);
+        dispatchChildFocus(false);
+    }
+
+    @Override
+    public void setPadding(int left, int top, int right, int bottom) {
+        if (!mDisableSetPadding) {
+            super.setPadding(left, top, right, bottom);
+        }
+    }
+
+    @Override
+    public boolean dispatchUnhandledMove(View focused, int direction) {
+        return mChildrenFocused;
+    }
+
+    private void dispatchChildFocus(boolean childIsFocused) {
+        // The host view's background changes when selected, to indicate the focus is inside.
+        setSelected(childIsFocused);
+    }
+
+    private void updateScale() {
+        Log.d(TAG, "updateScale - [fitScale,bounceScale]: ["
+                + mScaleToFit + "," + mScaleForReorderBounce + "]");
+        super.setScaleX(mScaleToFit * mScaleForReorderBounce);
+        super.setScaleY(mScaleToFit * mScaleForReorderBounce);
+    }
+
+    @Override
+    public MultiTranslateDelegate getTranslateDelegate() {
+        return mTranslateDelegate;
+    }
+
+    @Override
+    public void setReorderBounceScale(float scale) {
+        mScaleForReorderBounce = scale;
+        updateScale();
+    }
+
+    @Override
+    public float getReorderBounceScale() {
+        return mScaleForReorderBounce;
+    }
+
+    public void setScaleToFit(float scale) {
+        mScaleToFit = scale;
+        updateScale();
+    }
+
+    public float getScaleToFit() {
+        return mScaleToFit;
+    }
+
+    @Override
+    public int getViewType() {
+        return DRAGGABLE_WIDGET;
+    }
+
+    @Override
+    public void getWorkspaceVisualDragBounds(Rect bounds) {
+        int width = (int) (getMeasuredWidth() * mScaleToFit);
+        int height = (int) (getMeasuredHeight() * mScaleToFit);
+        bounds.set(0, 0, width, height);
     }
 
     /** Factory to create a new instance of LauncherAppWidgetHostView */

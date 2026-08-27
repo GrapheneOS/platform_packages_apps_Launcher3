@@ -16,6 +16,7 @@
 
 package com.android.quickstep;
 
+import static com.android.launcher3.Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR;
 import static com.android.launcher3.util.Executors.IMMEDIATE_EXECUTOR;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -29,8 +30,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import static com.android.launcher3.Flags.FLAG_SHOW_TASK_DESCRIPTION_ICON_IN_TASKBAR;
 
 import android.app.ActivityManager;
 import android.content.Context;
@@ -88,6 +87,9 @@ public class RecentsModelTest {
     private RecentTasksList mTasksList;
     private RecentsModel.RecentTasksChangedListener mRegisteredTaskListListener = null;
 
+    @Mock
+    private TaskIconCache mIconCache;
+
     @Mock private IconChangeTracker mIconChangeTracker;
 
     private RecentsModel mRecentsModel;
@@ -127,7 +129,7 @@ public class RecentsModelTest {
         mRecentsModel = new RecentsModel(
                 mContext,
                 mTasksList,
-                mock(TaskIconCache.class),
+                mIconCache,
                 mThumbnailCache,
                 mock(TaskStackChangeListeners.class),
                 mock(DaggerSingletonTracker.class),
@@ -203,7 +205,8 @@ public class RecentsModelTest {
         ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
         taskInfo.taskId = 123;
         mRecentsModel.onTaskDescriptionChanged(taskInfo);
-        verify(mTasksList).onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_DESCRIPTION_CHANGED);
+        verify(mTasksList)
+                .onRecentTasksChanged(IRecentTasksListener.FLAG_TASK_DESCRIPTION_CHANGED);
     }
 
     @Test

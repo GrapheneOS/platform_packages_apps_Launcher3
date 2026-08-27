@@ -43,7 +43,9 @@ import android.view.SurfaceControl.Transaction
 import android.view.SurfaceControlViewHost
 import android.view.View
 import android.view.ViewStub
+import android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 import android.view.WindowlessWindowManager
+import android.view.flags.Flags.preventLocallyManagedWindowConfigLeak
 import android.window.BackEvent
 import android.window.DesktopExperienceFlags
 import android.window.InputTransferToken
@@ -69,6 +71,7 @@ import com.android.launcher3.LauncherRootView
 import com.android.launcher3.OverviewFlags.allowFloatingTasksInRecentsWindow
 import com.android.launcher3.OverviewFlags.enablePredictiveBackInOverview
 import com.android.launcher3.OverviewFlags.enableRecentsWindowBlur
+import com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview
 import com.android.launcher3.OverviewFlags.reparentOverviewOverlayOnHomeTaskOverlay
 import com.android.launcher3.QuickstepTransitionManager.RECENTS_LAUNCH_DURATION
 import com.android.launcher3.QuickstepTransitionManager.STATUS_BAR_TRANSITION_DURATION
@@ -326,8 +329,13 @@ constructor(
                     return
                 // The state will be cleaned up by RecentsAnimationCallbacks.onTasksAppeared
                 if (recentsSurfaceInterface.isInLiveTileMode) return
-                // The state will be cleaned up by the task launch callbacks
-                if (recentsView?.hasOngoingTaskViewLaunch() == true) return
+                if (enableTasksDragAndDropInOverview()) {
+                    // The state will be cleaned up by the task launch callbacks
+                    if (recentsView?.isExpectingTaskAppear(taskInfo.taskId) == true) return
+                } else {
+                    // The state will be cleaned up by the task launch callbacks
+                    if (recentsView?.hasOngoingTaskViewLaunch() == true) return
+                }
                 if (!isStarted) return
                 // Ignore tasks that don't cover the screen
                 if (
@@ -612,7 +620,6 @@ constructor(
                 .setCallsite(TAG)
                 .build()
                 .also { this.recentsSurface = it }
-
         val windowlessWindowManager =
             WindowlessWindowManager(
                     windowContext.resources.configuration,
@@ -620,9 +627,13 @@ constructor(
                     currentHostToken,
                 )
                 .also { this.windowlessWindowManager = it }
+        // TODO(b/550518823): This is a workaround until b/550518823 can be fixed
+        val windowContext =
+            if (preventLocallyManagedWindowConfigLeak()) this
+            else createWindowContext(display, TYPE_APPLICATION_OVERLAY, /* options= */ null)
 
         val surfaceControlViewHost =
-            SurfaceControlViewHost(this, display, windowlessWindowManager, TAG).also {
+            SurfaceControlViewHost(windowContext, display, windowlessWindowManager, TAG).also {
                 this.surfaceControlViewHost = it
             }
         surfaceControlViewHost.setView(surfaceRootView, getWindowLayoutParams())

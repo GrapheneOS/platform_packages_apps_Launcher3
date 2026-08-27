@@ -16,9 +16,6 @@
 package com.android.launcher3.dagger
 
 import com.android.launcher3.Flags
-import com.android.launcher3.WorkspaceSelectionManager
-import com.android.launcher3.WorkspaceSelectionManagerImpl
-import com.android.launcher3.WorkspaceSelectionManagerStub
 import com.android.launcher3.popup.AppWidgetSystemShortcuts
 import com.android.launcher3.popup.FileSystemShortcuts
 import com.android.launcher3.popup.IconPopupDataSource
@@ -28,6 +25,9 @@ import com.android.launcher3.popup.PopupDataMapper
 import com.android.launcher3.popup.PopupDataRepository.Companion.ICON_POPUP_DATA_MAPPER
 import com.android.launcher3.popup.PopupDataRepository.Companion.POPUP_DATA_MAPPER
 import com.android.launcher3.popup.PopupDataSource
+import com.android.launcher3.selection.WorkspaceSelectionManager
+import com.android.launcher3.selection.WorkspaceSelectionManagerImpl
+import com.android.launcher3.selection.WorkspaceSelectionManagerStub
 import com.android.launcher3.views.ActivityContext
 import dagger.Binds
 import dagger.Module

@@ -723,10 +723,12 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             DeviceProfile dp = mActivity.getDeviceProfile();
             // If the navigation bar is hidden in SUW, we can draw the SUW content lower so we avoid
             // reporting a higher inset
+            if (isNavbarHiddenInSUW()) {
+                return mStashedHeight;
+            }
             if (hasAnyFlag(FLAG_STASHED_IN_APP_SETUP)
                     && (dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()
-                    || mActivity.isPhoneGestureNavMode())
-                    && !isNavbarHiddeninSUW()) {
+                    || mActivity.isPhoneGestureNavMode())) {
                 // When we show the back button in SUW, the SUW layout may not be wide enough to
                 // support overlapping the nav bar with its content in portrait. So we send
                 // different res values in portrait vs landscape
@@ -752,7 +754,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      *
      * {@link #mNavbarHiddenOverrideForTest} is only used by tests
      */
-    private boolean isNavbarHiddeninSUW() {
+    private boolean isNavbarHiddenInSUW() {
         // Check if a test override is active
         return Objects.requireNonNullElseGet(mNavbarHiddenOverrideForTest,
                 () -> mControllers.navbarButtonsViewController.isNavbarHiddenInSUW());

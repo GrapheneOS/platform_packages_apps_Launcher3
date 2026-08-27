@@ -16,6 +16,8 @@
 
 package com.android.quickstep.dagger;
 
+import android.app.ActivityTaskManager;
+
 import com.android.app.displaylib.DisplayRepository;
 import com.android.app.displaylib.DisplaysWithDecorationsRepositoryCompat;
 import com.android.app.displaylib.PerDisplayRepository;
@@ -44,7 +46,9 @@ import com.android.quickstep.SimpleOrientationTouchTransformer;
 import com.android.quickstep.SystemDecorationChangeObserver;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TaskAnimationManager;
+import com.android.quickstep.TaskIconCache;
 import com.android.quickstep.TaskOverlayFactory;
+import com.android.quickstep.TaskUtils;
 import com.android.quickstep.TaskViewUtils;
 import com.android.quickstep.TopTaskTracker;
 import com.android.quickstep.cuebar.data.CueBarInsightProvider;
@@ -52,7 +56,6 @@ import com.android.quickstep.cuebar.data.repository.LiveDataIntentCreator;
 import com.android.quickstep.input.QuickstepKeyGestureEventsManager;
 import com.android.quickstep.inputconsumers.NavHandleLongPressHandler;
 import com.android.quickstep.logging.SettingsChangeLogger;
-import com.android.quickstep.TaskIconCache;
 import com.android.quickstep.sysuiconnection.SysUIConnectionTracker;
 import com.android.quickstep.util.ActivityPreloadUtil;
 import com.android.quickstep.util.AsyncClockEventDelegate;
@@ -160,6 +163,12 @@ public interface QuickstepBaseAppComponent extends LauncherBaseAppComponent {
 
     /** Returns the LiveDataIntentCreator for CueBar. */
     LiveDataIntentCreator getLiveDataIntentCreator();
+
+    /** Returns the singleton {@link ActivityTaskManager} instance. */
+    ActivityTaskManager getActivityTaskManager();
+
+    /** Returns the singleton {@link TaskUtils} instance. */
+    TaskUtils getTaskUtils();
 
     void inject(CueBarInsightRendererService service);
 

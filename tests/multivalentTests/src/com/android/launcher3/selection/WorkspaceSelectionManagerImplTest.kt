@@ -14,16 +14,17 @@
  * limitations under the License.
  */
 
-package com.android.launcher3
+package com.android.launcher3.selection
 
 import android.content.Context
 import android.graphics.Rect
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.launcher3.WorkspaceSelectionManager.ItemSelectionType
+import com.android.launcher3.BubbleTextView
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.selection.WorkspaceSelectionManager.ItemSelectionType
 import com.android.launcher3.util.LauncherBindableItemsContainer
 import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator
 import com.android.launcher3.views.ActivityContext

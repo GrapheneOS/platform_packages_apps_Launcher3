@@ -48,6 +48,7 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
 
     private var dragSession: DragSession? = null
     private var dropSession: DropSession? = null
+    private val pendingDroppedTaskIds = mutableSetOf<Int>()
 
     private val attachListener =
         object : View.OnAttachStateChangeListener {
@@ -61,6 +62,7 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
     /** Initiates drag and drop for the specified [task] starting from [taskContentView]. */
     fun startDrag(task: Task, taskContentView: View, sourceView: DragSource) {
         if (!enableTasksDragAndDropInOverview()) return
+        pendingDroppedTaskIds.clear()
         if (dragSession != null || dropSession != null) {
             Log.d(TAG, "Can't start drag, drag operation in progress (task = ${task.key.id})")
             return
@@ -152,12 +154,22 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
         hoverAlarm.cancelAlarm()
         val target = v as? DropTarget ?: return false
         val taskId = getTaskIdFromClipData(event) ?: return false
-        dropSession?.dropTarget = target
+        dropSession =
+            (dropSession ?: DropSession()).also {
+                it.dropTarget = target
+                it.taskId = taskId
+            }
+
+        pendingDroppedTaskIds.add(taskId)
+
         if (target != dragSession?.sourceView) {
             target.onDrop(taskId)
         }
         return true
     }
+
+    /** Returns true if a task drop operation is ongoing, matching task with id [taskId]. */
+    fun isDropOngoing(taskId: Int): Boolean = pendingDroppedTaskIds.contains(taskId)
 
     @VisibleForTesting
     fun getTaskIdFromClipData(event: DragEvent): Int? {
@@ -172,8 +184,7 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
     }
 
     @VisibleForTesting
-    fun getTaskIdFromLocalState(event: DragEvent): Int? =
-        (event.localState as? Task)?.key?.id
+    fun getTaskIdFromLocalState(event: DragEvent): Int? = (event.localState as? Task)?.key?.id
 
     private fun handleDragEnded(event: DragEvent): Boolean {
         if (event.result) {
@@ -229,6 +240,7 @@ constructor(@Assisted private val recentsView: RecentsView<*, *>, private val ho
         var activeTarget: DropTarget? = null,
         var lastActiveTarget: DropTarget? = null,
         var dropTarget: DropTarget? = null,
+        var taskId: Int? = null,
     )
 
     /** Custom Shadow Builder that handles precise window-relative touch offsets. */

@@ -86,8 +86,6 @@ public class TaskbarViewCallbacks {
         if (mActivity.showDesktopTaskbarForFreeformDisplay()) {
             // If the taskbar can be shown on the home screen, use mAllAppsToggler to toggle all
             // apps, which will toggle the launcher activity all apps when on home screen.
-            // TODO(b/395913143): Reconsider this if a gap in taskbar all apps functionality that
-            //  prevents users to drag items to workspace is addressed.
             mControllers.uiController.toggleAllApps(true);
         } else {
             mControllers.taskbarAllAppsController.toggle();

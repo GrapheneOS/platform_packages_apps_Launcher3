@@ -17,13 +17,14 @@
 package com.android.launcher3.taskbar.overlay
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.ActivityTaskManager
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
-import android.view.WindowManager.LayoutParams
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.AbstractFloatingView.TYPE_OPTIONS_POPUP
@@ -35,26 +36,40 @@ import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnMainSync
 import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
 import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter
+import com.android.launcher3.taskbar.rules.SandboxParams
 import com.android.launcher3.taskbar.rules.TaskbarModeRule
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.Mode.TRANSIENT
 import com.android.launcher3.taskbar.rules.TaskbarModeRule.TaskbarMode
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
+import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext_ModifiedComponent
 import com.android.launcher3.util.TestUtil.createKeyEvent
 import com.android.launcher3.util.TestUtil.getOnTaskbarUiThread
 import com.android.systemui.shared.system.TaskStackChangeListeners
+import com.android.tools.dagger.mutation.annotations.BindValue
+import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
+@MutatedComponent(target = TaskbarWindowSandboxContext_ModifiedComponent::class)
 class TaskbarOverlayControllerTest {
 
+    @BindValue val activityTaskManager = mock<ActivityTaskManager>()
+
     @get:Rule(order = 0) val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
-    @get:Rule(order = 1) val context = TaskbarWindowSandboxContext.create()
+    @get:Rule(order = 1)
+    val context =
+        TaskbarWindowSandboxContext.create(
+            params = SandboxParams(builderBase = mutatedComponentBuilder())
+        )
     @get:Rule(order = 2) val taskbarModeRule = TaskbarModeRule(context)
     @get:Rule(order = 3) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
@@ -375,6 +390,24 @@ class TaskbarOverlayControllerTest {
         TaskStackChangeListeners.getInstance().listenerImpl.onTaskStackChanged()
 
         runOnMainSync { runOnTaskbarUiThreadSync { assertThat(overlay.isOpen).isFalse() } }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CLOSE_SYSTEM_WINDOWS_ON_SHOW_TASKBAR_ALL_APPS)
+    fun testTaskStackChanged_allAppsOpen_pureRemoveOp_overlayStaysOpen() {
+        val runningTaskList = mutableListOf(mock<RunningTaskInfo> { it.taskId = 1 })
+        whenever(activityTaskManager.getTasks(any())).doAnswer { runningTaskList }
+
+        val overlay = getOnTaskbarUiThread {
+            TestOverlayView.show(overlayController.requestWindow())
+        }
+
+        runOnTaskbarUiThreadSync { taskbarContext.controllers.sharedState?.allAppsVisible = true }
+
+        runningTaskList.clear()
+        TaskStackChangeListeners.getInstance().listenerImpl.onTaskStackChanged()
+
+        runOnTaskbarUiThreadSync { assertThat(overlay.isOpen).isTrue() }
     }
 
     @Test

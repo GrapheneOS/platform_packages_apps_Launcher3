@@ -49,6 +49,9 @@ class DesktopRecentsTransitionController(
 
     fun isDesktopLaunchOngoing() = desktopLaunchRunner != null
 
+    fun isDesktopLaunchOngoing(taskId: Int): Boolean =
+        desktopLaunchRunner?.containsTaskId(taskId) == true
+
     /**
      * Launch desktop tasks from recents view and activate the new freeform task with id
      * [taskIdToReorderToFront] if it's provided and already on the given desk.
@@ -122,6 +125,8 @@ class DesktopRecentsTransitionController(
         private val taskViewUtils: TaskViewUtils,
         private val successCallback: Consumer<Boolean>?,
     ) : RemoteTransitionStub() {
+
+        fun containsTaskId(taskId: Int): Boolean = desktopTaskView.taskIds.contains(taskId)
 
         override fun onTransitionConsumed(transition: IBinder?, aborted: Boolean) {
             Log.d(

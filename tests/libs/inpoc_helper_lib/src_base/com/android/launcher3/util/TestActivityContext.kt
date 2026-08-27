@@ -152,7 +152,7 @@ constructor(
     // causing the real method to be called instead of the mock. This ensures the method is part of
     // the class, and can be reliably spied upon.
     override fun sendPendingIntentWithAnimation(
-        v: View,
+        v: View?,
         intent: PendingIntent,
         item: ItemInfo?,
     ): RunnableList? {
