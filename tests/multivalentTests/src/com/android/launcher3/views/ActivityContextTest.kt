@@ -16,13 +16,15 @@
 
 package com.android.launcher3.views
 
-import android.content.Context
+import android.app.PendingIntent
 import android.content.ContextWrapper
+import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.TestActivityContext
 import com.android.launcher3.util.TestUtil
+import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -49,8 +51,8 @@ class ActivityContextTest {
     }
 
     /**
-     * Verifies that lookupContextNoThrow returns the ActivityContext directly when
-     * passed an instance.
+     * Verifies that lookupContextNoThrow returns the ActivityContext directly when passed an
+     * instance.
      */
     @Test
     fun lookupContextNoThrow_withActivityContext_returnsInstance() {
@@ -58,9 +60,7 @@ class ActivityContextTest {
         assertSame(ctx, result)
     }
 
-    /**
-     * Verifies that lookupContextNoThrow recursively unwraps ContextWrapper instances.
-     */
+    /** Verifies that lookupContextNoThrow recursively unwraps ContextWrapper instances. */
     @Test
     fun lookupContextNoThrow_withContextWrapper_unwrapsAndReturnsActivityContext() {
         val wrappedContext = ContextWrapper(ctx)
@@ -71,8 +71,8 @@ class ActivityContextTest {
     }
 
     /**
-     * Verifies that lookupContextNoThrow returns null when passed a context not
-     * wrapping an ActivityContext.
+     * Verifies that lookupContextNoThrow returns null when passed a context not wrapping an
+     * ActivityContext.
      */
     @Test
     fun lookupContextNoThrow_withUnrelatedContext_returnsNull() {
@@ -82,9 +82,7 @@ class ActivityContextTest {
         assertNull(result)
     }
 
-    /**
-     * Verifies that lookupContext throws IllegalArgumentException for an unrelated context.
-     */
+    /** Verifies that lookupContext throws IllegalArgumentException for an unrelated context. */
     @Test
     fun lookupContext_withUnrelatedContext_throwsIllegalArgumentException() {
         val unrelatedContext = ctx.applicationContext
@@ -95,8 +93,8 @@ class ActivityContextTest {
     }
 
     /**
-    * Verifies that closeOnDestroy closes the resource immediately if the
-    * context is already destroyed.
+     * Verifies that closeOnDestroy closes the resource immediately if the context is already
+     * destroyed.
      */
     @Test
     fun closeOnDestroy_whenAlreadyDestroyed_closesImmediately() {
@@ -105,7 +103,23 @@ class ActivityContextTest {
         var closed = false
         ctx.closeOnDestroy { closed = true }
 
-        TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) { }
+        TestUtil.runOnExecutorSync(Executors.MAIN_EXECUTOR) {}
         assertTrue(closed)
+    }
+
+    /** Verifies that sendPendingIntentWithAnimation executes successfully when view is null. */
+    @Test
+    fun sendPendingIntentWithAnimation_withNullView_executesSuccessfully() {
+        val intent = Intent(Intent.ACTION_VIEW)
+        val pendingIntent =
+            PendingIntent.getActivity(
+                ctx,
+                0,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+
+        val callback = ctx.sendPendingIntentWithAnimation(null, pendingIntent, null)
+        assertThat(callback).isNotNull()
     }
 }
