@@ -18,22 +18,13 @@ package com.android.launcher3.qsb
 
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import androidx.core.view.setPadding
-import com.android.launcher3.R
-import com.android.launcher3.widget.LauncherAppWidgetHostView
 import javax.inject.Inject
 
 /** Wrapper class for qsb widget inflation to allow easier override */
 open class QsbWidgetFactory
 @Inject
-constructor(private val widgetViewFactory: LauncherAppWidgetHostView.Factory) {
+constructor(private val widgetViewFactory: OseWidgetView.Factory) {
 
     open fun createView(container: ViewGroup): View =
-        widgetViewFactory.createView(container.context).apply {
-            setPadding(0)
-            id = R.id.search_container_hotseat
-            layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, 0)
-            OseWidgetController.applyTo(targetView = this)
-        }
+        widgetViewFactory.createView(container.context, autoUpdateTag = true)
 }

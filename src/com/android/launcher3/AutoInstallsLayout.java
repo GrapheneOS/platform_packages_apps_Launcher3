@@ -45,7 +45,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.XmlRes;
 
-import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.AppPairInfo;
@@ -567,7 +566,7 @@ public class AutoInstallsLayout {
 
         @Override
         public int parseAndAdd(XmlElement element) throws XmlPullParserException, IOException {
-            var cn = new ComponentName(CUSTOM_WIDGET_PACKAGE, OseCustomWidget.INSTANCE.getId());
+            var cn = new ComponentName(CUSTOM_WIDGET_PACKAGE, OseCustomWidget.ID);
             mValues.put(Favorites.SPANX, element.get(ATTR_SPAN_X));
             mValues.put(Favorites.SPANY, element.get(ATTR_SPAN_Y));
             mValues.put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPWIDGET);

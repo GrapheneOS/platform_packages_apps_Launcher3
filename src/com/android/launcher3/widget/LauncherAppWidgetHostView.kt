@@ -64,7 +64,6 @@ import com.android.launcher3.views.BaseDragLayer.TouchCompleteListener
 import com.android.launcher3.views.UpdateDeferrableView
 import com.android.launcher3.widget.LauncherAppWidgetHostView.Companion.UPDATE_LOCK_TIMEOUT_MILLIS
 import com.android.launcher3.widget.util.WidgetAnimations
-import java.util.function.Function
 import javax.inject.Inject
 
 /** {@inheritDoc} */
@@ -110,7 +109,6 @@ open class LauncherAppWidgetHostView(context: Context) :
     private var trackingWidgetUpdate = false
 
     private var isLastTouchFromMouse = false
-    private var errorViewFactory: Function<AppWidgetHostView, View> = DEFAULT_ERROR_FACTORY
 
     var isCornerRadiusEnforced = false
         private set
@@ -432,14 +430,8 @@ open class LauncherAppWidgetHostView(context: Context) :
         }
     }
 
-    /** Sets the factory for creating error views */
-    fun setErrorViewFactory(factory: Function<AppWidgetHostView, View>) {
-        errorViewFactory = factory
-    }
-
-    override fun getErrorView(): View? {
-        return errorViewFactory.apply(this)
-    }
+    override fun getErrorView(): View? =
+        LayoutInflater.from(context).inflate(layout.appwidget_error, this, false)
 
     fun setShouldDelayChildPressedState(v: Boolean) {
         shouldDelayChildPressedState = v
@@ -453,7 +445,11 @@ open class LauncherAppWidgetHostView(context: Context) :
      * Update the widget with 0 Layout id, to reset the view to error view.
      */
     fun switchToErrorView() =
-        updateAppWidget(RemoteViews(appWidgetInfo?.provider?.packageName ?: context.packageName, 0))
+        updateAppWidget(
+            appWidgetInfo?.provider?.packageName?.let {
+                runCatching { RemoteViews(it, 0) }.getOrNull()
+            } ?: RemoteViews(context.packageName, 0)
+        )
 
     @UiThread
     private fun resetRoundedCorners() {
@@ -595,10 +591,6 @@ open class LauncherAppWidgetHostView(context: Context) :
         private const val UPDATE_LOCK_TIMEOUT_MILLIS: Long = 1000
 
         private const val TRACE_METHOD_NAME = "appwidget load-widget "
-
-        private val DEFAULT_ERROR_FACTORY = Function { w: AppWidgetHostView ->
-            LayoutInflater.from(w.context).inflate(layout.appwidget_error, w, false)
-        }
 
         private val VIEW_OUTLINE_PROVIDER = OutlineProvider {
             // Since ShortcutAndWidgetContainer sets clipChildren to false, we should
