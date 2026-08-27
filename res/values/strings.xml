@@ -655,6 +655,10 @@
     <string name="work_profile_toggle_label">Work profile</string>
     <!--- User onboarding title for work profile apps -->
     <string name="work_profile_edu_work_apps">Work apps are badged and visible to your IT admin</string>
+    <!--- Title on the user onboarding education card for work profile apps on desktop -->
+    <string name="work_profile_edu_desktop_title">Apps with badges are managed by your organization</string>
+    <!--- Subtext on the user onboarding education card for work profile apps on desktop -->
+    <string name="work_profile_edu_subtext">Your IT admin has visibility and control over these apps</string>
     <!-- Info icon unicode for alpha scroller when work edu card is present -->
     <string name="work_profile_edu_section" translatable="false">\u24D8</string>
     <!-- Intent for work profiler scheduler -->
