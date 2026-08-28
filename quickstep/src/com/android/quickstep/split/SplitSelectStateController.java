@@ -204,6 +204,7 @@ public class SplitSelectStateController {
     private Pair<InstanceId, com.android.launcher3.logging.InstanceId> mSessionInstanceIds;
 
     private boolean mIsDestroyed = false;
+    private boolean mIsStagingAnimationRunning = false;
 
     private RecentsSurfaceManager mRecentsSurfaceManager;
 
@@ -1004,6 +1005,15 @@ public class SplitSelectStateController {
             if (mSplitFromDesktopController != null) mSplitFromDesktopController.resetState();
         }
         mSessionInstanceIds = null;
+        mIsStagingAnimationRunning = false;
+    }
+
+    public void setStagingAnimationRunning(boolean running) {
+        mIsStagingAnimationRunning = running;
+    }
+
+    public boolean isStagingAnimationRunning() {
+        return mIsStagingAnimationRunning;
     }
 
     /**
@@ -1033,6 +1043,24 @@ public class SplitSelectStateController {
 
     public int getSecondTaskId() {
         return mSplitSelectDataHolder.getSecondTaskId();
+    }
+
+    /**
+     * Returns the {@link ActivityManager.RunningTaskInfo} of the initial task if split was
+     * initiated from a running task.
+     */
+    @Nullable
+    public ActivityManager.RunningTaskInfo getTaskInfo() {
+        if (Flags.consolidateSplitKeyboardShortcutControllers()) {
+            if (mSplitFromRunningTaskController != null) {
+                return mSplitFromRunningTaskController.getTaskInfo();
+            }
+        } else {
+            if (mSplitFromDesktopController != null) {
+                return mSplitFromDesktopController.mTaskInfo;
+            }
+        }
+        return null;
     }
 
     public void setLaunchingFirstAppFullscreen() {
@@ -1281,6 +1309,7 @@ public class SplitSelectStateController {
                         setUpClosingWindowViews(anim, targets);
                 final FloatingTaskView floatingTaskView = setUpStagingTaskView(anim);
 
+                setStagingAnimationRunning(true);
                 anim.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationStart(Animator animation) {
@@ -1302,6 +1331,7 @@ public class SplitSelectStateController {
                     }
                     @Override
                     public void onAnimationEnd(Animator animation) {
+                        setStagingAnimationRunning(false);
                         InteractionJankMonitorWrapper.end(CUJ_DESKTOP_MODE_MOVE_TO_SPLIT_SCREEN);
                         for (FloatingDesktopTaskView taskView : closingTaskViews) {
                             mContainer.getDragLayer().removeView(taskView);
@@ -1310,6 +1340,7 @@ public class SplitSelectStateController {
                     }
                     @Override
                     public void onAnimationCancel(Animator animation) {
+                        setStagingAnimationRunning(false);
                         InteractionJankMonitorWrapper.cancel(CUJ_DESKTOP_MODE_MOVE_TO_SPLIT_SCREEN);
                         mContainer.getDragLayer().removeView(floatingTaskView);
                         getSplitAnimationController().removeSplitInstructionsView(mContainer);
