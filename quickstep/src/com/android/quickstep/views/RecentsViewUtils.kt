@@ -354,7 +354,8 @@ constructor(
     /** Returns true if RecentsView is interactive. */
     fun isInteractive() =
         recentsView.stateManager.state.isTaskViewInteractive &&
-            !recentsView.isGestureAnimationOngoing
+            !recentsView.isGestureAnimationOngoing &&
+            !hasOngoingTaskViewLaunch()
 
     /**
      * Returns the [TaskView] that should be the current page during task binding, in the following
@@ -1146,7 +1147,7 @@ constructor(
             }
         }
 
-    @Deprecated("Use isExpectingTaskAppear(taskId) instead.")
+    // Checks if any task launch is happening, to avoid unexpected simultaneous interaction.
     fun hasOngoingTaskViewLaunch() =
         recentsView.desktopRecentsController?.isDesktopLaunchOngoing() == true ||
             recentsView.splitSelectStateController?.isSplitLaunchOngoing == true ||

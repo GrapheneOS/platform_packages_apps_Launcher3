@@ -567,7 +567,7 @@ constructor(
                 return
             }
             field = value
-            Log.d(TAG, "$groupTask} - setting border animator visibility to: $field")
+            Log.d(TAG, "setting border animator visibility to: $field - $groupTask")
             hoverBorderAnimator.setBorderVisibility(visible = field, animated = true)
         }
 
@@ -1313,13 +1313,12 @@ constructor(
         if (confirmSecondSplitSelectApp()) {
             Log.d(
                 TAG,
-                "$groupTask - onClick - ignoring click: " +
-                    "this task click selected the second app in split selection",
+                "onClick - ignoring click: this task click selected the second app in split selection: $groupTask",
             )
             return
         }
         if (recentsView?.isInteractive != true) {
-            Log.d(TAG, "$groupTask} - onClick - ignoring click: RecentsView is not interactive.")
+            Log.d(TAG, "onClick - ignoring click: RecentsView is not interactive: $groupTask")
             return
         }
         launchWithAnimation()
@@ -1341,7 +1340,7 @@ constructor(
     fun launchWithAnimation(): RunnableList? {
         Log.d(
             TAG,
-            "$groupTask - launchWithAnimation - initiating launch, " +
+            "launchWithAnimation - initiating launch: $groupTask, " +
                 "partial trace: ${getTrimmedStackTrace("TaskView.launchWithAnimation")}",
         )
         return if (isRunningTask && recentsView?.remoteTargetHandles != null) {
@@ -1357,7 +1356,7 @@ constructor(
                 recentsView?.setLaunchingTaskView(this)
                 it.add {
                     InteractionJankMonitorWrapper.end(CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS)
-                    Log.d(TAG, "$groupTask - launchWithAnimation - launchCompleted")
+                    Log.d(TAG, "launchWithAnimation - launchCompleted: $groupTask")
                     recentsView?.setLaunchingTaskView(null)
                 }
             }
