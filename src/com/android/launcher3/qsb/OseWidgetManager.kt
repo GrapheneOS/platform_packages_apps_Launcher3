@@ -46,12 +46,15 @@ import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.LauncherDisplayInfo
 import com.android.launcher3.graphics.theme.ThemePreference
+import com.android.launcher3.logging.DumpManager
+import com.android.launcher3.logging.DumpManager.LauncherDumpable
 import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
 import com.android.launcher3.qsb.OSEManager.OSEInfo
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.widget.WidgetManagerHelper
 import com.android.launcher3.widget.util.WidgetSizeHandler
+import java.io.PrintWriter
 import javax.inject.Inject
 
 /**
@@ -72,7 +75,8 @@ constructor(
     tracker: DaggerSingletonTracker,
     themePreference: ThemePreference,
     prefs: LauncherPrefs,
-) {
+    dumpManager: DumpManager,
+) : LauncherDumpable {
 
     private val mutableState = QsbAppWidgetHost.MutableState()
 
@@ -142,6 +146,7 @@ constructor(
         idp.addOnChangeListener(idpListener)
         tracker.addCloseable(themePreference.forEach(executor) { updateWidgetSizeAsync() })
         tracker.addCloseable { idp.removeOnChangeListener(idpListener) }
+        tracker.addCloseable(dumpManager.register(this))
     }
 
     private fun setWidgetHiddenFlag(flag: Int, value: Boolean): Boolean {
@@ -229,6 +234,13 @@ constructor(
         if (mutableState.views.value != null) mutableState.views.dispatchValue(null)
     }
 
+    override fun dump(prefix: String, writer: PrintWriter, args: Array<String>?) {
+        writer.println("$prefix OseWidgetManager:")
+        writer.println("$prefix   providerInfo: ${providerInfo.value}")
+        writer.println("$prefix   views: ${views.value}")
+        writer.println("$prefix   oseWidgetHiddenFlags: $oseWidgetHiddenFlags")
+    }
+
     fun startConfigActivity(activity: Activity): Boolean {
         val widgetId = widgetHost.getActiveWidgetId()
         if (widgetId == 0) {
@@ -275,8 +287,9 @@ constructor(
                         it.configure == null ||
                             ((it.widgetFeatures and WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0)
                     }
-            val allSearchBoxWidgets =
-                allEligibleWidgets.filter { (it.widgetCategory and WIDGET_CATEGORY_SEARCHBOX) != 0 }
+            val allSearchBoxWidgets = allEligibleWidgets.filter {
+                (it.widgetCategory and WIDGET_CATEGORY_SEARCHBOX) != 0
+            }
             return allSearchBoxWidgets.firstOrNull {
                 // If multiple search box widgets are available, choose the widget that is
                 // not hidden from the picker

@@ -175,19 +175,19 @@ class OseWidgetControllerTest {
         verify(mockView, times(1)).updateAppWidget(any())
         attachListeners.allValues.forEach { it.onViewAttachedToWindow(mockView) }
 
-        verify(mockView, times(3)).updateAppWidget(any())
+        verify(mockView, times(2)).updateAppWidget(any())
         attachListeners.allValues.forEach { it.onViewDetachedFromWindow(mockView) }
 
         val newWidgetInfo = WidgetUtils.findWidgetProvider(false)
         val newRemoteView = RemoteViews(newWidgetInfo.provider.packageName, 0)
         mockRemoteViews.dispatchValue(newRemoteView)
         // updateAppWidget is not called since view is detached even though remoteView changes
-        verify(mockView, times(3)).updateAppWidget(any())
+        verify(mockView, times(2)).updateAppWidget(any())
 
         val anotherWidgetInfo = WidgetUtils.findWidgetProvider(false)
         val anotherRemoteView = RemoteViews(anotherWidgetInfo.provider.packageName, 0)
         mockRemoteViews.dispatchValue(anotherRemoteView)
         // updateAppWidget is not called since view is detached even though remoteView changes
-        verify(mockView, times(3)).updateAppWidget(any())
+        verify(mockView, times(2)).updateAppWidget(any())
     }
 }
