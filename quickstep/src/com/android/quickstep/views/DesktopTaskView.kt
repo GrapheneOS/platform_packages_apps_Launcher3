@@ -751,7 +751,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
             if (recentsView?.isInteractive != true) {
                 Log.d(
                     TAG,
-                    "onContentViewClick - ignoring click: RecentsView is not interactive - ${groupTask}",
+                    "onContentViewClick - ignoring click: RecentsView is not interactive: $groupTask",
                 )
                 return@setOnClickListener
             }
