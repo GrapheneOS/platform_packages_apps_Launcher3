@@ -233,7 +233,7 @@ public class ActivityAllAppsContainerViewTest {
         // Arrange: Mock WorkProfileManager and WorkUtilityView
         WorkProfileManager workManager = mock(WorkProfileManager.class);
         WorkUtilityView workUtilityView = mock(WorkUtilityView.class);
-        when(workManager.getWorkUtilityView()).thenReturn(workUtilityView);
+        doReturn(workUtilityView).when(workManager).getWorkUtilityView();
         mActivityAllAppsContainerView.setWorkManager(workManager);
 
         // Act: Invoke updateWorkUI
