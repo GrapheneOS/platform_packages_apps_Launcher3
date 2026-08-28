@@ -21,12 +21,14 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.Flags
+import com.android.launcher3.util.DefaultsValueProvider
 import com.android.launcher3.util.TestActivityContext
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.Assume.assumeTrue
 
 @RunWith(AndroidJUnit4::class)
 class FloatingHeaderViewTest {
@@ -71,6 +73,8 @@ class FloatingHeaderViewTest {
     @Test
     @EnableFlags(Flags.FLAG_ALL_APPS_FLOATING_SEARCH_BAR)
     fun onHeightUpdated_whenAllAppsFloatingSearchBarEnabled_doesNotAddSearchBarOffset() {
+        assumeTrue(DefaultsValueProvider.get(context).supportsAllAppsFloatingSearchBar)
+
         vut.onHeightUpdated()
         val defaultHeight = vut.maxTranslation
 

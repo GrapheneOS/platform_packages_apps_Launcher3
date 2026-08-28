@@ -22,12 +22,14 @@ import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags
+import com.android.launcher3.util.DefaultsValueProvider
 import com.android.launcher3.util.TestActivityContext
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.Assume.assumeTrue
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -47,6 +49,7 @@ class AllAppsSearchUiDelegateTest {
     @Test
     @EnableFlags(Flags.FLAG_ALL_APPS_FLOATING_SEARCH_BAR)
     fun inflateSearchBar_whenAllAppsFloatingSearchBarEnabled_returnsFloatingSearchInputView() {
+        assumeTrue(DefaultsValueProvider.get(context).supportsAllAppsFloatingSearchBar)
         val searchBar = delegate.inflateSearchBar()
 
         assertThat(searchBar).isNotNull()
