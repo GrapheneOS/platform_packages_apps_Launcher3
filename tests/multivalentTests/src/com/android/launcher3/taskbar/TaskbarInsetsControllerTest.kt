@@ -274,12 +274,23 @@ class TaskbarInsetsControllerTest {
     }
 
     @Test
-    fun bubblesAnimatingNewBubble_addsInsets() {
+    @TaskbarMode(TRANSIENT)
+    fun bubblesAnimatingNewBubble_transientAndStashed_addsInsets() {
         setupBubbles()
         runOnTaskbarUiThreadSync {
-            taskbarStashController.updateAndAnimateTransientTaskbar(true, true)
-            bubbleBarViewController.addBubble(bubble, false, false, null)
-            bubbleBarViewController.setHiddenForBubbles(false)
+            taskbarStashController.updateAndAnimateTransientTaskbar(
+                /* stash= */ true,
+                /* shouldBubblesFollow= */ true,
+            )
+            // Finish the stash animation - otherwise the taskbar insets are frozen.
+            animatorTestRule.advanceTimeBy(taskbarStashController.stashDuration)
+            bubbleBarViewController.addBubble(
+                bubble,
+                /* isExpanding= */ false,
+                /* suppressAnimation= */ false,
+                /* bubbleToSelect= */ null,
+            )
+            bubbleBarViewController.setHiddenForBubbles(/* hidden= */ false)
         }
         // start the animating bubble animation
         getTaskbarUiThread().waitForIdleSync()
@@ -298,12 +309,46 @@ class TaskbarInsetsControllerTest {
     }
 
     @Test
-    fun bubblesVisible_addsInsets() {
+    @TaskbarMode(PINNED)
+    fun bubblesAnimatingNewBubble_pinned_addsInsets() {
         setupBubbles()
         runOnTaskbarUiThreadSync {
-            taskbarStashController.updateAndAnimateTransientTaskbar(true, true)
-            bubbleBarViewController.addBubble(bubble, false, true, null)
-            bubbleBarViewController.setHiddenForBubbles(false)
+            bubbleBarViewController.addBubble(
+                bubble,
+                /* isExpanding= */ false,
+                /* suppressAnimation= */ false,
+                /* bubbleToSelect= */ null,
+            )
+            bubbleBarViewController.setHiddenForBubbles(/* hidden= */ false)
+        }
+        // start the animating bubble animation
+        getTaskbarUiThread().waitForIdleSync()
+        assertThat(bubbleBarViewController.hasBubbles()).isTrue()
+        assertThat(bubbleBarViewController.isBubbleBarVisible).isTrue()
+        assertThat(bubbleBarViewController.isExpanded).isFalse()
+        assertThat(bubbleBarViewController.isAnimatingNewBubble).isTrue()
+        runOnTaskbarUiThreadSync {
+            assertThat(
+                    taskbarInsetsController.cachedTouchableRegion.lastSetTouchableBounds.contains(
+                        bubbleBarViewController.bubbleBarBounds
+                    )
+                )
+                .isTrue()
+        }
+    }
+
+    @Test
+    @TaskbarMode(PINNED)
+    fun bubblesVisible_pinned_addsInsets() {
+        setupBubbles()
+        runOnTaskbarUiThreadSync {
+            bubbleBarViewController.addBubble(
+                bubble,
+                /* isExpanding= */ false,
+                /* suppressAnimation= */ true,
+                /* bubbleToSelect= */ null,
+            )
+            bubbleBarViewController.setHiddenForBubbles(/* hidden= */ false)
         }
         // start the animating bubble animation
         getTaskbarUiThread().waitForIdleSync()
