@@ -419,9 +419,6 @@ public final class LauncherInstrumentation {
     }
 
     public NavigationModel getNavigationModel() {
-        if (mDisplayId != DEFAULT_DISPLAY) {
-            return NavigationModel.THREE_BUTTON;
-        }
         final Context baseContext = INSTRUMENTATION.getTargetContext();
         try {
             final Context ctx = getLauncherContext(baseContext);
@@ -2711,5 +2708,12 @@ public final class LauncherInstrumentation {
             }
             fail(errorMessage.get(), checkForAnomaly);
         }
+    }
+
+    /**
+     * Whether or not this instrumentation is for the primary/default display
+     */
+    boolean isDefaultDisplay() {
+        return mDisplayId == DEFAULT_DISPLAY;
     }
 }

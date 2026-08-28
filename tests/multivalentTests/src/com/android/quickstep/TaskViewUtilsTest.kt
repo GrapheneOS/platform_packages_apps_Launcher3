@@ -17,35 +17,54 @@
 package com.android.quickstep
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.WindowConfiguration
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.UserHandle
 import android.view.Display.DEFAULT_DISPLAY
+import android.view.RemoteAnimationTarget
 import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
 import android.window.TransitionInfo
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.annotation.UiThreadTest
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.launcher3.DeviceProfile
+import com.android.launcher3.anim.PendingAnimation
+import com.android.launcher3.deviceprofile.DeviceProperties
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.TaskKeyUtil
+import com.android.quickstep.util.RecentsOrientedState
+import com.android.quickstep.util.SurfaceTransaction
+import com.android.quickstep.util.TaskViewSimulator
+import com.android.quickstep.util.TransformParams
 import com.android.quickstep.views.DesktopTaskView
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewUtils
 import com.android.quickstep.views.TaskView
+import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
 import com.android.wm.shell.shared.compat.AnimatedSurface
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Answers
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
+@RunWith(LauncherMultivalentJUnit::class)
 class TaskViewUtilsTest {
 
     private val visibleTaskView =
@@ -75,6 +94,20 @@ class TaskViewUtilsTest {
             on { iterator() } doReturn listOf(visibleTaskView, invisibleTaskView).iterator()
         }
 
+    // Reused mocks for createRecentsWindowAnimator tests
+    private val mockOrientationState: RecentsOrientedState = mock {
+        on { recentsActivityRotation } doReturn 0
+    }
+    private val mockTaskViewSimulator: TaskViewSimulator = mock {
+        on { orientationState } doReturn mockOrientationState
+    }
+    private val mockTransformParams: TransformParams = mock(defaultAnswer = Answers.RETURNS_SELF)
+    private val mockRemoteTargetHandle =
+        RemoteTargetGluer.RemoteTargetHandle(mockTaskViewSimulator, mockTransformParams)
+
+    private val mockBuilder =
+        mock<SurfaceTransaction.SurfaceProperties>(defaultAnswer = Answers.RETURNS_SELF)
+
     private val recentsView =
         mock<RecentsView<*, *>> {
             on { isTaskViewVisible(visibleTaskView) } doReturn true
@@ -82,12 +115,14 @@ class TaskViewUtilsTest {
             on { taskViews } doReturn mockTaskViews
             on { getTaskViewByTaskId(VISIBLE_TASK_ID) } doReturn visibleTaskView
             on { getTaskViewByTaskId(INVISIBLE_TASK_ID) } doReturn invisibleTaskView
+            on { remoteTargetHandles } doReturn arrayOf(mockRemoteTargetHandle)
+            on { pagedViewOrientedState } doReturn mockOrientationState
         }
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val mockDisplayController: DisplayController = mock()
-    private val mockDesktopState = FakeDesktopState()
-    private val taskViewUtils = TaskViewUtils(mockDisplayController, mockDesktopState)
+    private val fakeDesktopState = FakeDesktopState()
+    private val taskViewUtils = TaskViewUtils(mockDisplayController, fakeDesktopState)
 
     @Test
     fun findTaskViewToLaunch_viewIsVisibleTaskView_returnsTaskView() {
@@ -308,7 +343,7 @@ class TaskViewUtilsTest {
                 on { areAllTasksMinimized() } doReturn true
                 on { displayId } doReturn DEFAULT_DISPLAY
             }
-        mockDesktopState.shouldShowHomeBehindDesktop = false
+        fakeDesktopState.shouldShowHomeBehindDesktop = false
 
         assertThat(taskViewUtils.isLaunchingHome(desktopTaskView)).isFalse()
     }
@@ -320,9 +355,135 @@ class TaskViewUtilsTest {
                 on { areAllTasksMinimized() } doReturn true
                 on { displayId } doReturn DEFAULT_DISPLAY
             }
-        mockDesktopState.shouldShowHomeBehindDesktop = true
+        fakeDesktopState.shouldShowHomeBehindDesktop = true
 
         assertThat(taskViewUtils.isLaunchingHome(desktopTaskView)).isTrue()
+    }
+
+    @Test
+    @UiThreadTest
+    fun createRecentsWindowAnimator_recentsSurfaceManagerContainer_mutesHomeAlphaToZero() {
+        val mockDeviceProfile = setupDeviceProfile(/* isLargeScreen= */ false)
+        val mockContainer: RecentsSurfaceManager = mock {
+            on { deviceProfile } doReturn mockDeviceProfile
+        }
+        // Configure TaskView to return the RecentsSurfaceManager context and run as an active task.
+        val mockTaskView: TaskView =
+            setupAnimatorTaskViewMock(
+                mockContainer,
+                /* isTaskRunning= */ true,
+                /* displayId= */ DEFAULT_DISPLAY,
+            )
+        val fakeRemoteTargetApp = createRemoteAnimationTarget(Rect(0, 0, 100, 100))
+
+        taskViewUtils.createRecentsWindowAnimator(
+            recentsView,
+            mockTaskView,
+            /* skipViewChanges= */ true,
+            /* appTargets= */ emptyArray(),
+            /* wallpaperTargets= */ emptyArray(),
+            /* nonAppTargets= */ emptyArray(),
+            /* depthController= */ null,
+            /* transitionInfo= */ null,
+            /* appearedTaskId= */ -1,
+            /* out= */ mock<PendingAnimation>(),
+        )
+
+        // Capture HomeBuilderProxy registered on TransformParams.
+        val homeBuilderProxyCaptor = argumentCaptor<TransformParams.BuilderProxy>()
+        verify(mockTransformParams, atLeastOnce())
+            .setHomeBuilderProxy(homeBuilderProxyCaptor.capture())
+        // Simulate invoking onBuildTargetParams on the captured HomeBuilderProxy.
+        homeBuilderProxyCaptor.firstValue.onBuildTargetParams(
+            mockBuilder,
+            fakeRemoteTargetApp,
+            mockTransformParams,
+        )
+        // Verify Home alpha is muted to 0f and surface is shown when Recents runs within its own
+        // window (container is of type RecentsSurfaceManager)
+        verify(mockBuilder).setAlpha(0f)
+        verify(mockBuilder).setShow()
+    }
+
+    @Test
+    @UiThreadTest
+    fun createRecentsWindowAnimator_launchDeskWithHomeBehindInWindowedRecents_keepsHomeVisible() {
+        // Configure DesktopState so shouldShowHomeBehindDesktop(DEFAULT_DISPLAY) returns false.
+        fakeDesktopState.shouldShowHomeBehindDesktop = true
+        val mockDeviceProfile = setupDeviceProfile(/* isLargeScreen= */ false)
+        val mockContainer: RecentsSurfaceManager = mock {
+            on { deviceProfile } doReturn mockDeviceProfile
+        }
+        // Configure DesktopTaskView to return the RecentsSurfaceManager context and run as an
+        // active task.
+        val mockDesktopTaskView: DesktopTaskView = mock {
+            on { context } doReturn mockContainer
+            on { isRunningTask } doReturn true
+            on { displayId } doReturn DEFAULT_DISPLAY
+        }
+        val fakeRemoteTargetApp = createRemoteAnimationTarget(Rect(0, 0, 100, 100))
+
+        taskViewUtils.createRecentsWindowAnimator(
+            recentsView,
+            mockDesktopTaskView,
+            /* skipViewChanges= */ true,
+            /* appTargets= */ emptyArray(),
+            /* wallpaperTargets= */ emptyArray(),
+            /* nonAppTargets= */ emptyArray(),
+            /* depthController= */ null,
+            /* transitionInfo= */ null,
+            /* appearedTaskId= */ -1,
+            /* out= */ mock<PendingAnimation>(),
+        )
+
+        // Capture HomeBuilderProxy registered on TransformParams.
+        val homeBuilderProxyCaptor = argumentCaptor<TransformParams.BuilderProxy>()
+        verify(mockTransformParams, atLeastOnce())
+            .setHomeBuilderProxy(homeBuilderProxyCaptor.capture())
+        // Simulate invoking onBuildTargetParams on the captured HomeBuilderProxy.
+        homeBuilderProxyCaptor.firstValue.onBuildTargetParams(
+            mockBuilder,
+            fakeRemoteTargetApp,
+            mockTransformParams,
+        )
+        // Verify Home is visible (alpha is 1f) and surface is shown when Recents runs within its
+        // own window (container is of type RecentsSurfaceManager)
+        verify(mockBuilder).setAlpha(1f)
+        verify(mockBuilder).setShow()
+    }
+
+    @Test
+    @UiThreadTest
+    fun createRecentsWindowAnimator_notRecentsSurfaceManagerContainer_doesNotSetHomeBuilderProxy() {
+        // Mock RecentsActivity container (a standard RecentsViewContainer that is NOT a
+        // RecentsSurfaceManager).
+        val mockDeviceProfile = setupDeviceProfile(/* isLargeScreen= */ false)
+        val mockContainer: RecentsActivity = mock {
+            on { deviceProfile } doReturn mockDeviceProfile
+        }
+        // Configure TaskView to return the RecentsActivity context and run as an active task.
+        val mockTaskView: TaskView =
+            setupAnimatorTaskViewMock(
+                mockContainer,
+                /* isTaskRunning= */ true,
+                /* displayId= */ DEFAULT_DISPLAY,
+            )
+
+        taskViewUtils.createRecentsWindowAnimator(
+            recentsView,
+            mockTaskView,
+            /* skipViewChanges= */ true,
+            /* appTargets= */ emptyArray(),
+            /* wallpaperTargets= */ emptyArray(),
+            /* nonAppTargets= */ emptyArray(),
+            /* depthController= */ null,
+            /* transitionInfo= */ null,
+            /* appearedTaskId= */ -1,
+            /* out= */ mock<PendingAnimation>(),
+        )
+
+        // Verify that HomeBuilderProxy is never registered on the remote target handle.
+        verify(mockTransformParams, never()).setHomeBuilderProxy(any())
     }
 
     private fun createRunningTaskInfo(taskId: Int): RunningTaskInfo {
@@ -339,6 +500,43 @@ class TaskViewUtilsTest {
         val info = TransitionInfo(WindowManager.TRANSIT_OPEN, 0)
         changes.forEach { change -> info.addChange(change) }
         return info
+    }
+
+    private fun createRemoteAnimationTarget(localBounds: Rect): RemoteAnimationTarget {
+        return RemoteAnimationTarget(
+            /* taskId= */ 0,
+            /* mode= */ 0,
+            /* leash= */ null,
+            /* isTranslucent= */ false,
+            /* clipRect= */ null,
+            /* contentInsets= */ null,
+            /* prefixOrderIndex= */ 0,
+            /* position= */ null,
+            /* localBounds= */ localBounds,
+            /* screenSpaceBounds= */ null,
+            /* windowConfiguration= */ mock<WindowConfiguration>(),
+            /* isNotInRecents= */ false,
+            /* startLeash= */ null,
+            /* startBounds= */ null,
+            /* taskInfo= */ null,
+            /* allowEnterPip= */ false,
+        )
+    }
+
+    private fun setupAnimatorTaskViewMock(
+        containerContext: Context,
+        isTaskRunning: Boolean,
+        display: Int,
+    ): TaskView = mock {
+        on { context } doReturn containerContext
+        on { isRunningTask } doReturn isTaskRunning
+        on { displayId } doReturn display
+    }
+
+    private fun setupDeviceProfile(largeScreenProp: Boolean): DeviceProfile {
+        val mockDeviceProperties =
+            mock<DeviceProperties> { on { isLargeScreen } doReturn largeScreenProp }
+        return mock<DeviceProfile> { on { deviceProperties } doReturn mockDeviceProperties }
     }
 
     private companion object {

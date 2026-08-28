@@ -25,7 +25,6 @@ import static com.android.quickstep.GestureState.STATE_END_TARGET_ANIMATION_FINI
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_INITIALIZED;
 import static com.android.quickstep.GestureState.STATE_RECENTS_ANIMATION_STARTED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DUAL_SHADE_ENABLED;
-import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
 
@@ -509,10 +508,9 @@ public class TaskAnimationManager implements RecentsAnimationCallbacks.RecentsAn
         boolean isLocked = SystemUiFlagUtils.isLocked(newSysUIFlags);
         boolean deviceBecomeLocked = !wasLocked && isLocked;
 
-        boolean isDesktop = (newSysUIFlags & (SYSUI_STATE_DUAL_SHADE_ENABLED
-                | SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE)) != 0;
+        boolean isDualShade = (newSysUIFlags & (SYSUI_STATE_DUAL_SHADE_ENABLED)) != 0;
 
-        if ((shadeBecameExpanded && !isDesktop) || deviceBecomeLocked) {
+        if ((shadeBecameExpanded && !isDualShade) || deviceBecomeLocked) {
             endLiveTile();
         }
     }

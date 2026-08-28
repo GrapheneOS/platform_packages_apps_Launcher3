@@ -100,6 +100,7 @@ import com.android.quickstep.views.GroupedTaskView;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskView;
+import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.animation.RemoteAnimationTargetCompat;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
@@ -301,7 +302,20 @@ public final class TaskViewUtils {
         for (RemoteTargetHandle remoteTargetHandle : remoteTargetHandles) {
             remoteTargetHandle.getTaskViewSimulator().getOrientationState()
                     .setRecentsRotation(recentsActivityRotation);
-            remoteTargetHandle.getTransformParams().setSyncTransactionApplier(applier);
+            TransformParams params = remoteTargetHandle.getTransformParams();
+            params.setSyncTransactionApplier(applier);
+
+            if (container instanceof RecentsSurfaceManager) {
+                final Matrix homeMatrix = new Matrix();
+                params.setHomeBuilderProxy((builder, app, transformParams) -> {
+                    homeMatrix.setScale(1f, 1f, app.localBounds.exactCenterX(),
+                            app.localBounds.exactCenterY());
+                    // Hide Home task when launching into apps where Home isn't visible.
+                    builder.setMatrix(homeMatrix)
+                            .setAlpha(isLaunchingDeskWithHomeBehind(taskView) ? 1f : 0f)
+                            .setShow();
+                });
+            }
         }
 
         RemoteTargetHandle[] topMostSimulators = null;

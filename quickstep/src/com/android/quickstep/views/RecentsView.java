@@ -1328,11 +1328,15 @@ public abstract class RecentsView<
                     });
                 }
             });
-            if (mUtils.isTaskLaunchingInFreeFromWindow(taskId, apps)) {
+            if (mUtils.isTaskLaunchingInFreeFromWindow(taskId, apps)
+                    && getRunningTaskView() instanceof DesktopTaskView desktopTaskView) {
                 Log.d(TAG,
                         "launchSideTaskInLiveTileMode - taskId: " + taskId
                                 + " return to desktop due to freeform task launching");
-                returnToDesktop();
+                if (!isTaskViewVisible(desktopTaskView)) {
+                    snapToPageImmediately(indexOfChild(desktopTaskView));
+                }
+                desktopTaskView.launchWithAnimation();
             }
         } else {
             mTaskViewUtils.composeRecentsLaunchAnimator(anim, taskView, apps, wallpaper, nonApps,
@@ -4983,7 +4987,7 @@ public abstract class RecentsView<
                 params.setHomeBuilderProxy((builder, app, transformParams) -> {
                     mTmpMatrix.setScale(
                             1f, 1f, app.localBounds.exactCenterX(), app.localBounds.exactCenterY());
-                    builder.setMatrix(mTmpMatrix).setAlpha(1f).setShow();
+                    builder.setMatrix(mTmpMatrix).setAlpha(0f).setShow();
                 });
             }
 

@@ -16,6 +16,7 @@
 
 package com.android.launcher3.organizer.domain.model
 
+import android.content.Context
 import androidx.annotation.StringRes
 
 /**
@@ -34,4 +35,17 @@ data class Topic(
     val labelText: String? = null,
     val descriptionText: String? = null,
     val isDynamic: Boolean = false,
-)
+) {
+    companion object {
+        /** Returns the resolved display label for the given topic. */
+        @JvmStatic
+        fun getLabel(context: Context, topic: Topic): String =
+            if (topic.labelRes != 0) context.getString(topic.labelRes) else (topic.labelText ?: "")
+
+        /** Returns the resolved description for the given topic. */
+        @JvmStatic
+        fun getDescription(context: Context, topic: Topic): String =
+            if (topic.descriptionRes != 0) context.getString(topic.descriptionRes)
+            else (topic.descriptionText ?: "")
+    }
+}

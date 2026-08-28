@@ -31,6 +31,7 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.AppsListData
 import com.android.launcher3.model.repository.AppsListRepository
 import com.android.launcher3.organizer.domain.model.Topic
+import com.android.launcher3.organizer.domain.model.TopicClassifiedItem
 import com.android.launcher3.organizer.data.repository.DefaultTopicProvider
 import com.android.launcher3.organizer.data.PackageManagerItemInfoClassifier
 import com.android.launcher3.util.ListenableRef
@@ -201,5 +202,34 @@ class FolderCreationTest {
             on { getApplicationInfo() } doReturn applicationInfo
         }
         activityInfoMap[ComponentName(packageName, "Activity$id")] = launcherActivityInfo
+    }
+
+    @Test
+    fun startGeneration_dynamicTopicWithZeroLabelRes_usesLabelTextForTitle() = runBlocking {
+        val dynamicTopic =
+            Topic(
+                id = "DYNAMIC_TOPIC",
+                labelRes = 0,
+                labelText = "Dynamic Category",
+                isDynamic = true,
+            )
+        val item1 = createAppInfo(1, "App 1", "pkg.app1")
+        val item2 = createAppInfo(2, "App 2", "pkg.app2")
+        val item3 = createAppInfo(3, "App 3", "pkg.app3")
+        val classifiedItems =
+            listOf(
+                TopicClassifiedItem(item1, dynamicTopic),
+                TopicClassifiedItem(item2, dynamicTopic),
+                TopicClassifiedItem(item3, dynamicTopic),
+            )
+
+        val classifier: ItemInfoClassifier = mock()
+        val session =
+            FolderCreationSession(context, appsListRepository, classifier, topicProvider)
+        val result = session.startGeneration(classifiedItems, listOf(dynamicTopic))
+        val folders = (result as CreationSession.GenerationResult.Folders).folders
+
+        assertEquals(1, folders.size)
+        assertEquals("Dynamic Category", folders[0].title)
     }
 }

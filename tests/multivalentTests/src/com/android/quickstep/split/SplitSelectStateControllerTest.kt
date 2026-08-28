@@ -1683,4 +1683,59 @@ class SplitSelectStateControllerTest {
         assertTrue(splitSelectStateController.isSplitLaunchOngoing(20))
         assertFalse(splitSelectStateController.isSplitLaunchOngoing(30))
     }
+
+    @Test
+    fun isStagingAnimationRunning_defaultIsFalse() {
+        assertFalse(splitSelectStateController.isStagingAnimationRunning)
+    }
+
+    @Test
+    fun setStagingAnimationRunning_updatesState() {
+        splitSelectStateController.setStagingAnimationRunning(true)
+        assertTrue(splitSelectStateController.isStagingAnimationRunning)
+
+        splitSelectStateController.setStagingAnimationRunning(false)
+        assertFalse(splitSelectStateController.isStagingAnimationRunning)
+    }
+
+    @Test
+    fun resetState_resetsStagingAnimationRunning() {
+        doReturn(recentsView).whenever(context).getOverviewPanel<RecentsView<*, *>>()
+        splitSelectStateController.setStagingAnimationRunning(true)
+        assertTrue(splitSelectStateController.isStagingAnimationRunning)
+
+        splitSelectStateController.resetState()
+        assertFalse(splitSelectStateController.isStagingAnimationRunning)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONSOLIDATE_SPLIT_KEYBOARD_SHORTCUT_CONTROLLERS)
+    fun getTaskInfo_consolidateFlagsEnabled_returnsFromRunningTaskController() {
+        val expectedTaskInfo = RunningTaskInfo().apply { taskId = 42 }
+        doReturn(expectedTaskInfo).whenever(splitFromRunningTaskController).taskInfo
+        splitSelectStateController.initSplitFromRunningTaskController(
+            splitFromRunningTaskController
+        )
+
+        assertEquals(expectedTaskInfo, splitSelectStateController.taskInfo)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CONSOLIDATE_SPLIT_KEYBOARD_SHORTCUT_CONTROLLERS)
+    fun getTaskInfo_consolidateFlagsDisabled_returnsFromDesktopController() {
+        val expectedTaskInfo = RunningTaskInfo().apply { taskId = 43 }
+        val taskInfoField =
+            SplitFromDesktopController::class.java.getDeclaredField("mTaskInfo").apply {
+                isAccessible = true
+            }
+        taskInfoField.set(splitFromDesktopController, expectedTaskInfo)
+        splitSelectStateController.initSplitFromDesktopController(splitFromDesktopController)
+
+        assertEquals(expectedTaskInfo, splitSelectStateController.taskInfo)
+    }
+
+    @Test
+    fun getTaskInfo_noControllerInitialized_returnsNull() {
+        assertNull(splitSelectStateController.taskInfo)
+    }
 }

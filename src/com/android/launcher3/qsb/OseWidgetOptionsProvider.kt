@@ -21,7 +21,6 @@ import android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE
 import android.util.Log
 import androidx.preference.Preference
 import androidx.preference.Preference.OnPreferenceClickListener
-import com.android.launcher3.BaseActivity
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherPrefChangeListener
 import com.android.launcher3.LauncherPrefs
@@ -39,13 +38,22 @@ import javax.inject.Inject
 /** Provides option items when QSB is long pressed. */
 open class OseWidgetOptionsProvider
 @Inject
-constructor(private val oseWidgetManager: OseWidgetManager, private val prefs: LauncherPrefs) {
+constructor(
+    private val oseWidgetManager: OseWidgetManager,
+    protected val oseManager: OSEManager,
+    protected val prefs: LauncherPrefs,
+) {
 
-    open fun getOptionItems(): List<PopupData> {
-        if (Flags.enableFixedQsbAtBottom()) {
-            return listOf(
+    /** If any customization option is available provide the main settings link */
+    open fun getOptionItems(): List<PopupData> =
+        if (
+            Flags.enableFixedQsbAtBottom() ||
+                getWidgetReconfigureAction() != null ||
+                oseManager.oseInfo.value.isOseConfigured
+        )
+            listOf(
                 PopupData(
-                    iconResId = R.drawable.ic_setting,
+                    iconResId = R.drawable.ic_allapps_search,
                     labelResId = R.string.search_bar_settings,
                     category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
                     eventId = StatsLogManager.LauncherEvent.LAUNCHER_QSB_WIDGET_SETTINGS_TAP,
@@ -55,23 +63,7 @@ constructor(private val oseWidgetManager: OseWidgetManager, private val prefs: L
                     }
                 }
             )
-        }
-
-        val configureOption = getWidgetReconfigureAction()
-        if (configureOption != null) {
-            val widgetSettingsItem =
-                PopupData(
-                    iconResId = R.drawable.ic_setting,
-                    labelResId = R.string.gadget_setup_text,
-                    category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
-                    eventId = StatsLogManager.LauncherEvent.LAUNCHER_QSB_WIDGET_SETTINGS_TAP,
-                ) { activityContext, _, _ ->
-                    configureOption.invoke(activityContext as BaseActivity)
-                }
-            return listOf(widgetSettingsItem)
-        }
-        return emptyList()
-    }
+        else emptyList()
 
     /**
      * Checks whether the widget supports configuration. A widget supports configuration if it has a

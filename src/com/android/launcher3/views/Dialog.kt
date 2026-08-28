@@ -17,10 +17,7 @@
 package com.android.launcher3.views
 
 import android.app.Dialog
-import android.graphics.Outline
 import android.provider.Settings
-import android.view.View
-import android.view.ViewOutlineProvider
 import android.view.Window.FEATURE_NO_TITLE
 import android.view.WindowManager.LayoutParams
 import androidx.annotation.VisibleForTesting
@@ -33,6 +30,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.R
 import com.android.launcher3.util.Themes
+import com.android.launcher3.util.ViewEx.OutlineProvider
 
 /** Type alias for a simple dialog. */
 typealias SimpleDialog = com.android.launcher3.views.Dialog<SimpleDialogViewModel>
@@ -90,13 +88,9 @@ class Dialog<T : DialogViewModel<T>>(
             with(decorView) {
                 clipToOutline = true
                 elevation = context.resources.getDimension(R.dimen.dialog_elevation)
-                outlineProvider =
-                    object : ViewOutlineProvider() {
-                        override fun getOutline(view: View, outline: Outline) {
-                            val cornerRadius = Themes.getDialogCornerRadius(context)
-                            outline.setRoundRect(0, 0, view.width, view.height, cornerRadius)
-                        }
-                    }
+                outlineProvider = OutlineProvider {
+                    it.setRoundRect(0, 0, width, height, Themes.getDialogCornerRadius(context))
+                }
 
                 setViewTreeLifecycleOwner(activityContext)
                 setViewTreeSavedStateRegistryOwner(activityContext)

@@ -227,6 +227,22 @@ public class ActivityAllAppsContainerViewTest {
         verify(appsContainerViewSpy).rebindAdapters();
     }
 
+    @Test
+    @UiThreadTest
+    public void testUpdateWorkUI_callsUpdateStringAndIconOnWorkUtilityView() {
+        // Arrange: Mock WorkProfileManager and WorkUtilityView
+        WorkProfileManager workManager = mock(WorkProfileManager.class);
+        WorkUtilityView workUtilityView = mock(WorkUtilityView.class);
+        doReturn(workUtilityView).when(workManager).getWorkUtilityView();
+        mActivityAllAppsContainerView.setWorkManager(workManager);
+
+        // Act: Invoke updateWorkUI
+        mActivityAllAppsContainerView.updateWorkUI();
+
+        // Assert: Verify that updateStringAndIcon is called on WorkUtilityView
+        verify(workUtilityView).updateStringAndIcon();
+    }
+
     private static void awaitTasksCompleted() throws Exception {
         UI_HELPER_EXECUTOR.submit(() -> null).get();
     }
