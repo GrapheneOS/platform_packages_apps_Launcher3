@@ -32,11 +32,13 @@ import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.LauncherMultivalentJUnit
 import com.android.launcher3.util.MutableListenableRef
+import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.WidgetUtils
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -118,6 +120,17 @@ class OseWidgetOptionsProviderTest {
 
         assertNull(underTest.getWidgetReconfigureAction())
         assertTrue(underTest.getOptionItems().isEmpty())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FIXED_QSB_AT_BOTTOM)
+    fun `getOptionItems returns search settings item with correct eventId`() {
+        val options = underTest.getOptionItems()
+        assertTrue(options.isNotEmpty())
+        assertEquals(
+            StatsLogManager.LauncherEvent.LAUNCHER_QSB_SEARCH_SETTINGS_TAP,
+            options[0].eventId,
+        )
     }
 
     @Test
