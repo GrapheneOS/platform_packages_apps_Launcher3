@@ -45,6 +45,7 @@ import android.graphics.Insets;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.os.Trace;
 import android.util.ArraySet;
 import android.util.AttributeSet;
 import android.util.Size;
@@ -864,8 +865,20 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         if (mActivityContext.isDestroyed()) return;
 
-        traceBegin(TRACE_TAG_APP, "TaskbarView#updateItems");
+        Trace.beginSection("TaskbarView#updateItems");
+        try {
+            updateItemsTraced(hotseatItemInfos, recentTasks, handoffSuggestions,
+                    forceUpdateHotseat);
+        } finally {
+            Trace.endSection();
+        }
+    }
 
+    private void updateItemsTraced(
+            ItemInfo[] hotseatItemInfos,
+            List<GroupTask> recentTasks,
+            List<HandoffSuggestion> handoffSuggestions,
+            boolean forceUpdateHotseat) {
         // Filter out unsupported items.
         hotseatItemInfos = Arrays.stream(hotseatItemInfos)
                 .filter(Objects::nonNull)
@@ -934,7 +947,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
 
         mAllAppsButtonContainer.updateTaskbarMinimalState(isTaskbarInMinimalState());
-        traceEnd(TRACE_TAG_APP);
     }
 
     public int getNumbersOfTaskbarIconsOverflowing() {
