@@ -56,7 +56,7 @@ constructor(
                     iconResId = R.drawable.ic_allapps_search,
                     labelResId = R.string.search_bar_settings,
                     category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
-                    eventId = StatsLogManager.LauncherEvent.LAUNCHER_QSB_WIDGET_SETTINGS_TAP,
+                    eventId = StatsLogManager.LauncherEvent.LAUNCHER_QSB_SEARCH_SETTINGS_TAP,
                 ) { activityContext, _, _ ->
                     activityContext.asContext().let {
                         it.startActivity(createSettingsIntent(it, HOME_SEARCH_BAR_SETTINGS))
@@ -93,6 +93,9 @@ constructor(
             }
         )
         preference.onPreferenceClickListener = OnPreferenceClickListener {
+            StatsLogManager.newInstance(activity)
+                .logger()
+                .log(StatsLogManager.LauncherEvent.LAUNCHER_QSB_WIDGET_SETTINGS_TAP)
             getWidgetReconfigureAction()?.invoke(activity) ?: false
         }
 

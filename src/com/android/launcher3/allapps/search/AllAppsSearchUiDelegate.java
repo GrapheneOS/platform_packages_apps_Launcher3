@@ -26,6 +26,7 @@ import com.android.launcher3.R;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.search.SearchAlgorithm;
+import com.android.launcher3.util.DefaultsValueProvider;
 import com.android.launcher3.views.ActivityContext;
 
 import java.util.List;
@@ -73,7 +74,8 @@ public class AllAppsSearchUiDelegate {
 
     /** Inflate the search bar for All Apps. */
     public View inflateSearchBar() {
-        if (Flags.allAppsFloatingSearchBar()) {
+        if (Flags.allAppsFloatingSearchBar() && DefaultsValueProvider.get(
+                mAppsView.getContext()).getSupportsAllAppsFloatingSearchBar()) {
             return getLayoutInflater().inflate(
                     R.layout.floating_search_bar, mAppsView, false);
         }

@@ -55,6 +55,9 @@ interface DefaultsValueProvider {
     /** Returns whether workspace item labels should always be visible. */
     val workspaceItemsLabelAlwaysVisible: Boolean
 
+    /** Returns whether all apps floating search bar is supported. */
+    val supportsAllAppsFloatingSearchBar: Boolean
+
     companion object {
         @JvmStatic
         fun get(context: Context): DefaultsValueProvider =
@@ -92,4 +95,7 @@ constructor(protected val displayController: DisplayController) : DefaultsValueP
                     .getIdentifier("config_desktopForceLauncherLandscape", "bool", "android")
             return forceLandscapeResId != 0 && Resources.getSystem().getBoolean(forceLandscapeResId)
         }
+
+    override val supportsAllAppsFloatingSearchBar: Boolean
+        get() = !isOnDesktop
 }

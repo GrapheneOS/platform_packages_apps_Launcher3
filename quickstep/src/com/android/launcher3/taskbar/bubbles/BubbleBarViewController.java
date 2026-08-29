@@ -1249,28 +1249,27 @@ public class BubbleBarViewController {
             boolean suppressAnimation,
             @Nullable BubbleBarBubble bubbleToSelect
     ) {
-        if (b != null) {
-            BubbleView bubbleToSelectView =
-                    bubbleToSelect == null ? null : bubbleToSelect.getView();
-            addBubbleView(b.getView(), suppressAnimation, bubbleToSelectView);
-            adjustTaskbarToBubbleBarState(/* isBubbleBarExpanded= */ isExpanding || isExpanded());
-            if (suppressAnimation || !(b instanceof BubbleBarBubble bubble)) {
-                // the bubble bar and handle are initialized as part of the first bubble animation.
-                // if the animation is suppressed, immediately stash or show the bubble bar to
-                // ensure they've been initialized.
-                if (mTaskbarStashController.isInApp()
-                        && mBubbleStashController.isTransientTaskBar()
-                        && mTaskbarStashController.isStashed()
-                        && !isExpanded()) {
-                    mBubbleStashController.stashBubbleBarImmediate();
-                } else {
-                    mBubbleStashController.showBubbleBarImmediate();
-                }
-                return;
-            }
-            animateBubbleNotification(bubble, isExpanding, /* isUpdate= */ false);
-        } else {
+        if (b == null) {
             Log.w(TAG, "addBubble, bubble was null!");
+            return;
+        }
+        BubbleView bubbleToSelectView = bubbleToSelect == null ? null : bubbleToSelect.getView();
+        addBubbleView(b.getView(), suppressAnimation, bubbleToSelectView);
+        adjustTaskbarToBubbleBarState(/* isBubbleBarExpanded= */ isExpanding || isExpanded());
+        if (!suppressAnimation && b instanceof BubbleBarBubble bubble) {
+            animateBubbleNotification(bubble, isExpanding, /* isUpdate= */ false);
+            return;
+        }
+        // the bubble bar and handle are initialized as part of the first bubble animation.
+        // if the animation is suppressed, immediately stash or show the bubble bar to
+        // ensure they've been initialized.
+        if (mTaskbarStashController.isInApp()
+                && mBubbleStashController.isTransientTaskBar()
+                && mTaskbarStashController.isStashed()
+                && !isExpanded()) {
+            mBubbleStashController.stashBubbleBarImmediate();
+        } else {
+            mBubbleStashController.showBubbleBarImmediate();
         }
     }
 
@@ -1389,23 +1388,24 @@ public class BubbleBarViewController {
      * app or overview.
      */
     public void adjustTaskbarToBubbleBarState(boolean isBubbleBarExpanded) {
-        if (!mBubbleStashController.isTransientTaskBar()) {
-            cancelTaskbarAlphaAnimationIfRunning();
-            boolean hideTaskbar =
-                    isBubbleBarExpanded
-                            && !mBubbleStashController.isBubblesShowingOnHome()
-                            && isIntersectingPersistentTaskbar();
-            Animator taskbarAlphaAnimator = mTaskbarViewPropertiesProvider.getIconsAlpha()
-                    .animateToValue(hideTaskbar ? 0 : 1);
-            taskbarAlphaAnimator.setDuration(hideTaskbar
-                    ? TASKBAR_FADE_OUT_DURATION_MS : TASKBAR_FADE_IN_DURATION_MS);
-            if (!hideTaskbar) {
-                taskbarAlphaAnimator.setStartDelay(TASKBAR_FADE_IN_DELAY_MS);
-            }
-            taskbarAlphaAnimator.setInterpolator(Interpolators.LINEAR);
-            taskbarAlphaAnimator.start();
-            mTaskbarAlphaAnimator = taskbarAlphaAnimator;
+        if (mBubbleStashController.isTransientTaskBar()) {
+            return;
         }
+        cancelTaskbarAlphaAnimationIfRunning();
+        boolean hideTaskbar =
+                isBubbleBarExpanded
+                        && !mBubbleStashController.isBubblesShowingOnHome()
+                        && isIntersectingPersistentTaskbar();
+        Animator taskbarAlphaAnimator = mTaskbarViewPropertiesProvider.getIconsAlpha()
+                .animateToValue(hideTaskbar ? 0 : 1);
+        taskbarAlphaAnimator.setDuration(hideTaskbar
+                ? TASKBAR_FADE_OUT_DURATION_MS : TASKBAR_FADE_IN_DURATION_MS);
+        if (!hideTaskbar) {
+            taskbarAlphaAnimator.setStartDelay(TASKBAR_FADE_IN_DELAY_MS);
+        }
+        taskbarAlphaAnimator.setInterpolator(Interpolators.LINEAR);
+        taskbarAlphaAnimator.start();
+        mTaskbarAlphaAnimator = taskbarAlphaAnimator;
     }
 
     private void cancelTaskbarAlphaAnimationIfRunning() {

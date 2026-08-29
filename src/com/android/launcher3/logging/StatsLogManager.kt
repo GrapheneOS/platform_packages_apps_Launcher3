@@ -633,6 +633,8 @@ constructor(
         LAUNCHER_WINDOW_INSETS_CONTROLLER_NULL(2400),
         @UiEvent(doc = "Widget settings tapped on QSB in launcher")
         LAUNCHER_QSB_WIDGET_SETTINGS_TAP(2415),
+        @UiEvent(doc = "Search settings tapped on QSB in launcher")
+        LAUNCHER_QSB_SEARCH_SETTINGS_TAP(2416),
         @UiEvent(doc = "User tapped to add an icon to home screen from all apps")
         LAUNCHER_TAP_TO_ADD_TO_HOME_SCREEN_FROM_ALL_APPS(2445),
         @UiEvent(doc = "User tapped to add a deep shortcut from the long press menu")
