@@ -129,11 +129,11 @@ object OseWidgetController {
                     context.getDrawable(R.drawable.ic_allapps_search)!!.mutate().apply {
                         setTint(context.getColor(R.color.materialColorOnSurface))
                     },
-                    title,
+                    "",
                     null,
                 )
-                // Since we don't have a valid appInfo, just open the default browser
-                // Set the data to a blank page uri
+                // Since we don't have a valid appInfo, just open the search engine selection page
+                // using RoleManager config intent
                 view.setOnClickIntent(
                     targetView,
                     context.appComponent.searchRoleApi.getRoleConfigIntent()
