@@ -78,16 +78,6 @@ flag {
 }
 
 flag {
-    name: "refactor_empty_desk_launch"
-    namespace: "launcher_overview"
-    description: "Simplify empty desk launch"
-    bug: "507890196"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "reject_overview_to_home_gesture"
     namespace: "launcher_overview"
     description: "Reject home gesture in desktop mode from Overview."

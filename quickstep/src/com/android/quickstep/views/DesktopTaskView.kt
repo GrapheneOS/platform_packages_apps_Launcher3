@@ -40,7 +40,6 @@ import com.android.internal.jank.Cuj.CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS
 import com.android.launcher3.Flags.updateTrackpadGestureOverviewTransition
 import com.android.launcher3.OverviewFlags.enableRecentsTransitionTuning
 import com.android.launcher3.OverviewFlags.enableTasksDragAndDropInOverview
-import com.android.launcher3.OverviewFlags.refactorEmptyDeskLaunch
 import com.android.launcher3.R
 import com.android.launcher3.concurrent.annotations.Ui
 import com.android.launcher3.dagger.ActivityContextComponent
@@ -543,17 +542,7 @@ class DesktopTaskView @JvmOverloads constructor(context: Context, attrs: Attribu
                 endCallback.executeAllAndDestroy()
             }
         }
-        if (!refactorEmptyDeskLaunch() && areAllTasksMinimized()) {
-            recentsView.switchToScreenshot {
-                recentsView.finishRecentsAnimation(
-                    /* toHome= */ true,
-                    /* shouldPip= */ false,
-                    launchDesktopFromRecents,
-                )
-            }
-        } else {
-            launchDesktopFromRecents()
-        }
+        launchDesktopFromRecents()
         Log.d(TAG, "launchTaskWithDesktopController: $groupTask, withRemoteTransition: $animated")
 
         // Callbacks get run from recentsView for case when recents animation already running

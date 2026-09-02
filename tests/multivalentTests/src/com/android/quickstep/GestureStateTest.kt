@@ -19,8 +19,8 @@ package com.android.quickstep
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.Configuration
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.RemoteAnimationTarget
@@ -30,11 +30,11 @@ import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.TaskKeyUtil.createTaskKey
+import com.android.quickstep.GestureState.GestureEndTarget
+import com.android.quickstep.GestureState.TrackpadGestureType
 import com.android.quickstep.TopTaskTracker.CachedTaskInfo
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.FakeTaskFactory.newTaskInfo
-import com.android.quickstep.GestureState.GestureEndTarget
-import com.android.quickstep.GestureState.TrackpadGestureType
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
@@ -176,7 +176,6 @@ class GestureStateTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_EMPTY_DESK_LAUNCH)
     fun getLastStartedTasksPredicate_desktopWallpaperActivity_lastStartedTasksIsSingle() {
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.lastStartedTasks = SingleTask(Task(createTaskKey(/* taskId= */ 1)))
@@ -190,7 +189,6 @@ class GestureStateTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_EMPTY_DESK_LAUNCH)
     fun getLastStartedTasksPredicate_desktopWallpaperActivity_lastStartedTasksIsDesktop() {
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.lastStartedTasks =
