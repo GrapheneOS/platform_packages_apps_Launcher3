@@ -885,15 +885,27 @@ class TaskbarViewTest {
     @Test
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     fun testUpdateItems_hotseatAndRecentsOverflow() {
+        testUpdateItems_hotseatAndRecentsOverflow(showRemoteAppsButton = false)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
+    fun testUpdateItems_hotseatAndRecentsOverflow_withRemoteAppsButton() {
+        testUpdateItems_hotseatAndRecentsOverflow(showRemoteAppsButton = true)
+    }
+
+    private fun testUpdateItems_hotseatAndRecentsOverflow(showRemoteAppsButton: Boolean) {
         runOnTaskbarUiThreadSync {
             doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+            taskbarView.setRemoteAppsButtonShown(showRemoteAppsButton)
         }
         val maxIconCount = taskbarView.maxNumIconViews
+        val remoteAppIconCount = if (showRemoteAppsButton) 1 else 0
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
                 createHotseatItems(maxIconCount),
                 createRecents(maxIconCount),
-                emptyList(),
+                createHandoffSuggestions(1),
             )
         }
         val minimumIconsToShowWithOverflow =
@@ -901,11 +913,13 @@ class TaskbarViewTest {
         assertThat(taskbarView)
             .hasIconTypes(
                 ALL_APPS,
-                *HOTSEAT * (maxIconCount - 3 - minimumIconsToShowWithOverflow),
+                *REMOTE_APPS * remoteAppIconCount,
+                *HOTSEAT * (maxIconCount - 4 - minimumIconsToShowWithOverflow - remoteAppIconCount),
                 OVERFLOW,
                 DIVIDER,
                 OVERFLOW,
                 *RECENT * (minimumIconsToShowWithOverflow - 1),
+                HANDOFF_SUGGESTION,
             )
     }
 
@@ -913,15 +927,28 @@ class TaskbarViewTest {
     @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
     @ForceRtl
     fun testUpdateItems_rtl_hotseatAndRecentsOverflow() {
+        testUpdateItems_rtl_hotseatAndRecentsOverflow(showRemoteAppsButton = false)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_OVERFLOW_BUTTON_FOR_TASKBAR_PINNED_ITEMS)
+    @ForceRtl
+    fun testUpdateItems_rtl_hotseatAndRecentsOverflow_withRemoteAppsButton() {
+        testUpdateItems_rtl_hotseatAndRecentsOverflow(showRemoteAppsButton = true)
+    }
+
+    private fun testUpdateItems_rtl_hotseatAndRecentsOverflow(showRemoteAppsButton: Boolean) {
         runOnTaskbarUiThreadSync {
             doReturn(true).whenever(desktopVisibilityController).isInDesktopMode(context.displayId)
+            taskbarView.setRemoteAppsButtonShown(showRemoteAppsButton)
         }
         val maxIconCount = taskbarView.maxNumIconViews
+        val remoteAppIconCount = if (showRemoteAppsButton) 1 else 0
         runOnTaskbarUiThreadSync {
             taskbarView.updateItems(
                 createHotseatItems(maxIconCount),
                 createRecents(maxIconCount),
-                emptyList(),
+                createHandoffSuggestions(1),
             )
         }
 
@@ -929,11 +956,13 @@ class TaskbarViewTest {
             taskbarView.recentsAppIconContainer!!.minimumIconsToShowWithOverflow
         assertThat(taskbarView)
             .hasIconTypes(
+                HANDOFF_SUGGESTION,
                 *RECENT * (minimumIconsToShowWithOverflow - 1),
                 OVERFLOW,
                 DIVIDER,
                 OVERFLOW,
-                *HOTSEAT * (maxIconCount - 3 - minimumIconsToShowWithOverflow),
+                *HOTSEAT * (maxIconCount - 4 - minimumIconsToShowWithOverflow - remoteAppIconCount),
+                *REMOTE_APPS * remoteAppIconCount,
                 ALL_APPS,
             )
     }
