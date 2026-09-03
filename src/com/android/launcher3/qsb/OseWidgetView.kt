@@ -118,7 +118,6 @@ constructor(
             }
 
         val appsStore = activityContext.activityComponent.appsStore
-        val title = context.getText(R.string.abandoned_search)
         val updateListener = AllAppsStore.OnUpdateListener {
             val appInfo =
                 osePkg
@@ -145,7 +144,7 @@ constructor(
                     roleApi.getRoleConfigIntent() ?: Intent(Intent.ACTION_WEB_SEARCH)
                 )
             } else {
-                appInfo.title = title
+                appInfo.title = ""
                 view.applyFromApplicationInfo(appInfo)
                 view.setOnClickIntent(
                     when {
