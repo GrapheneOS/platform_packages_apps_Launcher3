@@ -225,4 +225,6 @@ class TaskbarInteractor(private val taskbarUIController: TaskbarUIController) {
     @AnyThread
     fun getTaskbarIconLocator(): TaskbarIconPositionLocator.TaskbarIconLocator =
         createTaskbarIconLocator(taskbarUIController.taskbarProvider)
+
+    @AnyThread fun isDraggingItem(): Boolean = taskbarUIController.isDraggingItem
 }
