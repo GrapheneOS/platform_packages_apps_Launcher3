@@ -19,6 +19,7 @@ package com.android.launcher3.deviceprofile
 import android.content.res.Resources
 import android.graphics.Point
 import android.graphics.Rect
+import androidx.core.util.TypedValueCompat.pxToDp
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.TYPE_DESKTOP
 import com.android.launcher3.R
@@ -45,6 +46,7 @@ data class AllAppsProfile(
     val padding: Rect,
     val shiftRange: Int,
     val numShownAllAppsColumns: Int,
+    val numShownThumbnailColumns: Int = DEFAULT_NUM_THUMBNAILS_COLUMNS,
 ) {
 
     /**
@@ -56,6 +58,9 @@ data class AllAppsProfile(
     }
 
     companion object Factory {
+
+        private const val DEFAULT_NUM_THUMBNAILS_COLUMNS = 4
+        private const val REDUCED_NUM_THUMBNAILS_COLUMNS = 3
 
         private fun openDuration(inv: InvariantDeviceProfile, res: Resources) =
             when (inv.deviceType) {
@@ -155,6 +160,15 @@ data class AllAppsProfile(
                     /* right */ responsiveAllAppsWidthSpec.endPaddingPx - halfBorder,
                     /* bottom */ 0,
                 )
+            val threshold =
+                pxToDp(
+                    res.getDimensionPixelSize(R.dimen.config_allAppsThumbnailCountThresholdWidth)
+                        .toFloat(),
+                    res.displayMetrics,
+                )
+            val numShownThumbnailColumns =
+                if (inv.displayInfo.screenSizeDp.width < threshold) REDUCED_NUM_THUMBNAILS_COLUMNS
+                else DEFAULT_NUM_THUMBNAILS_COLUMNS
 
             val allAppsProfile =
                 AllAppsProfile(
@@ -179,6 +193,7 @@ data class AllAppsProfile(
                     shiftRange =
                         deviceProperties.heightPx - allAppsTopPadding + deviceProperties.insets.top,
                     numShownAllAppsColumns = numShownAllAppsColumns,
+                    numShownThumbnailColumns = numShownThumbnailColumns,
                 )
 
             return when {

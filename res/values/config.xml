@@ -148,6 +148,9 @@
          orientation -->
     <bool name="floating_rotation_button_position_left">true</bool>
 
+    <!-- Width threshold for adjusting thumbnail count for a11y -->
+    <dimen name="config_allAppsThumbnailCountThresholdWidth">360dp</dimen>
+
     <!--  Mapping of visual icon size to XML value http://b/235886078  -->
     <dimen name="iconSize48dp">52dp</dimen>
     <dimen name="iconSize50dp">55dp</dimen>
