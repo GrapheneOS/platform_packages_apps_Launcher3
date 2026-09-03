@@ -263,10 +263,8 @@
     <string name="all_apps_work_tab_content_description" msgid="3835637212347968316">"\"वर्क एपहरू\" ट्याब"</string>
     <string name="work_profile_toggle_label" msgid="3081029915775481146">"वर्क प्रोफाइल"</string>
     <string name="work_profile_edu_work_apps" msgid="7895468576497746520">"कामसम्बन्धी एपहरूमा ब्याज अङ्कित हुन्छ र तपाईंका IT एड्मिन ती एप हेर्न सक्छन्"</string>
-    <!-- no translation found for work_profile_edu_desktop_title (766557020787234771) -->
-    <skip />
-    <!-- no translation found for work_profile_edu_subtext (2621188899257119115) -->
-    <skip />
+    <string name="work_profile_edu_desktop_title" msgid="766557020787234771">"तपाईंको सङ्गठनले ब्याज भएका एपहरू व्यवस्थापन गर्छ"</string>
+    <string name="work_profile_edu_subtext" msgid="2621188899257119115">"तपाईंका IT एड्मिन यी एपहरू हेर्न र नियन्त्रण गर्न सक्नुहुन्छ"</string>
     <string name="work_apps_paused_title" msgid="3040901117349444598">"वर्क एपहरू पज गरिएका छन्"</string>
     <string name="work_apps_paused_info_body" msgid="1687828929959237477">"तपाईं कामसम्बन्धी एपबाट सूचनाहरू प्राप्त गर्नु हुने छैन"</string>
     <string name="work_apps_paused_body" msgid="261634750995824906">"तपाईंका कामसम्बन्धी एपहरूले तपाईंलाई नोटिफिकेसन पठाउन, तपाईंको डिभाइसको ब्याट्री प्रयोग गर्न वा तपाईंको लोकेसन हेर्न सक्दैनन्"</string>

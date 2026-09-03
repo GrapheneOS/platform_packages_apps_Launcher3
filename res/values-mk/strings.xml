@@ -263,10 +263,8 @@
     <string name="all_apps_work_tab_content_description" msgid="3835637212347968316">"Картичка „Работни апликации“"</string>
     <string name="work_profile_toggle_label" msgid="3081029915775481146">"Работен профил"</string>
     <string name="work_profile_edu_work_apps" msgid="7895468576497746520">"Работните апликации имаат значка и се видливи за IT-администраторот"</string>
-    <!-- no translation found for work_profile_edu_desktop_title (766557020787234771) -->
-    <skip />
-    <!-- no translation found for work_profile_edu_subtext (2621188899257119115) -->
-    <skip />
+    <string name="work_profile_edu_desktop_title" msgid="766557020787234771">"Вашата организација управува со апликациите со значки"</string>
+    <string name="work_profile_edu_subtext" msgid="2621188899257119115">"IT-администраторот може да ги гледа и да ги контролира апликацииве"</string>
     <string name="work_apps_paused_title" msgid="3040901117349444598">"Работните апликации се паузирани"</string>
     <string name="work_apps_paused_info_body" msgid="1687828929959237477">"Нема да примате известувања од работните апликации"</string>
     <string name="work_apps_paused_body" msgid="261634750995824906">"Работните апликации не може да ви испраќаат известувања, да ја користат батеријата или да пристапуваат до вашата локација"</string>
