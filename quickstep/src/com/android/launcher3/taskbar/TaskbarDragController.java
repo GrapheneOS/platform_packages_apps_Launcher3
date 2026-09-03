@@ -150,6 +150,7 @@ public class TaskbarDragController extends DragController implements
     private @Nullable TaskbarUiState mTaskbarUiState;
 
     private volatile boolean mIsTaskbarDragging;
+    private @Nullable Runnable mPendingStartInternalDrag;
     private @Nullable DragToBubbleController mDragToBubbleController;
 
     private @Nullable DragController.SystemDragHandler mSystemDragHandler;
@@ -183,6 +184,7 @@ public class TaskbarDragController extends DragController implements
 
     /** Called when the controller is destroyed. */
     public void onDestroy() {
+        cancelPendingDrag();
         mControllers.bubbleControllers.ifPresent(
                 c -> c.dragToBubbleController.removeBubbleBarDropTargets(this));
         if (enableTaskbarDragAndDrop()) {
@@ -281,13 +283,22 @@ public class TaskbarDragController extends DragController implements
         Trace.beginAsyncSection("TaskbarDragController.dragStartToDragEnd", INTERNAL_DRAG_COOKIE);
         mIsTaskbarDragging = true;
         mActivity.onDragStart();
-        mActivity.getUiExecutor().post(() -> {
-            startInternalDrag(btv, dragPreviewProvider, dragOptions);
-            btv.setIconDisabled(true);
-            mControllers.taskbarAutohideSuspendController.updateFlag(
-                    TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING, true);
-            updateTaskbarStashState(false);
-        });
+        Runnable startInternalDragRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (mPendingStartInternalDrag != this) {
+                    return;
+                }
+                mPendingStartInternalDrag = null;
+                startInternalDrag(btv, dragPreviewProvider, dragOptions);
+                btv.setIconDisabled(true);
+                mControllers.taskbarAutohideSuspendController.updateFlag(
+                        TaskbarAutohideSuspendController.FLAG_AUTOHIDE_SUSPEND_DRAGGING, true);
+                updateTaskbarStashState(false);
+            }
+        };
+        mPendingStartInternalDrag = startInternalDragRunnable;
+        mActivity.getUiExecutor().post(startInternalDragRunnable);
         return true;
     }
 
@@ -749,6 +760,42 @@ public class TaskbarDragController extends DragController implements
     @Override
     public boolean isDragging() {
         return mIsTaskbarDragging;
+    }
+
+    @Override
+    public void cancelDrag() {
+        if (cancelPendingDrag()) {
+            return;
+        }
+        super.cancelDrag();
+    }
+
+    /**
+     * Cancels an internal drag operation that was initiated via {@link #startDragWithOptions}
+     * but has not yet executed {@link #startInternalDrag} on the UI executor.
+     *
+     * @return {@code true} if a pending drag was cancelled, {@code false} otherwise.
+     */
+    public boolean cancelPendingDrag() {
+        if (mPendingStartInternalDrag == null) {
+            return false;
+        }
+        mActivity.getUiExecutor().getHandler().removeCallbacks(mPendingStartInternalDrag);
+        mPendingStartInternalDrag = null;
+        updateIsDragging();
+        mActivity.onDragEnd();
+        Trace.endAsyncSection("TaskbarDragController.dragStartToDragEnd", INTERNAL_DRAG_COOKIE);
+        return true;
+    }
+
+    /**
+     * Handles touch events dispatched to TaskbarDragLayer.
+     */
+    public void onDragLayerDispatchTouchEvent(MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
+            cancelPendingDrag();
+        }
     }
 
     /** {@code true} if the system is currently handling the drag. */
