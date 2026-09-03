@@ -26,8 +26,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
 
 import androidx.annotation.Nullable;
+
 import com.android.launcher3.LauncherState;
-import com.android.launcher3.R;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.popup.PopupData;
 import com.android.launcher3.popup.WorkspaceLongPressOptions;
@@ -62,7 +62,7 @@ public class AccessibilityActionsView extends View implements StateListener<Laun
     public AccessibilityNodeInfo createAccessibilityNodeInfo() {
         AccessibilityNodeInfo info = super.createAccessibilityNodeInfo();
         Context context = ActivityContext.lookupContext(getContext());
-        for (PopupData item : WorkspaceLongPressOptions.getAll(context)) {
+        for (PopupData item : WorkspaceLongPressOptions.getAll(context, true)) {
             info.addAction(new AccessibilityAction(
                     item.getId(), item.getLabel().getText(context)));
         }
@@ -76,7 +76,7 @@ public class AccessibilityActionsView extends View implements StateListener<Laun
         }
         Context context = ActivityContext.lookupContext(getContext());
         ActivityContext activityContext = (ActivityContext) context;
-        for (PopupData item : WorkspaceLongPressOptions.getAll(context)) {
+        for (PopupData item : WorkspaceLongPressOptions.getAll(context, true)) {
             if (item.getId() == action) {
                 if (item.getEventId().getId() > 0) {
                     activityContext.getStatsLogManager().logger().log(item.getEventId());
