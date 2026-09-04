@@ -57,6 +57,11 @@ abstract class LauncherModelModule {
 
     @Multibinds @Named(NAMED_CUSTOM_WIDGETS) abstract fun extraCustomWidgets(): Set<CustomWidget>
 
+    @Named(NAMED_CUSTOM_WIDGETS)
+    @Binds
+    @IntoSet
+    abstract fun bindSearchCustomWidget(impl: OseCustomWidget): CustomWidget
+
     companion object {
 
         @Provides
@@ -71,11 +76,5 @@ abstract class LauncherModelModule {
         fun provideModelReloader(model: LauncherModel): ModelReloader {
             return ModelReloader { model.reloadIfActive("ModelReloader") }
         }
-
-        @Provides
-        @IntoSet
-        @Named(NAMED_CUSTOM_WIDGETS)
-        @JvmStatic
-        fun monoSearchCustomWidget(): CustomWidget = OseCustomWidget
     }
 }
