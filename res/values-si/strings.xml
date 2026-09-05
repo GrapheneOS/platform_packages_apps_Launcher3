@@ -263,10 +263,8 @@
     <string name="all_apps_work_tab_content_description" msgid="3835637212347968316">"කාර්ය යෙදුම් ටැබය"</string>
     <string name="work_profile_toggle_label" msgid="3081029915775481146">"කාර්යාල පැතිකඩ"</string>
     <string name="work_profile_edu_work_apps" msgid="7895468576497746520">"කාර්යාල යෙදුම්වලට ලාංඡන යොදා ඇති අතර ඔබගේ IT පරිපාලකට දෘශ්‍යමාන වේ"</string>
-    <!-- no translation found for work_profile_edu_desktop_title (766557020787234771) -->
-    <skip />
-    <!-- no translation found for work_profile_edu_subtext (2621188899257119115) -->
-    <skip />
+    <string name="work_profile_edu_desktop_title" msgid="766557020787234771">"ලාංඡන සහිත යෙදුම් ඔබේ සංවිධානය විසින් කළමනාකරණය කරනු ලැබේ"</string>
+    <string name="work_profile_edu_subtext" msgid="2621188899257119115">"ඔබේ IT පරිපාලකයාට මෙම යෙදුම් පිළිබඳ දෘශ්‍යතාව සහ පාලනය ඇත"</string>
     <string name="work_apps_paused_title" msgid="3040901117349444598">"කාර්යාල යෙදුම් විරාම කර ඇත"</string>
     <string name="work_apps_paused_info_body" msgid="1687828929959237477">"ඔබට ඔබේ කාර්යාල යෙදුම්වලින් දැනුම්දීම් නොලැබෙනු ඇත"</string>
     <string name="work_apps_paused_body" msgid="261634750995824906">"ඔබගේ කාර්යාල යෙදුම්වලට ඔබට දැනුම්දීම් එවීමට, ඔබගේ බැටරිය භාවිත කිරීමට හෝ ඔබගේ ස්ථානයට ප්‍රවේශ වීමට නොහැකිය"</string>

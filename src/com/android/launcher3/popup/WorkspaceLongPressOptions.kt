@@ -32,6 +32,7 @@ import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.config.FeatureFlags
+import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUpdate
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils
@@ -53,6 +54,8 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.organizer.ui.view.FolderCreatorActivity
 import com.android.launcher3.organizer.ui.view.OrganizerActivity
 import com.android.launcher3.popup.PopupCategory.SYSTEM_SHORTCUT
+import com.android.launcher3.popup.ui.StringContainer.FixedString
+import com.android.launcher3.qsb.OseDisplayInfo.loadLabel
 import com.android.launcher3.testing.TestLogging
 import com.android.launcher3.testing.shared.TestProtocol
 import com.android.launcher3.util.PackageUserKey
@@ -68,7 +71,8 @@ import com.android.launcher3.widgetpicker.datasource.WidgetCreatorAppPackageProv
 object WorkspaceLongPressOptions {
 
     @JvmStatic
-    fun getAll(ctx: Context): List<PopupData> = buildList {
+    @JvmOverloads
+    fun getAll(ctx: Context, addA11yTargets: Boolean = false): List<PopupData> = buildList {
         if (Flags.enableWidgetsSectionInOptionsMenu()) {
             addCreateCustomWidgetOption(ctx)
         }
@@ -89,6 +93,7 @@ object WorkspaceLongPressOptions {
             addSettingsOption()
             addHomeScreenFilesOptions(ctx)
         }
+        if (addA11yTargets) addOverlayTarget(ctx)
     }
 
     private fun MutableList<PopupData>.addCreateCustomWidgetOption(ctx: Context) {
@@ -257,10 +262,7 @@ object WorkspaceLongPressOptions {
 
     private fun MutableList<PopupData>.addHomeScreenFilesOptions(ctx: Context) {
         HomeScreenFilesProvider.INSTANCE[ctx].run {
-            if (ctx !is Launcher) {
-                return@run
-            }
-
+            ActivityContext.lookupContextNoThrow<Launcher>(ctx) ?: return
             if (canCreateNewFolder()) {
                 add(
                     PopupData(
@@ -362,6 +364,25 @@ object WorkspaceLongPressOptions {
                     LauncherPrefs.get(context).get(LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE)
                 LauncherPrefs.get(context)
                     .put(LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE, !currentValue)
+            }
+        )
+    }
+
+    private fun MutableList<PopupData>.addOverlayTarget(ctx: Context) {
+        val launcher = ActivityContext.lookupContextNoThrow<Launcher>(ctx) ?: return
+        if (launcher.workspace.currentPage > 0) return
+        if (!launcher.workspace.hasOverlay()) return
+        val oseLabel = ctx.appComponent.oseManager.oseInfo.value.loadLabel(ctx)
+        add(
+            PopupData(
+                R.string.scroll_to_minus_one_action,
+                R.drawable.ic_chevron_start,
+                FixedString(ctx.getString(R.string.scroll_to_minus_one_action, oseLabel)),
+                SYSTEM_SHORTCUT,
+                IGNORE,
+                HOME_SETTING_TOGGLE_TYPE,
+            ) { _, _, _ ->
+                launcher.overlayManager.openOverlay()
             }
         )
     }

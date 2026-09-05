@@ -22,6 +22,7 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -60,13 +61,17 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemCoordinates
 import com.android.launcher3.popup.PopupCategory.SYSTEM_SHORTCUT
 import com.android.launcher3.popup.WorkspaceLongPressOptions.HOME_SETTING_TOGGLE_TYPE
+import com.android.launcher3.qsb.OSEManager
+import com.android.launcher3.qsb.OSEManager.OSEInfo
 import com.android.launcher3.testutil.rule.TestRules.overrideApplicationInActivity
 import com.android.launcher3.util.ApiWrapper
 import com.android.launcher3.util.Executors
+import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.SettingsCache
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.util.rule.setFlags
+import com.android.systemui.plugins.shared.LauncherOverlayManager
 import com.android.tools.dagger.mutation.annotations.BindValue
 import com.android.tools.dagger.mutation.annotations.MutatedComponent
 import com.google.common.truth.Truth.assertWithMessage
@@ -83,7 +88,6 @@ import org.mockito.ArgumentCaptor
 import org.mockito.Mock
 import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.never
-import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
@@ -91,6 +95,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.stubbing
 import org.mockito.kotlin.whenever
@@ -102,10 +107,8 @@ import org.mockito.kotlin.whenever
 class WorkspaceLongPressOptionsTest {
 
     companion object {
-        const val APPS_OPTION_LABEL = "Apps list"
-        const val CREATE_NEW_FOLDER_OPTION_LABEL = "New folder"
-        const val PASTE_OPTION_LABEL = "Paste"
         const val TAG = "WorkspaceLongPressOptionsTest"
+        const val TEST_OSE_PKG = "com.test.ose"
     }
 
     @get:Rule val limitDevicesRule = LimitDevicesRule()
@@ -118,12 +121,16 @@ class WorkspaceLongPressOptionsTest {
     @BindValue @Mock lateinit var apiWrapper: ApiWrapper
     @BindValue @Mock lateinit var fileOperationPackageProxy: FileOperationServiceProxy
     @BindValue @Mock lateinit var homeScreenFilesProvider: HomeScreenFilesProvider
+    @BindValue @Mock lateinit var oseManager: OSEManager
+
+    private val mockOseInfo = MutableListenableRef(OSEInfo(TEST_OSE_PKG))
 
     var targetContext: Context = getInstrumentation().targetContext
 
     @Before
     fun setUp() {
         whenever(homeScreenFilesProvider.onReady()).thenReturn(CompletableFuture())
+        whenever(oseManager.oseInfo).thenReturn(mockOseInfo)
         app.initDaggerComponent(mutatedComponentBuilder())
     }
 
@@ -133,7 +140,7 @@ class WorkspaceLongPressOptionsTest {
     fun testLongPressAppsOption() {
         val allAppsStateWaiter = launcherActivity.createStateWaiter(LauncherState.ALL_APPS)
         launcherActivity.executeOnLauncher {
-            val appsOption = findOption(it, APPS_OPTION_LABEL)
+            val appsOption = findOption(it, R.string.all_apps_button_label)
             assertWithMessage("No option for apps found").that(appsOption).isNotNull()
             appsOption!!.popupAction.invoke(it, ItemInfo(), it.rootView)
         }
@@ -166,24 +173,11 @@ class WorkspaceLongPressOptionsTest {
             on { createNewFolder(any()) } doReturn CompletableFuture()
         }
 
-        // Mock workspace.
-        val workspace =
-            mock<Workspace<*>> {
-                on { currentPage } doReturn 1
-                on { getScreenIdForPageIndex(any()) } doAnswer { it.getArgument<Int>(0) }
-            }
-
-        // Mock launcher.
-        val launcher =
-            mock<Launcher> {
-                on { it.applicationContext } doReturn app
-                on { it.getString(any()) } doAnswer { app.getString(it.getArgument(0)) }
-                on { it.workspace } doReturn workspace
-                on { it.resources } doReturn app.resources
-            }
+        val launcher = createMockLauncher(currentPage = 1)
+        val ctx = launcher.wrapAroundContext()
 
         // Verify option (in-)existence and invoke if applicable.
-        val createNewFolderOption = findOption(launcher, CREATE_NEW_FOLDER_OPTION_LABEL)
+        val createNewFolderOption = findOption(ctx, R.string.create_new_folder_button_text)
         if (!expectCreateNewFolderOption) {
             assertWithMessage("Option for create new folder found")
                 .that(createNewFolderOption)
@@ -320,7 +314,7 @@ class WorkspaceLongPressOptionsTest {
             }
 
         // Verify option (in-)existence and invoke if applicable.
-        val pasteOption = findOption(launcher, PASTE_OPTION_LABEL)
+        val pasteOption = findOption(launcher, R.string.settings_paste_button_text)
         if (!expectPasteOption) {
             assertWithMessage("Option for paste found").that(pasteOption).isNull()
         } else {
@@ -413,7 +407,7 @@ class WorkspaceLongPressOptionsTest {
         FLAG_CONDO_PLANNER_JUST_OVERVIEW,
     )
     fun testAllContextMenuItemLabels_condoPlannerDisabled_justOverviewDisabled() {
-        whenever(homeScreenFilesProvider.canCreateNewFolder()).thenReturn(true)
+        doReturn(true).whenever(homeScreenFilesProvider).canCreateNewFolder()
 
         launcherActivity.executeOnLauncher { launcher ->
             val options = WorkspaceLongPressOptions.getAll(launcher)
@@ -556,8 +550,7 @@ class WorkspaceLongPressOptionsTest {
     @EnableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
     fun testNotificationDotToggle() {
         launcherActivity.executeOnLauncher { launcher ->
-            val option =
-                findOption(launcher, launcher.getString(R.string.notification_dots_service_title))
+            val option = findOption(launcher, R.string.notification_dots_service_title)
             assertWithMessage("Notification dot toggle should exist").that(option).isNotNull()
             assertEquals(R.drawable.ic_notifications_unread_filled, option!!.iconResId)
             assertEquals(R.string.notification_dots_service_title, option.id)
@@ -599,8 +592,7 @@ class WorkspaceLongPressOptionsTest {
     @EnableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
     fun testAddNewAppsToHomeScreenToggle() {
         launcherActivity.executeOnLauncher { launcher ->
-            val option =
-                findOption(launcher, launcher.getString(R.string.add_new_apps_to_home_screen))
+            val option = findOption(launcher, R.string.add_new_apps_to_home_screen)
             assertWithMessage("Add new apps toggle should exist").that(option).isNotNull()
             assertEquals(R.drawable.ic_apps, option!!.iconResId)
             assertEquals(R.string.add_new_apps_to_home_screen, option.id)
@@ -642,7 +634,7 @@ class WorkspaceLongPressOptionsTest {
     @EnableFlags(FLAG_ENABLE_PAPERCUT_HIT_CONTEXT_MENU_CHANGES)
     fun testAlwaysShowTaskbarToggle() {
         launcherActivity.executeOnLauncher { launcher ->
-            val option = findOption(launcher, launcher.getString(R.string.always_show_taskbar))
+            val option = findOption(launcher, R.string.always_show_taskbar)
             assertWithMessage("Always show taskbar toggle should exist").that(option).isNotNull()
             assertEquals(R.drawable.ic_visibility_filled, option!!.iconResId)
             assertEquals(R.string.always_show_taskbar, option.id)
@@ -680,8 +672,98 @@ class WorkspaceLongPressOptionsTest {
         }
     }
 
-    private fun findOption(launcher: Launcher, label: String): PopupData? =
-        WorkspaceLongPressOptions.getAll(launcher).find { it.label.getText(launcher) == label }
+    @Test
+    fun testLongPressOverlayTargetOption_whenA11yTargetsDisabled_optionNotAdded() {
+        val ctx = createMockLauncher(currentPage = 0, hasOverlay = true).wrapAroundContext()
+
+        val optionDefault = findOption(ctx, R.string.scroll_to_minus_one_action)
+        val optionExplicitFalse =
+            findOption(ctx, R.string.scroll_to_minus_one_action, addA11yTargets = false)
+
+        assertWithMessage("Overlay target should not be added by default")
+            .that(optionDefault)
+            .isNull()
+        assertWithMessage("Overlay target should not be added when addA11yTargets is false")
+            .that(optionExplicitFalse)
+            .isNull()
+    }
+
+    @Test
+    fun testLongPressOverlayTargetOption_whenContextNotLauncher_optionNotAdded() {
+        val option = findOption(app, R.string.scroll_to_minus_one_action, addA11yTargets = true)
+
+        assertWithMessage("Overlay target should not be added when context is not Launcher")
+            .that(option)
+            .isNull()
+    }
+
+    @Test
+    fun testLongPressOverlayTargetOption_whenCurrentPageGreaterThanZero_optionNotAdded() {
+        val ctx = createMockLauncher(currentPage = 1, hasOverlay = true).wrapAroundContext()
+
+        val option = findOption(ctx, R.string.scroll_to_minus_one_action, addA11yTargets = true)
+        assertWithMessage("Overlay target should not be added when currentPage > 0")
+            .that(option)
+            .isNull()
+    }
+
+    @Test
+    fun testLongPressOverlayTargetOption_whenNoOverlay_optionNotAdded() {
+        val ctx = createMockLauncher(currentPage = 0, hasOverlay = false).wrapAroundContext()
+
+        val option = findOption(ctx, R.string.scroll_to_minus_one_action, addA11yTargets = true)
+        assertWithMessage("Overlay target should not be added when workspace has no overlay")
+            .that(option)
+            .isNull()
+    }
+
+    @Test
+    fun testLongPressOverlayTargetOption_whenValid_optionAddedAndOpensOverlay() {
+        val mockOverlayManager = mock<LauncherOverlayManager>()
+        val launcher =
+            createMockLauncher(
+                currentPage = 0,
+                hasOverlay = true,
+                overlayManager = mockOverlayManager,
+            )
+        val ctx = launcher.wrapAroundContext()
+        val option = findOption(ctx, R.string.scroll_to_minus_one_action, addA11yTargets = true)
+
+        assertWithMessage("Overlay target option should exist").that(option).isNotNull()
+        assertEquals(R.string.scroll_to_minus_one_action, option!!.id)
+        assertEquals(R.drawable.ic_chevron_start, option.iconResId)
+        assertEquals(SYSTEM_SHORTCUT, option.category)
+        assertEquals(IGNORE, option.eventId)
+        assertEquals(HOME_SETTING_TOGGLE_TYPE, option.type)
+
+        option.popupAction.invoke(launcher, ItemInfo(), mock())
+        verify(mockOverlayManager).openOverlay()
+    }
+
+    private fun createMockLauncher(
+        currentPage: Int = 0,
+        hasOverlay: Boolean = true,
+        overlayManager: LauncherOverlayManager = mock(),
+    ): Launcher {
+        val workspace =
+            mock<Workspace<*>> {
+                on { this.currentPage } doReturn currentPage
+                on { this.hasOverlay() } doReturn hasOverlay
+                on { getScreenIdForPageIndex(any()) } doAnswer { it.getArgument<Int>(0) }
+            }
+        return mock<Launcher> {
+            on { it.applicationContext } doReturn app
+            on { it.workspace } doReturn workspace
+            on { it.resources } doReturn app.resources
+            on { it.overlayManager } doReturn overlayManager
+        }
+    }
+
+    private fun Launcher.wrapAroundContext() =
+        spy(ContextWrapper(app)) { on { it.baseContext } doReturn this@wrapAroundContext }
+
+    private fun findOption(context: Context, id: Int, addA11yTargets: Boolean = false): PopupData? =
+        WorkspaceLongPressOptions.getAll(context, addA11yTargets).find { it.id == id }
 
     private val Launcher.currentScreenId
         get() = workspace.run { getScreenIdForPageIndex(currentPage) }
