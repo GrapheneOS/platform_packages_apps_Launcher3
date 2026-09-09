@@ -75,10 +75,20 @@ class DesktopRecentsTransitionController(
                     depthController,
                     taskViewUtils,
                 ) { result ->
+                    Log.d(
+                        TAG,
+                        "launchDesktopFromRecents - desktopLaunchRunner cleared: $desktopLaunchRunner",
+                    )
                     this.desktopLaunchRunner = null
                     callback?.accept(result)
                 }
-                .also { this.desktopLaunchRunner = it }
+                .also {
+                    this.desktopLaunchRunner = it
+                    Log.d(
+                        TAG,
+                        "launchDesktopFromRecents - assigning desktopLaunchRunner: $desktopLaunchRunner",
+                    )
+                }
         val transition = RemoteTransition(animRunner, appThread, "RecentsToDesktop")
         systemUiProxy.activateDesk(
             desktopTaskView.deskId,
@@ -115,6 +125,12 @@ class DesktopRecentsTransitionController(
     /** Move task to external display from recents view */
     fun moveToExternalDisplay(taskId: Int, transitionSource: DesktopModeTransitionSource) {
         systemUiProxy.moveToExternalDisplay(taskId, transitionSource)
+    }
+
+    /** Reset the state of the controller after exiting RecentsView */
+    fun reset() {
+        Log.d(TAG, "reset - desktopLaunchRunner: $desktopLaunchRunner")
+        desktopLaunchRunner = null
     }
 
     private class RemoteDesktopLaunchTransitionRunner(
