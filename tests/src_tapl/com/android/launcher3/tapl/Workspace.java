@@ -22,6 +22,7 @@ import static android.view.KeyEvent.KEYCODE_TAB;
 import static android.view.KeyEvent.META_META_ON;
 import static android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED;
 
+import static com.android.launcher3.Flags.allAppsSurface;
 import static com.android.launcher3.tapl.BubbleBar.RES_ID_NAME_BUBBLE_BAR;
 import static com.android.launcher3.testing.shared.TestProtocol.ALL_APPS_STATE_ORDINAL;
 import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORDINAL;
@@ -146,13 +147,21 @@ public final class Workspace extends Home {
              LauncherInstrumentation.Closable c =
                      mLauncher.getContextTracker().addContextLayer("open all apps search")) {
             verifyActiveContainer();
-            mLauncher.runToState(
-                    () -> mLauncher.getDevice().pressKeyCode(KEYCODE_META_RIGHT),
-                    ALL_APPS_STATE_ORDINAL,
-                    "pressing keyboard shortcut");
-            try (LauncherInstrumentation.Closable c1 =
-                         mLauncher.getContextTracker().addContextLayer("pressed meta key")) {
-                return new HomeAllApps(mLauncher);
+            if (allAppsSurface()) {
+                mLauncher.getDevice().pressKeyCode(KEYCODE_META_RIGHT);
+                try (LauncherInstrumentation.Closable c1 =
+                             mLauncher.getContextTracker().addContextLayer("pressed meta key")) {
+                    return new HomeAllApps(mLauncher);
+                }
+            } else {
+                mLauncher.runToState(
+                        () -> mLauncher.getDevice().pressKeyCode(KEYCODE_META_RIGHT),
+                        ALL_APPS_STATE_ORDINAL,
+                        "pressing keyboard shortcut");
+                try (LauncherInstrumentation.Closable c1 =
+                             mLauncher.getContextTracker().addContextLayer("pressed meta key")) {
+                    return new HomeAllApps(mLauncher);
+                }
             }
         }
     }

@@ -703,7 +703,8 @@ public class LauncherTaskbarUIController extends TaskbarUIController {
 
     @Override
     protected void toggleAllApps(boolean focusSearch) {
-        final boolean canToggleHomeAllApps = isLauncherResumed()
+        final boolean canToggleHomeAllApps = !Flags.allAppsSurface()
+                && isLauncherResumed()
                 && !mTaskbarLauncherStateController.isInOverviewUi()
                 && isLauncherTopResumedActivity();
         if (canToggleHomeAllApps) {

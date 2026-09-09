@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.tapl;
 
+import static com.android.launcher3.Flags.allAppsSurface;
 import static com.android.launcher3.testing.shared.TestProtocol.NORMAL_STATE_ORDINAL;
 
 import androidx.annotation.NonNull;
@@ -136,6 +137,10 @@ public final class HomeAllApps extends AllApps {
 
     @Override
     protected void pressMetaKey() {
+        if (allAppsSurface()) {
+            super.pressMetaKey();
+            return;
+        }
         mLauncher.runToState(
                 () -> super.pressMetaKey(),
                 NORMAL_STATE_ORDINAL,

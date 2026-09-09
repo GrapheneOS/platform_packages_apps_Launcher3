@@ -889,11 +889,19 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                         || it instanceof DesktopTask)
                 .toList();
 
-        mNumbersOfTaskbarIconsOverflowing = Math.max(
-                (hotseatItemInfos.length + recentTasks.size() + NUM_ALWAYS_VISIBLE_TASKBAR_ICONS)
-                        - mMaxNumIcons, 0);
-        mIgnoreTaskbarIconCount = getIgnoreCountForTaskbarIcons(recentTasks.size(),
-                hotseatItemInfos.length);
+        mNumbersOfTaskbarIconsOverflowing =
+            Math.max(0,
+                hotseatItemInfos.length
+                + recentTasks.size()
+                + handoffSuggestions.size()
+                + NUM_ALWAYS_VISIBLE_TASKBAR_ICONS
+                + (mShowRemoteAppsButton ? 1 : 0)
+                - mMaxNumIcons);
+
+        mIgnoreTaskbarIconCount = getIgnoreCountForTaskbarIcons(
+                recentTasks.size(),
+                hotseatItemInfos.length,
+                handoffSuggestions.size());
 
         if (enableTaskbarIconContainer()) {
             updateItemsWithIconContainers(hotseatItemInfos, recentTasks, handoffSuggestions,
@@ -1007,10 +1015,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
     }
 
-    /**
-     * Calculate how many icon we need to not show in Taskbar that are present in hotseat.
-     */
-    private int getIgnoreCountForTaskbarIcons(int recentsIcons, int hotseatIcons) {
+    /** Calculate how many icon we need to not show in Taskbar that are present in hotseat. */
+    private int getIgnoreCountForTaskbarIcons(
+            int recentsIcons, int hotseatIcons, int handoffSuggestionsIcons) {
         if (TaskbarPopupController.canPinAppsOverflow()) {
             return 0;
         }
@@ -1018,14 +1025,22 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         // Add icon for all apps and divider line.
         int icons = 2;
 
+        if (mShowRemoteAppsButton) {
+            icons += 1;
+        }
+
         int effectiveRecentIconsCount =
                 ENABLE_TASKBAR_OVERFLOW.isTrue() && mActivityContext.isTaskbarShowingDesktopTasks()
                         ? Math.min(recentsIcons, 1)
                         : recentsIcons;
+
+        int effectiveIconsCount =
+                icons + effectiveRecentIconsCount + hotseatIcons + handoffSuggestionsIcons;
+
         return Math.min(
                 // Ensure at least one hotseat icon is left.
                 Math.max(hotseatIcons, 1) - 1,
-                Math.max(0, icons + effectiveRecentIconsCount + hotseatIcons - mMaxNumIcons));
+                Math.max(0, effectiveIconsCount - mMaxNumIcons));
     }
 
     private void updateHotseatItems(ItemInfo[] hotseatItemInfos, boolean forceUpdate) {
