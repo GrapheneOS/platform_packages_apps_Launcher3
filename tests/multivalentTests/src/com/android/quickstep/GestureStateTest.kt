@@ -45,6 +45,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.stub
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -84,6 +86,29 @@ class GestureStateTest {
         whenever(componentObserver.overviewIntent)
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(containerInterface.createdContainer).thenReturn(mock<QuickstepLauncher>())
+
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.updateRunningTask(runningTask)
+
+        assertThat(gestureState.useSyntheticRecentsTransition()).isTrue()
+    }
+
+    @Test
+    fun useSyntheticTransitionOverWidgetPicker() {
+        // Widget picker have QuickstepWidgetPickerActivity as topActivity, but NexusLauncher as
+        // baseActivity
+        runningTask.stub {
+            on { legacyBaseTask } doReturn
+                    newTaskInfo(1, SYSTEM_HOME_COMPONENT).apply {
+                        topActivity = WIDGET_PICKER_COMPONENT
+                    }
+        }
+        componentObserver.stub {
+            on { getHomeIntent(DISPLAY_ID) } doReturn
+                    Intent().apply { component = SYSTEM_HOME_COMPONENT }
+            on { overviewIntent } doReturn Intent().apply { component = SYSTEM_HOME_COMPONENT }
+        }
+        containerInterface.stub { on { createdContainer } doReturn mock<QuickstepLauncher>() }
 
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.updateRunningTask(runningTask)
@@ -300,6 +325,11 @@ class GestureStateTest {
             ComponentName(
                 "com.android.quickstep",
                 "com.android.launcher3.uioverrides.QuickstepLauncher",
+            )
+        val WIDGET_PICKER_COMPONENT =
+            ComponentName(
+                "com.android.quickstep",
+                "com.android.launcher3.QuickstepWidgetPickerActivity",
             )
         val THIRD_PARTY_HOME_COMPONENT =
             ComponentName("com.example.launcher", "com.example.abc.LauncherActivity")

@@ -410,9 +410,9 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
      * already over the same home.
      */
     public boolean useSyntheticRecentsTransition() {
-        ComponentName topRunningActivity = mRunningTask.getLegacyBaseTask() != null
-                ? mRunningTask.getLegacyBaseTask().topActivity : null;
-        return Objects.equals(topRunningActivity, getLaunchIntent().getComponent());
+        ComponentName baseRunningActivity = mRunningTask.getLegacyBaseTask() != null
+                ? mRunningTask.getLegacyBaseTask().baseActivity : null;
+        return Objects.equals(baseRunningActivity, getLaunchIntent().getComponent());
     }
 
     /**
