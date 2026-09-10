@@ -88,7 +88,10 @@ fun <T> DialogScope.DialogView(viewModel: T) where T : DialogViewModel<T> {
                             modifier = Modifier.testTag(NEUTRAL_BUTTON_TAG),
                             onClick = { dismiss() },
                         ) {
-                            Text(text = viewModel.neutralButton!!)
+                            Text(
+                                text = viewModel.neutralButton,
+                                style = DialogTheme.typography.labelLarge,
+                            )
                         }
                     }
 
@@ -112,7 +115,10 @@ fun <T> DialogScope.DialogView(viewModel: T) where T : DialogViewModel<T> {
                                 }
                             },
                         ) {
-                            Text(text = viewModel.positiveButton!!)
+                            Text(
+                                text = viewModel.positiveButton,
+                                style = DialogTheme.typography.labelLarge,
+                            )
                         }
                     }
                 }

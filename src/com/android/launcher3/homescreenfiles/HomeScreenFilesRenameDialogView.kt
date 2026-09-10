@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.launcher3.R
 import com.android.launcher3.views.DialogScope
+import com.android.launcher3.views.DialogTheme
 
 // TODO(b/493665827): Add test coverage.
 /** Composable which renders the content view for the home screen files rename dialog. */
@@ -91,6 +92,7 @@ fun DialogScope.HomeScreenFilesRenameDialogView(viewModel: HomeScreenFilesRename
                 Text(stringResource(textFieldSupportingTextResId))
             }
         },
+        textStyle = DialogTheme.typography.bodyLarge,
         trailingIcon = {
             IconButton(
                 modifier = Modifier.testTag(CLEAR_BUTTON_TAG).pointerHoverIcon(PointerIcon.Default),
