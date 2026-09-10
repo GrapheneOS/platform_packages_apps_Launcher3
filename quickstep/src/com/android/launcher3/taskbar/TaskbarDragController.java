@@ -39,7 +39,9 @@ import android.annotation.NonNull;
 import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.ClipDescription;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.ShortcutInfo;
 import android.content.res.Resources;
@@ -96,6 +98,7 @@ import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.ObjectWrapper;
+import com.android.launcher3.util.PackageManagerHelper;
 import com.android.launcher3.views.BubbleTextHolder;
 import com.android.quickstep.util.LogUtils;
 import com.android.quickstep.util.MultiValueUpdateListener;
@@ -106,7 +109,6 @@ import com.android.wm.shell.shared.draganddrop.DragAndDropConstants;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -565,10 +567,9 @@ public class TaskbarDragController extends DragController implements
                                     /* options= */ null,
                                     item.user));
                 } else {
-                    intent.putExtra(ClipDescription.EXTRA_PENDING_INTENT,
-                            launcherApps.getMainActivityLaunchIntent(
-                                    item.getIntent().getComponent(),
-                                    null, item.user));
+                    PendingIntent pi = getMainActivityLaunchIntent(
+                            item.getIntent().getComponent(), item.user);
+                    if (pi != null) intent.putExtra(ClipDescription.EXTRA_PENDING_INTENT, pi);
                 }
                 intent.putExtra(Intent.EXTRA_USER, item.user);
             }
@@ -599,14 +600,9 @@ public class TaskbarDragController extends DragController implements
                 Intent systemDragIntent = new Intent()
                         .putExtra(Intent.EXTRA_TASK_ID, task.key.id)
                         .putExtra(Intent.EXTRA_USER, userHandle);
-                Optional.ofNullable(task.key.getComponent())
-                        .or(() -> Optional.ofNullable(item)
-                                .map(ItemInfo::getIntent)
-                                .map(Intent::getComponent))
-                        .ifPresent(component -> systemDragIntent.putExtra(
-                                ClipDescription.EXTRA_PENDING_INTENT,
-                                mActivity.getSystemService(LauncherApps.class)
-                                        .getMainActivityLaunchIntent(component, null, userHandle)));
+                PendingIntent pi = getMainActivityLaunchIntent(
+                        getComponentForSingleTask(singleTask, userHandle), userHandle);
+                if (pi != null) systemDragIntent.putExtra(ClipDescription.EXTRA_PENDING_INTENT, pi);
                 intent = systemDragIntent;
             }
         } else {
@@ -651,6 +647,32 @@ public class TaskbarDragController extends DragController implements
         // Wait to close until after system drag has started, if applicable.
         AbstractFloatingView.closeAllOpenViewsExcept(mActivity, TYPE_TASKBAR_OVERFLOW);
         return true;
+    }
+
+    @VisibleForTesting
+    @Nullable
+    ComponentName getComponentForSingleTask(
+            @NonNull SingleTask singleTask, @NonNull UserHandle userHandle) {
+        String pkg = singleTask.getTask().key.getPackageName();
+        if (pkg == null) return null;
+        LauncherActivityInfo info = PackageManagerHelper.INSTANCE.get(mActivity)
+                .getAppLaunchInfo(pkg, userHandle);
+        return info != null ? info.getComponentName() : null;
+    }
+
+    @VisibleForTesting
+    @Nullable
+    PendingIntent getMainActivityLaunchIntent(
+            @Nullable ComponentName component, @NonNull UserHandle user) {
+        if (component == null) return null;
+        try {
+            return mActivity.getSystemService(LauncherApps.class)
+                    .getMainActivityLaunchIntent(component, null, user);
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to get main activity launch intent for "
+                    + component.toShortString() + ": " + e.getMessage());
+            return null;
+        }
     }
 
     private void onSystemDragStarted(boolean taskbarIsViableTarget) {
