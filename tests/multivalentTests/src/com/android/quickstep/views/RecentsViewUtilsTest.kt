@@ -82,6 +82,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -510,6 +511,53 @@ class RecentsViewUtilsTest {
         doReturn(false).whenever(recentsView).isGestureAnimationOngoing
 
         assertThat(utils.isInteractive()).isFalse()
+    }
+
+    @Test
+    fun isInteractive_returnsTrueWhenNoTaskLaunching() {
+        val stateManager =
+            mock<StateManager<RecentsState, RecentsSurfaceManager>> {
+                on { state } doReturn DEFAULT
+            }
+        recentsView.stub {
+            on { getStateManager() } doReturn stateManager
+            on { isGestureAnimationOngoing } doReturn false
+        }
+
+        assertThat(utils.isInteractive()).isTrue()
+    }
+
+    @Test
+    fun isInteractive_returnsFalseWhenTaskLaunching() {
+        val stateManager =
+            mock<StateManager<RecentsState, RecentsSurfaceManager>> {
+                on { state } doReturn DEFAULT
+            }
+        recentsView.stub {
+            on { getStateManager() } doReturn stateManager
+            on { isGestureAnimationOngoing } doReturn false
+        }
+
+        utils.launchingTaskView = mock<TaskView>()
+        assertThat(utils.isInteractive()).isFalse()
+    }
+
+    @Test
+    fun isInteractive_returnsTrueWhenTaskLaunchFinished() {
+        val stateManager =
+            mock<StateManager<RecentsState, RecentsSurfaceManager>> {
+                on { state } doReturn DEFAULT
+            }
+        recentsView.stub {
+            on { getStateManager() } doReturn stateManager
+            on { isGestureAnimationOngoing } doReturn false
+        }
+
+        utils.launchingTaskView = mock<TaskView>()
+        assertThat(utils.isInteractive()).isFalse()
+
+        utils.launchingTaskView = null
+        assertThat(utils.isInteractive()).isTrue()
     }
 
     @Test

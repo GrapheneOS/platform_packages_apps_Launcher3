@@ -2569,6 +2569,9 @@ public abstract class RecentsView<
         }
 
         mUtils.setLaunchingTaskView(null);
+        if (mDesktopRecentsTransitionController != null) {
+            mDesktopRecentsTransitionController.reset();
+        }
 
         // These are relatively expensive and don't need to be done this frame (RecentsView isn't
         // visible anyway), so defer by a frame to get off the critical path, e.g. app to home.

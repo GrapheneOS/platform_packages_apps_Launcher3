@@ -129,7 +129,7 @@ public class NavBarToHomeTouchController implements TouchController,
         }
         if (mStartState.isInOverview()) {
             RecentsView recentsView = mLauncher.getOverviewPanel();
-            if (isTrackpadMotionEvent(ev) && recentsView.hasOngoingTaskViewLaunch()) {
+            if (isTrackpadMotionEvent(ev) && !recentsView.isInteractive()) {
                 return false;
             }
             return true;
