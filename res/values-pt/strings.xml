@@ -190,7 +190,7 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"Para mostrar pontos de notificação, ative as notificações de app para <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Alterar configurações"</string>
     <string name="notification_dots_service_title" msgid="2373758745165121567">"Ponto de notificação no ícone do app"</string>
-    <string name="search_bar_settings" msgid="1566929945994276459">"Configurações da barra de pesquisa"</string>
+    <string name="search_bar_settings" msgid="1566929945994276459">"Conf. da barra de pesquisa"</string>
     <string name="search_bar_customize" msgid="2012819771443648692">"Personalizar barra de pesquisa"</string>
     <string name="title_show_search_bar" msgid="742968698681995986">"Mostrar barra de pesquisa"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"Na parte de baixo da tela inicial"</string>
