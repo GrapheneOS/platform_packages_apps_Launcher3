@@ -176,6 +176,7 @@
     <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"सारेर फुल स्क्रिनमा लैजानुहोस्"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"खोज्न सर्कल बनाउनुहोस्"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> एप पज गरिएको छ"</string>
+    <string name="scroll_to_minus_one_action" msgid="5747889343646649247">"<xliff:g id="APP_NAME">%1$s</xliff:g> एप देखाउन स्क्रोल गर्नुहोस्"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"एप जनाउने आइकन"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"एपको शीर्षक"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"बन्द गर्नुहोस्"</string>

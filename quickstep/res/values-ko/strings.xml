@@ -176,6 +176,7 @@
     <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"전체 화면으로 이동"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"서클 투 서치"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱이 일시중지되었습니다."</string>
+    <string name="scroll_to_minus_one_action" msgid="5747889343646649247">"스크롤하여 <xliff:g id="APP_NAME">%1$s</xliff:g> 앱 표시"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"앱 아이콘"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"앱 제목"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"닫기"</string>
