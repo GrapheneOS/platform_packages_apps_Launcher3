@@ -19,8 +19,8 @@ package com.android.quickstep
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.Configuration
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.RemoteAnimationTarget
@@ -30,11 +30,11 @@ import androidx.test.filters.SmallTest
 import com.android.launcher3.Flags
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.TaskKeyUtil.createTaskKey
+import com.android.quickstep.GestureState.GestureEndTarget
+import com.android.quickstep.GestureState.TrackpadGestureType
 import com.android.quickstep.TopTaskTracker.CachedTaskInfo
 import com.android.quickstep.util.DesktopTask
 import com.android.quickstep.util.FakeTaskFactory.newTaskInfo
-import com.android.quickstep.GestureState.GestureEndTarget
-import com.android.quickstep.GestureState.TrackpadGestureType
 import com.android.quickstep.util.SingleTask
 import com.android.quickstep.window.RecentsSurfaceManager
 import com.android.systemui.shared.recents.model.Task
@@ -45,6 +45,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.stub
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -84,6 +86,29 @@ class GestureStateTest {
         whenever(componentObserver.overviewIntent)
             .thenReturn(Intent().apply { component = SYSTEM_HOME_COMPONENT })
         whenever(containerInterface.createdContainer).thenReturn(mock<QuickstepLauncher>())
+
+        val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
+        gestureState.updateRunningTask(runningTask)
+
+        assertThat(gestureState.useSyntheticRecentsTransition()).isTrue()
+    }
+
+    @Test
+    fun useSyntheticTransitionOverWidgetPicker() {
+        // Widget picker have QuickstepWidgetPickerActivity as topActivity, but NexusLauncher as
+        // baseActivity
+        runningTask.stub {
+            on { legacyBaseTask } doReturn
+                    newTaskInfo(1, SYSTEM_HOME_COMPONENT).apply {
+                        topActivity = WIDGET_PICKER_COMPONENT
+                    }
+        }
+        componentObserver.stub {
+            on { getHomeIntent(DISPLAY_ID) } doReturn
+                    Intent().apply { component = SYSTEM_HOME_COMPONENT }
+            on { overviewIntent } doReturn Intent().apply { component = SYSTEM_HOME_COMPONENT }
+        }
+        containerInterface.stub { on { createdContainer } doReturn mock<QuickstepLauncher>() }
 
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.updateRunningTask(runningTask)
@@ -176,7 +201,6 @@ class GestureStateTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_EMPTY_DESK_LAUNCH)
     fun getLastStartedTasksPredicate_desktopWallpaperActivity_lastStartedTasksIsSingle() {
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.lastStartedTasks = SingleTask(Task(createTaskKey(/* taskId= */ 1)))
@@ -190,7 +214,6 @@ class GestureStateTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_EMPTY_DESK_LAUNCH)
     fun getLastStartedTasksPredicate_desktopWallpaperActivity_lastStartedTasksIsDesktop() {
         val gestureState = GestureState(componentObserver, DISPLAY_ID, GESTURE_ID)
         gestureState.lastStartedTasks =
@@ -302,6 +325,11 @@ class GestureStateTest {
             ComponentName(
                 "com.android.quickstep",
                 "com.android.launcher3.uioverrides.QuickstepLauncher",
+            )
+        val WIDGET_PICKER_COMPONENT =
+            ComponentName(
+                "com.android.quickstep",
+                "com.android.launcher3.QuickstepWidgetPickerActivity",
             )
         val THIRD_PARTY_HOME_COMPONENT =
             ComponentName("com.example.launcher", "com.example.abc.LauncherActivity")

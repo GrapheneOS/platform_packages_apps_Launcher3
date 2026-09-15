@@ -20,7 +20,6 @@ import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.launcher3.MotionEventsUtils.isTrackpadFourFingerSwipe;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadThreeFingerSwipe;
-import static com.android.launcher3.OverviewFlags.refactorEmptyDeskLaunch;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_ALLAPPS;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_BACKGROUND;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_HOME;
@@ -411,9 +410,9 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
      * already over the same home.
      */
     public boolean useSyntheticRecentsTransition() {
-        ComponentName topRunningActivity = mRunningTask.getLegacyBaseTask() != null
-                ? mRunningTask.getLegacyBaseTask().topActivity : null;
-        return Objects.equals(topRunningActivity, getLaunchIntent().getComponent());
+        ComponentName baseRunningActivity = mRunningTask.getLegacyBaseTask() != null
+                ? mRunningTask.getLegacyBaseTask().baseActivity : null;
+        return Objects.equals(baseRunningActivity, getLaunchIntent().getComponent());
     }
 
     /**
@@ -662,8 +661,7 @@ public class GestureState implements RecentsAnimationCallbacks.RecentsAnimationL
         if (mLastStartedTasks == null) {
             return false;
         }
-        if (refactorEmptyDeskLaunch()
-                && mLastStartedTasks instanceof DesktopTask
+        if (mLastStartedTasks instanceof DesktopTask
                 && isDesktopWallpaperTask(targetCompat.taskInfo)) {
             return true;
         }

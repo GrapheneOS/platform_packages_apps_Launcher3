@@ -190,7 +190,7 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"Để hiển thị Dấu chấm thông báo, hãy bật thông báo ứng dụng cho <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Thay đổi cài đặt"</string>
     <string name="notification_dots_service_title" msgid="2373758745165121567">"Dấu chấm thông báo trên biểu tượng ứng dụng"</string>
-    <string name="search_bar_settings" msgid="1566929945994276459">"Chế độ cài đặt thanh tìm kiếm"</string>
+    <string name="search_bar_settings" msgid="1566929945994276459">"Cài đặt thanh tìm kiếm"</string>
     <string name="search_bar_customize" msgid="2012819771443648692">"Tuỳ chỉnh thanh tìm kiếm"</string>
     <string name="title_show_search_bar" msgid="742968698681995986">"Hiện thanh tìm kiếm"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"Ở cuối màn hình chính"</string>

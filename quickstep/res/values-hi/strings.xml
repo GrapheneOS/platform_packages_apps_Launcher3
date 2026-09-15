@@ -176,6 +176,7 @@
     <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"फ़ुलस्क्रीन में खोलें"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"सर्कल बनाकर ढूंढें"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> ऐप्लिकेशन के इस्तेमाल पर कुछ समय के लिए रोक लगा दी गई है"</string>
+    <string name="scroll_to_minus_one_action" msgid="5747889343646649247">"<xliff:g id="APP_NAME">%1$s</xliff:g> ऐप्लिकेशन देखने के लिए स्क्रोल करें"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"ऐप्लिकेशन आइकॉन"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"ऐप्लिकेशन का नाम"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"बंद करें"</string>

@@ -176,6 +176,7 @@
     <string name="bubble_bar_action_move_to_fullscreen" msgid="8399608430372421663">"Siirrä koko näytölle"</string>
     <string name="search_gesture_feature_title" msgid="1294044108313175306">"Circle to Search"</string>
     <string name="ose_pkg_suspended_toast_hint" msgid="4025972702179287797">"<xliff:g id="APP_NAME">%1$s</xliff:g> sovellus on keskeytetty"</string>
+    <string name="scroll_to_minus_one_action" msgid="5747889343646649247">"Vieritä <xliff:g id="APP_NAME">%1$s</xliff:g> näkyviin"</string>
     <string name="header_app_icon_description" msgid="2184625881433608027">"Sovelluskuvake"</string>
     <string name="header_default_app_title" msgid="8308052350689531566">"Sovelluksen nimi"</string>
     <string name="header_close_icon_description" msgid="9216416109255777643">"Sulje"</string>

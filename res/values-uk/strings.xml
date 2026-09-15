@@ -190,7 +190,7 @@
     <string name="msg_missing_notification_access" msgid="281113995110910548">"Щоб показувати значки сповіщень, увімкніть сповіщення в додатку <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Змінити налаштування"</string>
     <string name="notification_dots_service_title" msgid="2373758745165121567">"Сповіщення на значках додатків"</string>
-    <string name="search_bar_settings" msgid="1566929945994276459">"Налаштування рядка пошуку"</string>
+    <string name="search_bar_settings" msgid="1566929945994276459">"Параметри рядка пошуку"</string>
     <string name="search_bar_customize" msgid="2012819771443648692">"Налаштувати рядок пошуку"</string>
     <string name="title_show_search_bar" msgid="742968698681995986">"Показати рядок пошуку"</string>
     <string name="subtitle_show_search_bar" msgid="4879536730195711936">"Унизу головного екрана"</string>

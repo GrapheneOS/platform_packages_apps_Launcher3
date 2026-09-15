@@ -25,7 +25,6 @@ import android.window.IRemoteTransitionFinishedCallback
 import android.window.RemoteTransition
 import android.window.RemoteTransitionStub
 import android.window.TransitionInfo
-import com.android.launcher3.OverviewFlags.refactorEmptyDeskLaunch
 import com.android.launcher3.statehandlers.DepthController
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
@@ -152,9 +151,7 @@ class DesktopRecentsTransitionController(
             // When transition is consumed, we only need to run animation in case there are
             // no RemoteAnimationTargets, otherwise it'll be animated via
             // RecentsView.launchSideTaskInLiveTileMode called from onTasksAppeared.
-            val runLaunchAnimation =
-                if (refactorEmptyDeskLaunch()) desktopTaskView.areAllTasksMinimized() else aborted
-            if (runLaunchAnimation) {
+            if (desktopTaskView.areAllTasksMinimized()) {
                 Log.d(
                     TAG,
                     "onTransitionConsumed - runDeskLaunchAnimationOnMain: ${desktopTaskView.groupTask}, runner: $this",
