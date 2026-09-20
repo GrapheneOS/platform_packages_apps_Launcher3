@@ -50,6 +50,7 @@ import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.statemanager.StateManager;
+import com.android.launcher3.taskbar.TaskbarInteractor;
 import com.android.launcher3.touch.SingleAxisSwipeDetector;
 import com.android.launcher3.util.TouchController;
 import com.android.quickstep.SystemUiProxy;
@@ -114,6 +115,11 @@ public class NavBarToHomeTouchController implements TouchController,
             return false;
         }
 
+        if (mLauncher.getTaskbarInteractor() instanceof TaskbarInteractor taskbarInteractor
+                && taskbarInteractor.isDraggingItem()) {
+            return false;
+        }
+
         onControllerTouchEvent(ev);
         return mSwipeDetector.isDraggingOrSettling();
     }
@@ -130,6 +136,10 @@ public class NavBarToHomeTouchController implements TouchController,
         if (mStartState.isInOverview()) {
             RecentsView recentsView = mLauncher.getOverviewPanel();
             if (isTrackpadMotionEvent(ev) && !recentsView.isInteractive()) {
+                return false;
+            }
+            if (mLauncher.getTaskbarInteractor() instanceof TaskbarInteractor taskbarInteractor
+                    && taskbarInteractor.isDraggingItem()) {
                 return false;
             }
             return true;

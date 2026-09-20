@@ -24,7 +24,12 @@ import android.content.pm.LauncherApps
 import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
+import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.BubbleTextView
+import com.android.launcher3.taskbar.TaskbarControllerTestUtil.runOnTaskbarUiThreadSync
+import com.android.launcher3.taskbar.TaskbarControllerTestUtil.waitForIdleSync
+import com.android.launcher3.taskbar.TaskbarViewTestUtil.createHotseatWorkspaceItem
 import com.android.launcher3.taskbar.TaskbarViewTestUtil.createTask
 import com.android.launcher3.taskbar.rules.TaskbarUnitTestRule
 import com.android.launcher3.taskbar.rules.TaskbarWindowSandboxContext
@@ -47,6 +52,7 @@ class TaskbarDragControllerTest {
     @get:Rule(order = 0) val context = TaskbarWindowSandboxContext.create()
     @get:Rule(order = 1) val taskbarUnitTestRule = TaskbarUnitTestRule(context)
 
+    private val activityContext by taskbarUnitTestRule::activityContext
     private val dragController by taskbarUnitTestRule.delegate { it.taskbarDragController }
 
     private val userHandle = Process.myUserHandle()
@@ -135,5 +141,121 @@ class TaskbarDragControllerTest {
     fun getMainActivityLaunchIntent_whenComponentNull_returnsNull() {
         val result = dragController.getMainActivityLaunchIntent(null, userHandle)
         assertThat(result).isNull()
+    }
+
+    private fun createIconView(): BubbleTextView {
+        val itemInfo = createHotseatWorkspaceItem()
+        return BubbleTextView(activityContext).apply { tag = itemInfo }
+    }
+
+    @Test
+    fun startDrag_cancelledBeforeInternalDrag_abortsAndDoesNotStartInternalDrag() {
+        val iconView = createIconView()
+        runOnTaskbarUiThreadSync {
+            dragController.startDragWithMouse(iconView)
+            assertThat(dragController.isDragging).isTrue()
+
+            val cancelled = dragController.cancelPendingDrag()
+            assertThat(cancelled).isTrue()
+            assertThat(dragController.isDragging).isFalse()
+        }
+
+        activityContext.uiExecutor.waitForIdleSync()
+
+        assertThat(dragController.isDragging).isFalse()
+    }
+
+    @Test
+    fun cancelPendingDrag_whenNoPendingDrag_returnsFalse() {
+        runOnTaskbarUiThreadSync { assertThat(dragController.cancelPendingDrag()).isFalse() }
+    }
+
+    @Test
+    fun cancelPendingDrag_calledMultipleTimes_onlyCancelsOnce() {
+        val iconView = createIconView()
+        runOnTaskbarUiThreadSync {
+            dragController.startDragWithMouse(iconView)
+            assertThat(dragController.cancelPendingDrag()).isTrue()
+            assertThat(dragController.cancelPendingDrag()).isFalse()
+        }
+    }
+
+    @Test
+    fun onDragLayerDispatchTouchEvent_actionCancel_abortsPendingDrag() {
+        val iconView = createIconView()
+        runOnTaskbarUiThreadSync {
+            dragController.startDragWithMouse(iconView)
+            assertThat(dragController.isDragging).isTrue()
+
+            val cancelEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+            dragController.onDragLayerDispatchTouchEvent(cancelEvent)
+            cancelEvent.recycle()
+
+            assertThat(dragController.isDragging).isFalse()
+            assertThat(dragController.cancelPendingDrag()).isFalse()
+        }
+    }
+
+    @Test
+    fun onDragLayerDispatchTouchEvent_actionUp_abortsPendingDrag() {
+        val iconView = createIconView()
+        runOnTaskbarUiThreadSync {
+            dragController.startDragWithMouse(iconView)
+            assertThat(dragController.isDragging).isTrue()
+
+            val upEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_UP, 0f, 0f, 0)
+            dragController.onDragLayerDispatchTouchEvent(upEvent)
+            upEvent.recycle()
+
+            assertThat(dragController.isDragging).isFalse()
+            assertThat(dragController.cancelPendingDrag()).isFalse()
+        }
+    }
+
+    @Test
+    fun onDragLayerDispatchTouchEvent_actionMove_doesNotAbortPendingDrag() {
+        val iconView = createIconView()
+        runOnTaskbarUiThreadSync {
+            dragController.startDragWithMouse(iconView)
+            assertThat(dragController.isDragging).isTrue()
+
+            val moveEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_MOVE, 0f, 0f, 0)
+            dragController.onDragLayerDispatchTouchEvent(moveEvent)
+            moveEvent.recycle()
+
+            assertThat(dragController.isDragging).isTrue()
+            assertThat(dragController.cancelPendingDrag()).isTrue()
+        }
+    }
+
+    @Test
+    fun cancelDrag_whenDragPendingStart_interceptsAndBypassesSuperCancelDrag() {
+        val iconView = createIconView()
+        runOnTaskbarUiThreadSync {
+            dragController.startDragWithMouse(iconView)
+            assertThat(dragController.isDragging).isTrue()
+
+            dragController.cancelDrag()
+
+            assertThat(dragController.isDragging).isFalse()
+            assertThat(dragController.cancelPendingDrag()).isFalse()
+        }
+
+        activityContext.uiExecutor.waitForIdleSync()
+        assertThat(dragController.isDragging).isFalse()
+    }
+
+    @Test
+    fun onDestroy_cancelsPendingDrag() {
+        val iconView = createIconView()
+        runOnTaskbarUiThreadSync {
+            dragController.startDragWithMouse(iconView)
+            assertThat(dragController.isDragging).isTrue()
+
+            dragController.onDestroy()
+
+            assertThat(dragController.isDragging).isFalse()
+            assertThat(dragController.cancelPendingDrag()).isFalse()
+        }
     }
 }
