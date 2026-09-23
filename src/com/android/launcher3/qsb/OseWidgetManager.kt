@@ -181,6 +181,7 @@ constructor(
                 info.pkg
             } else {
                 // When defaultSearchPackage is disabled oseInfo pkg is null.
+                widgetHost.setActiveWidget(INVALID_APPWIDGET_ID, null)
                 dispatchNullValues()
                 return
             }
