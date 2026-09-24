@@ -288,7 +288,7 @@
     <string name="ps_app_label_override" msgid="6876160706011676804">"जोड़ें"</string>
     <string name="ps_add_button_content_description" msgid="3254274107740952556">"प्राइवेट स्पेस में ऐप्लिकेशन इंस्टॉल करें"</string>
     <string name="ps_app_content_description" msgid="1129133475892816226">"प्राइवेट स्पेस में फ़ाइलें और अन्य चीज़ें जोड़ें"</string>
-    <string name="circle_shape_title" msgid="3582075061179674565">"गोलाकार आइकॉन"</string>
+    <string name="circle_shape_title" msgid="3582075061179674565">"सर्कल"</string>
     <string name="square_shape_title" msgid="3085320803149569308">"स्क्वेयर"</string>
     <string name="four_sided_cookie_shape_title" msgid="3275212586290522151">"चार किनारों वाली कुकी"</string>
     <string name="seven_sided_cookie_shape_title" msgid="4862560582029671668">"सात किनारों वाली कुकी"</string>
