@@ -108,9 +108,9 @@
     <string name="enable_app_lock" msgid="5606772593969266718">"App lock"</string>
     <string name="disable_app_lock" msgid="2252606435270354961">"Remove app lock"</string>
     <string name="widget_settings" msgid="5280157748464495511">"Settings"</string>
-    <string name="add_to_taskbar" msgid="1442306985857150792">"Add to taskbar"</string>
-    <string name="remove_from_taskbar" msgid="5817026706030273018">"Remove from taskbar"</string>
-    <string name="no_room_in_taskbar" msgid="6885243748717395469">"No room in the taskbar"</string>
+    <string name="add_to_taskbar" msgid="1442306985857150792">"Add to Taskbar"</string>
+    <string name="remove_from_taskbar" msgid="5817026706030273018">"Remove from Taskbar"</string>
+    <string name="no_room_in_taskbar" msgid="6885243748717395469">"No room in the Taskbar"</string>
     <string name="app_added_to_taskbar" msgid="6348755169793615171">"App added to Taskbar"</string>
     <string name="app_removed_from_taskbar" msgid="3471754847898675396">"App removed from Taskbar"</string>
     <string name="remove_system_shortcut_label" msgid="3991201411148073972">"Remove"</string>
