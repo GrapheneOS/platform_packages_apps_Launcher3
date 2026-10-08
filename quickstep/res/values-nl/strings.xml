@@ -96,7 +96,7 @@
     <string name="allset_subtitle_expressive_gesture_navigation" msgid="8931442349501593934">"Swipe omhoog om aan de slag te gaan met je <xliff:g id="DEVICE">%1$s</xliff:g>"</string>
     <string name="allset_subtitle_expressive_button_navigation" msgid="5219509605046028014">"Tik om aan de slag te gaan met je <xliff:g id="DEVICE">%1$s</xliff:g>"</string>
     <string name="allset_navigation_settings_expressive" msgid="3745595273748356"><annotation id="link">"Kiezen hoe je wilt navigeren"</annotation></string>
-    <string name="allset_hint_expressive" msgid="756856423510976261">"Omhoog swipen"</string>
+    <string name="allset_hint_expressive" msgid="756856423510976261">"Swipe omhoog"</string>
     <string name="allset_button_hint_expressive" msgid="667643693410494225">"Tik op de startknop"</string>
     <string name="allset_device_type_tablet" msgid="2173392009787325894">"tablet"</string>
     <string name="allset_device_type_other" msgid="4056566500902646563">"apparaat"</string>
