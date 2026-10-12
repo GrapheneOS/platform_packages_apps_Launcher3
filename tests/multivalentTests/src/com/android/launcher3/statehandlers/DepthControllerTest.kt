@@ -24,6 +24,8 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.platform.test.rule.LimitDevicesRule
 import android.platform.test.rule.SkipOnDeviceless
+import android.view.SurfaceControl
+import android.view.ViewRootImpl
 import android.view.ViewTreeObserver
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -33,6 +35,7 @@ import com.android.launcher3.Flags.FLAG_ENABLE_EXPRESSIVE_FOLDER_EXPANSION
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherRootView
 import com.android.launcher3.LauncherState
+import com.android.launcher3.R
 import com.android.launcher3.dragndrop.DragLayer
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.uioverrides.QuickstepLauncher
@@ -40,6 +43,7 @@ import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.TestUtil
 import com.android.launcher3.views.ScrimView
+import com.android.quickstep.util.SurfaceTransactionApplier
 import java.util.Collections
 import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertNull
@@ -51,6 +55,7 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyFloat
 import org.mockito.Mock
 import org.mockito.Mockito.atLeastOnce
+import org.mockito.Mockito.never
 import org.mockito.Mockito.reset
 import org.mockito.Mockito.same
 import org.mockito.Mockito.verify
@@ -58,6 +63,10 @@ import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -80,6 +89,7 @@ class DepthControllerTest {
     @Mock private lateinit var stateManager: StateManager<LauncherState, Launcher>
     @Mock private lateinit var resource: Resources
     @Mock private lateinit var dragLayer: DragLayer
+    @Mock private lateinit var viewRootImpl: ViewRootImpl
     @Mock private lateinit var viewTreeObserver: ViewTreeObserver
     @Mock private lateinit var wallpaperManager: WallpaperManager
     @Mock private lateinit var rootView: LauncherRootView
@@ -152,6 +162,53 @@ class DepthControllerTest {
 
         // We should only call addOnDrawListener 1 time
         verify(viewTreeObserver).addOnDrawListener(same(underTest.mOnDrawListener))
+    }
+
+    @Test
+    fun onContainerDraw_afterInvalidSurfaceBecomesValid_appliesBlur() {
+        doReturn(100)
+            .whenever(resource)
+            .getDimensionPixelSize(R.dimen.max_depth_blur_radius_enhanced)
+        doReturn(LauncherState.NORMAL).whenever(stateManager).state
+        doReturn(LauncherState.NORMAL).whenever(stateManager).currentStableState
+        doReturn(viewRootImpl).whenever(dragLayer).viewRootImpl
+
+        val drawListeners = mutableSetOf<ViewTreeObserver.OnDrawListener>()
+        doAnswer { drawListeners.add(it.getArgument(0)) }
+            .whenever(viewTreeObserver)
+            .addOnDrawListener(any())
+        doAnswer { drawListeners.remove(it.getArgument(0)) }
+            .whenever(viewTreeObserver)
+            .removeOnDrawListener(any())
+        doAnswer {
+                (it.arguments[0] as Runnable).run()
+                true
+            }
+            .whenever(dragLayer)
+            .post(any())
+
+        underTest = LauncherDepthController(launcher, blurState)
+        val surfaceTransactionApplier = mock<SurfaceTransactionApplier>()
+        underTest.setSurfaceTransactionApplier(surfaceTransactionApplier)
+
+        underTest.setActivityStarted(true)
+        underTest.stateDepth.value = 1f
+
+        // Frame 1: surface is not yet valid, so blur cannot be applied yet, but the draw listener
+        // must remain registered for the next draw pass.
+        val invalidSurface = SurfaceControl()
+        doReturn(invalidSurface).whenever(viewRootImpl).surfaceControl
+        drawListeners.toList().forEach { it.onDraw() }
+        verify(surfaceTransactionApplier, never()).scheduleApply(any())
+
+        // Frame 2: surface becomes valid; the retained draw listener runs, applies the blur, and
+        // is then removed.
+        val validSurface = SurfaceControl.Builder().setName("Test").build()
+        doReturn(validSurface).whenever(viewRootImpl).surfaceControl
+        drawListeners.toList().forEach { it.onDraw() }
+        verify(surfaceTransactionApplier).scheduleApply(any())
+        verify(viewTreeObserver).removeOnDrawListener(same(underTest.mOnDrawListener))
+        validSurface.release()
     }
 
     @Test
