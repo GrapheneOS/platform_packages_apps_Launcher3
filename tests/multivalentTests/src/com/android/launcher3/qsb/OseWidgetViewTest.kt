@@ -18,13 +18,21 @@ package com.android.launcher3.qsb
 
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.Intent
+import android.os.Process.myUserHandle
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Launcher
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.integration.util.LauncherActivityScenarioRule
+import com.android.launcher3.model.data.AppInfo
+import com.android.launcher3.model.data.AppsListData
+import com.android.launcher3.model.repository.AppsListRepository
+import com.android.launcher3.qsb.OSEManager.OSEInfo
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SandboxApplication
@@ -54,6 +62,8 @@ class OseWidgetViewTest {
 
     @BindValue @Mock lateinit var oseWidgetManager: OseWidgetManager
     @BindValue @Mock lateinit var oseWidgetOptionsProvider: OseWidgetOptionsProvider
+    @BindValue @Mock lateinit var oseManager: OSEManager
+    @BindValue val appsListRepository = AppsListRepository()
 
     private val widgetView: OseWidgetView by lazy {
         TestUtil.getOnMainThread {
@@ -66,12 +76,14 @@ class OseWidgetViewTest {
     private val remoteView = RemoteViews(widgetInfo.provider.packageName, 0)
     private val mockProviderInfo = MutableListenableRef<AppWidgetProviderInfo?>(widgetInfo)
     private val mockRemoteViews = MutableListenableRef(remoteView)
+    private val mockOseInfo = MutableListenableRef(OSEInfo(pkg = null))
 
     @Before
     fun setUp() {
         sandboxContext.initDaggerComponent(mutatedComponentBuilder())
         doReturn(mockProviderInfo).whenever(oseWidgetManager).providerInfo
         doReturn(mockRemoteViews).whenever(oseWidgetManager).views
+        doReturn(mockOseInfo).whenever(oseManager).oseInfo
     }
 
     @Test
@@ -168,6 +180,80 @@ class OseWidgetViewTest {
         assertThat(widgetView.lastRemoteViews).isEqualTo(remoteView)
     }
 
+    @Test
+    fun when_errorView_oseInfoChanges_updatesErrorViewWithAppInfo() {
+        widgetView.dispatchAttachedToWindowForTest()
+        // Inflate and attach errorView as a child of OseWidgetView.
+        val errorView =
+            TestUtil.getOnMainThread {
+                (widgetView.getErrorView() as BubbleTextView).also { widgetView.addView(it) }
+            }
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+
+        // Initially oseInfo is not configured, so errorView has no AppInfo tag.
+        assertThat(errorView.tag).isNull()
+
+        // Populate AllAppsStore with the search app's AppInfo.
+        val oseAppInfo =
+            AppInfo(
+                ComponentName(TEST_OSE_PKG, "SearchActivity"),
+                "Test Search",
+                myUserHandle(),
+                Intent(Intent.ACTION_MAIN).setPackage(TEST_OSE_PKG),
+            )
+        appsListRepository.dispatchChange(AppsListData(arrayOf(oseAppInfo), 0))
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+        // oseInfo is still not configured, so errorView tag remains null.
+        assertThat(errorView.tag).isNull()
+
+        // Update oseInfo to a configured search engine matching TEST_OSE_PKG.
+        mockOseInfo.dispatchValueSync(
+            OSEInfo(pkg = TEST_OSE_PKG, isOseConfigured = true, supportsSearchIntent = true)
+        )
+
+        // Verify errorView updates with the search app's AppInfo and clears its title.
+        val appliedAppInfo = errorView.tag as? AppInfo
+        assertThat(appliedAppInfo).isNotNull()
+        assertThat(appliedAppInfo?.targetPackage).isEqualTo(TEST_OSE_PKG)
+        assertThat(appliedAppInfo?.title.toString()).isEmpty()
+
+        // Clearing oseInfo resets errorView back to the unbranded fallback state.
+        mockOseInfo.dispatchValueSync(OSEInfo(pkg = null, isOseConfigured = false))
+        assertThat(errorView.tag).isNull()
+    }
+
+    @Test
+    fun when_errorView_oseInfoChanges_after_view_detachedFromWindow() {
+        widgetView.dispatchAttachedToWindowForTest()
+        // Inflate and attach errorView as a child of OseWidgetView.
+        val errorView =
+            TestUtil.getOnMainThread {
+                (widgetView.getErrorView() as BubbleTextView).also { widgetView.addView(it) }
+            }
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+
+        val oseAppInfo =
+            AppInfo(
+                ComponentName(TEST_OSE_PKG, "SearchActivity"),
+                "Test Search",
+                myUserHandle(),
+                Intent(Intent.ACTION_MAIN).setPackage(TEST_OSE_PKG),
+            )
+        appsListRepository.dispatchChange(AppsListData(arrayOf(oseAppInfo), 0))
+        TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+
+        // Detach widgetView (and its child errorView) from the window.
+        widgetView.dispatchDetachedFromWindowForTest()
+
+        // Dispatch an oseInfo update after the view has been detached.
+        mockOseInfo.dispatchValueSync(
+            OSEInfo(pkg = TEST_OSE_PKG, isOseConfigured = true, supportsSearchIntent = true)
+        )
+
+        // errorView is not updated because its lifecycle listener was closed on detach.
+        assertThat(errorView.tag).isNull()
+    }
+
     private fun View.dispatchAttachedToWindowForTest() = launcherActivity.getFromLauncher {
         it.dragLayer.addView(this)
     }
@@ -179,5 +265,9 @@ class OseWidgetViewTest {
     private fun <T> MutableListenableRef<T>.dispatchValueSync(value: T) {
         dispatchValue(value)
         TestUtil.runOnExecutorSync(MAIN_EXECUTOR) {}
+    }
+
+    companion object {
+        private const val TEST_OSE_PKG = "com.example.search"
     }
 }

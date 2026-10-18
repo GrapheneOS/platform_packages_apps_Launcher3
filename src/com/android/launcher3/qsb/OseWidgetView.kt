@@ -28,6 +28,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.RemoteViews
+import androidx.annotation.VisibleForTesting
 import androidx.core.view.setPadding
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherSettings.Favorites
@@ -38,6 +39,7 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.popup.PopupContainer
 import com.android.launcher3.util.ComponentKey
+import com.android.launcher3.util.ListenableRefs.skip
 import com.android.launcher3.util.SafeCloseable
 import com.android.launcher3.util.ViewEx.registerLifecycleTask
 import com.android.launcher3.widget.LauncherAppWidgetHostView
@@ -108,17 +110,17 @@ constructor(
         }
     }
 
-    override fun getErrorView(): View {
+    @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
+    public override fun getErrorView(): View {
         val view = inflate(context, R.layout.ose_default_bubbletext_layout, null) as BubbleTextView
-        val oseInfo = oseManager.oseInfo.value
-        val osePkg: String? =
-            when {
-                oseInfo.isOseConfigured -> oseInfo.pkg
-                else -> null
-            }
-
         val appsStore = activityContext.activityComponent.appsStore
         val updateListener = AllAppsStore.OnUpdateListener {
+            val oseInfo = oseManager.oseInfo.value
+            val osePkg: String? =
+                when {
+                    oseInfo.isOseConfigured -> oseInfo.pkg
+                    else -> null
+                }
             val appInfo =
                 osePkg
                     ?.let {
@@ -162,6 +164,12 @@ constructor(
         view.registerLifecycleTask {
             appsStore.addUpdateListener(updateListener)
             SafeCloseable { appsStore.removeUpdateListener(updateListener) }
+        }
+        view.registerLifecycleTask {
+            oseManager.oseInfo.forEach(
+                activityContext.uiExecutor,
+                skip(1) { updateListener.onAppsUpdated() },
+            )
         }
         return view
     }
