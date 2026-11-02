@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<workspaceSpecs>
+    <specs
+        xmlns:launcher="http://schemas.android.com/apk/res-auto"
+        launcher:maxAspectRatio="@dimen/aspect_ratio_landscape" >
+        <workspaceSpec
+            launcher:dimensionType="height"
+            launcher:maxAvailableSize="672.0dp" >
+            <startPadding launcher:fixedSize="16.0dp" />
+            <endPadding launcher:fixedSize="48.0dp" />
+            <gutter launcher:fixedSize="0.0dp" />
+            <cellSize launcher:ofRemainderSpace="1.0" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="height"
+            launcher:maxAvailableSize="767.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.25" />
+            <endPadding launcher:ofRemainderSpace="0.75" />
+            <gutter launcher:ofRemainderSpace="0.0" />
+            <cellSize launcher:fixedSize="76.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="height"
+            launcher:maxAvailableSize="903.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.25" />
+            <endPadding launcher:ofRemainderSpace="0.75" />
+            <gutter launcher:fixedSize="0.0dp" />
+            <cellSize launcher:fixedSize="88.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="height"
+            launcher:maxAvailableSize="1068.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.4" />
+            <endPadding launcher:ofRemainderSpace="0.6" />
+            <gutter launcher:fixedSize="8.0dp" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="height"
+            launcher:maxAvailableSize="1287.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.39" />
+            <endPadding launcher:ofRemainderSpace="0.61" />
+            <gutter launcher:fixedSize="30.0dp" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="height"
+            launcher:maxAvailableSize="9999.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.37" />
+            <endPadding launcher:ofRemainderSpace="0.63" />
+            <gutter launcher:fixedSize="55.0dp" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="width"
+            launcher:maxAvailableSize="1248.0dp" >
+            <startPadding launcher:fixedSize="24.0dp" />
+            <endPadding launcher:fixedSize="24.0dp" />
+            <gutter launcher:fixedSize="0.0dp" />
+            <cellSize launcher:ofRemainderSpace="1.0" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="width"
+            launcher:maxAvailableSize="1427.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.5" />
+            <endPadding launcher:ofRemainderSpace="0.5" />
+            <gutter launcher:fixedSize="0.0dp" />
+            <cellSize launcher:fixedSize="80.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="width"
+            launcher:maxAvailableSize="1644.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.5" />
+            <endPadding launcher:ofRemainderSpace="0.5" />
+            <gutter launcher:fixedSize="0.0dp" />
+            <cellSize launcher:fixedSize="90.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="width"
+            launcher:maxAvailableSize="1907.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.5" />
+            <endPadding launcher:ofRemainderSpace="0.5" />
+            <gutter launcher:fixedSize="8.0dp" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="width"
+            launcher:maxAvailableSize="2257.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.5" />
+            <endPadding launcher:ofRemainderSpace="0.5" />
+            <gutter launcher:fixedSize="30.0dp" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="width"
+            launcher:maxAvailableSize="9999.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.5" />
+            <endPadding launcher:ofRemainderSpace="0.5" />
+            <gutter launcher:fixedSize="55.0dp" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+    </specs>
+    <specs
+        xmlns:launcher="http://schemas.android.com/apk/res-auto"
+        launcher:maxAspectRatio="@dimen/aspect_ratio_portrait" >
+        <workspaceSpec
+            launcher:dimensionType="height"
+            launcher:maxAvailableSize="847.0dp" >
+            <startPadding launcher:fixedSize="32.0dp" />
+            <endPadding launcher:fixedSize="48.0dp" />
+            <gutter launcher:fixedSize="0.0dp" />
+            <cellSize launcher:ofRemainderSpace="1.0" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="height"
+            launcher:maxAvailableSize="1295.0dp" >
+            <startPadding launcher:fixedSize="32.0dp" />
+            <endPadding launcher:fixedSize="48.0dp" />
+            <gutter launcher:ofRemainderSpace="1.0" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="height"
+            launcher:maxAvailableSize="9999.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.4" />
+            <endPadding launcher:ofRemainderSpace="0.6" />
+            <gutter launcher:fixedSize="80.0dp" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="width"
+            launcher:maxAvailableSize="999.0dp" >
+            <startPadding launcher:fixedSize="20.0dp" />
+            <endPadding launcher:fixedSize="20.0dp" />
+            <gutter launcher:fixedSize="0.0dp" />
+            <cellSize launcher:ofRemainderSpace="1.0" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="width"
+            launcher:maxAvailableSize="1719.0dp" >
+            <startPadding launcher:fixedSize="20.0dp" />
+            <endPadding launcher:fixedSize="20.0dp" />
+            <gutter launcher:ofRemainderSpace="1.0" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+        <workspaceSpec
+            launcher:dimensionType="width"
+            launcher:maxAvailableSize="9999.0dp" >
+            <startPadding launcher:ofRemainderSpace="0.5" />
+            <endPadding launcher:ofRemainderSpace="0.5" />
+            <gutter launcher:fixedSize="80.0dp" />
+            <cellSize launcher:fixedSize="96.0dp" />
+        </workspaceSpec>
+    </specs>
+</workspaceSpecs>
