@@ -39,6 +39,7 @@ import android.widget.Advanceable
 import android.widget.RemoteViews
 import androidx.annotation.UiThread
 import androidx.core.view.descendants
+import com.android.internal.widget.remotecompose.player.RemoteComposePlayer
 import com.android.launcher3.CheckLongPressHelper
 import com.android.launcher3.Flags
 import com.android.launcher3.R.attr
@@ -338,7 +339,11 @@ open class LauncherAppWidgetHostView(context: Context) :
 
         enforceRoundedCorners()
         isScrollable =
-            lastRemoteViews?.drawInstructions != null || descendants.any { it is AdapterView<*> }
+            descendants.any {
+                if (it is AdapterView<*>) return@any true
+                if (it is RemoteComposePlayer) return@any it.isVerticallyScrollable()
+                return@any false
+            }
         customTouchHandler.isScrollable = isScrollable
     }
 
