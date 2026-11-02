@@ -115,6 +115,8 @@ class OseWidgetManagerTest {
         doReturn(mockOseInfo).whenever(oseManager).oseInfo
         doReturn(true).whenever(widgetManager).bindAppWidgetIdIfAllowed(any(), any())
         doReturn(SafeCloseable {}).whenever(widgetHost).addCallbacks(any())
+        // GrapheneOS hides the home screen search bar by default.
+        prefs.putSync(SHOW_QSB_ON_HOMESCREEN to true)
 
         context.initDaggerComponent(mutatedComponentBuilder())
     }

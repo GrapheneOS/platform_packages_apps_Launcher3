@@ -371,9 +371,6 @@ public class InvariantDeviceProfile {
             if (com.android.systemui.shared.Flags.workspaceItemsLabelHidden()) {
                 builder.setIsWorkspaceItemsLabelHidden(mPrefs.get(WORKSPACE_ITEMS_LABEL_HIDDEN));
             }
-            if (Flags.enableFixedQsbAtBottom()) {
-                builder.setShowQsbInHotseat(mPrefs.get(SHOW_QSB_ON_HOMESCREEN));
-            }
             localSupportedProfiles.add(builder.build());
 
             // Wallpaper size should be the maximum of the all possible sizes Launcher expects
@@ -395,7 +392,11 @@ public class InvariantDeviceProfile {
     }
 
     DeviceProfileBuilder newDPBuilder(LauncherDisplayInfo info) {
-        return new DeviceProfileBuilder(this, info, mWMProxy);
+        DeviceProfileBuilder builder = new DeviceProfileBuilder(this, info, mWMProxy);
+        if (Flags.enableFixedQsbAtBottom()) {
+            builder.setShowQsbInHotseat(mPrefs.get(SHOW_QSB_ON_HOMESCREEN));
+        }
+        return builder;
     }
 
     public void addOnChangeListener(OnIDPChangeListener listener) {

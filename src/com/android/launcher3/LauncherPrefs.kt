@@ -352,7 +352,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         val WORKSPACE_ITEMS_LABEL_HIDDEN = backedUpItem("pref_workspace_items_label_hidden", false)
 
         const val KEY_SHOW_QSB_ON_HOMESCREEN: String = "pref_show_qsb_on_homescreen"
-        @JvmField val SHOW_QSB_ON_HOMESCREEN = backedUpItem(KEY_SHOW_QSB_ON_HOMESCREEN, true)
+        @JvmField val SHOW_QSB_ON_HOMESCREEN = backedUpItem(KEY_SHOW_QSB_ON_HOMESCREEN, false)
 
         @JvmField
         val EXPANDED_POPUP_MENU_SECTION =

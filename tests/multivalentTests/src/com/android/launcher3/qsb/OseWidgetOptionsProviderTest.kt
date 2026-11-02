@@ -75,6 +75,8 @@ class OseWidgetOptionsProviderTest {
     @Before
     fun setup() {
         doReturn(testProviderInfo).whenever(oseWidgetManager).providerInfo
+        // GrapheneOS hides the home screen search bar by default.
+        prefs.putSync(SHOW_QSB_ON_HOMESCREEN to true)
         sandboxContext.initDaggerComponent(mutatedComponentBuilder())
     }
 
