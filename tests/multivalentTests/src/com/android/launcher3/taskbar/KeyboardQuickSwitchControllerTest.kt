@@ -95,12 +95,21 @@ class KeyboardQuickSwitchControllerTest {
     private val allAppsController by taskbarUnitTestRule.delegate { it.taskbarAllAppsController }
     private val taskbarRecentAppsController by
         taskbarUnitTestRule.delegate { it.taskbarRecentAppsController }
+    private val overlayController by taskbarUnitTestRule.delegate { it.taskbarOverlayController }
 
     private val isKqsShown: Boolean
         get() = getOnTaskbarUiThread { keyboardQuickSwitchController.isShown }
 
     private val shownTaskIds: List<Int>
         get() = getOnTaskbarUiThread { keyboardQuickSwitchController.shownTaskIds() }
+
+    private val kqsViewCountInOverlay: Int
+        get() = getOnTaskbarUiThread {
+            val dragLayer = overlayController.requestWindow().dragLayer
+            (0 until dragLayer.childCount).count {
+                dragLayer.getChildAt(it) is KeyboardQuickSwitchView
+            }
+        }
 
     @After
     fun tearDown() {
@@ -393,6 +402,20 @@ class KeyboardQuickSwitchControllerTest {
 
         // 4. Assert that the view remains closed and no crash occurred.
         assertThat(isKqsShown).isFalse()
+    }
+
+    @Test
+    fun openQuickSwitchView_closedBeforeTasksLoad_doesNotAttachViewOnceTasksLoad() {
+        updateRecentsModel(
+            listOf(createSingleTask(PREVIOUS_TASK_ID), createSingleTask(RUNNING_TASK_ID))
+        )
+        runOnTaskbarUiThreadSync { keyboardQuickSwitchController.openQuickSwitchView() }
+        runOnTaskbarUiThreadSync { keyboardQuickSwitchController.closeQuickSwitchView() }
+
+        runOnTaskbarUiThreadSync { mockRecentsModelHelper.resolvePendingTaskRequests() }
+
+        assertThat(isKqsShown).isFalse()
+        assertThat(kqsViewCountInOverlay).isEqualTo(0)
     }
 
     @Test
