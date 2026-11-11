@@ -42,7 +42,7 @@
         @*android:dimen/config_wallpaperMaxScale
     </item>
 
-    <string name="setup_wizard_pkg" translatable="false" />
+    <string name="setup_wizard_pkg" translatable="false">app.grapheneos.setupwizard</string>
 
     <!-- Expressive Dismiss -->
     <item name="expressive_dismiss_task_trans_y_damping_ratio" type="dimen" format="float">0.65</item>
