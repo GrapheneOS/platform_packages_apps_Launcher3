@@ -18,7 +18,6 @@ package com.android.launcher3;
 
 import static android.graphics.fonts.FontStyle.FONT_WEIGHT_BOLD;
 import static android.graphics.fonts.FontStyle.FONT_WEIGHT_NORMAL;
-import static android.text.Layout.Alignment.ALIGN_NORMAL;
 
 import static com.android.launcher3.BubbleTextView.RunningAppState.MINIMIZED;
 import static com.android.launcher3.BubbleTextView.RunningAppState.NOT_RUNNING;
@@ -1302,8 +1301,13 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                                 : EMPTY;
                     }
                     newString.append(NEW_LINE).append(lastCharacters);
-                    StaticLayout staticLayout = new StaticLayout(newString, paint, limitedWidth,
-                            ALIGN_NORMAL, spacingMultiplier, spacingExtra, false);
+                    StaticLayout staticLayout = StaticLayout.Builder
+                            .obtain(newString, 0, newString.length(), paint, limitedWidth)
+                            .setLineSpacing(spacingExtra, spacingMultiplier)
+                            .setIncludePad(false)
+                            // match TextView, lines of fallback fonts can be taller
+                            .setUseLineSpacingFromFallbacks(true)
+                            .build();
                     if (staticLayout.getHeight() < limitedHeight) {
                         return newString.toString();
                     }
