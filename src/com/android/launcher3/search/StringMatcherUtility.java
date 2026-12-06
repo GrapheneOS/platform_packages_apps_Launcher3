@@ -22,6 +22,7 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.util.IntArray;
 
+import java.text.BreakIterator;
 import java.text.Collator;
 import java.util.stream.IntStream;
 
@@ -72,6 +73,7 @@ public class StringMatcherUtility {
      * "t-mobile" would have breakpoints at [0, 1]
      * "Agar.io" would have breakpoints at [3, 4]
      * "LEGO®Builder" would have a breakpoint at [4]
+     * "电子邮件" would have breakpoints at [0, 1, 2]
      */
     public static IntArray getListOfBreakpoints(CharSequence input, StringMatcher matcher) {
         int inputLength = input.length();
@@ -85,6 +87,9 @@ public class StringMatcherUtility {
                     .toArray());
         }
         IntArray listOfBreakPoints = new IntArray();
+        // The matcher finds no breaks in scripts that don't separate words with spaces
+        BreakIterator lineBreaks = BreakIterator.getLineInstance();
+        lineBreaks.setText(input.toString());
         int prevType;
         int thisType = Character.getType(Character.codePointAt(input, 0));
         int nextType = Character.getType(Character.codePointAt(input, 1));
@@ -94,7 +99,7 @@ public class StringMatcherUtility {
             nextType = i < (inputLength - 1)
                     ? Character.getType(Character.codePointAt(input, i + 1))
                     : Character.UNASSIGNED;
-            if (matcher.isBreak(thisType, prevType, nextType)) {
+            if (matcher.isBreak(thisType, prevType, nextType) || lineBreaks.isBoundary(i)) {
                 // breakpoint is at previous
                 listOfBreakPoints.add(i-1);
             }
