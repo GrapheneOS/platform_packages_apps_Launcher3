@@ -299,10 +299,14 @@ public class InvariantDeviceProfile {
         initGrid(mPrefs.get(GRID_NAME));
     }
 
+    public static boolean isTwoLinesInAllAppsSupported(Context context) {
+        return Utilities.isEnglishLanguage(context);
+    }
+
     private void initGridForDisplayOption(
             LauncherDisplayInfo displayInfo, DisplayOption displayOption) {
         Context context = displayInfo.context;
-        enableTwoLinesInAllApps = Utilities.isEnglishLanguage(context)
+        enableTwoLinesInAllApps = isTwoLinesInAllAppsSupported(context)
                 && mPrefs.get(ENABLE_TWOLINE_ALLAPPS_TOGGLE);
         mLocale = context.getResources().getConfiguration().locale.toString();
 

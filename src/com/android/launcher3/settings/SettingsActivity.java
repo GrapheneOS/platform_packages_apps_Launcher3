@@ -316,6 +316,9 @@ public class SettingsActivity extends FragmentActivity
                             .getBoolean(R.bool.config_notification_dots_enabled);
                 case DEVELOPER_OPTIONS_KEY:
                     return mDeveloperOptionsEnabled;
+                case "app_list_settings":
+                    // The app_list_settings screen only holds the two-line toggle.
+                    return InvariantDeviceProfile.isTwoLinesInAllAppsSupported(getContext());
                 case FIXED_LANDSCAPE_MODE:
                     if ((InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType
                                     == TYPE_MULTI_DISPLAY)
