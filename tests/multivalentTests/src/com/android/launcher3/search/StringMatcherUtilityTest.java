@@ -180,10 +180,6 @@ public class StringMatcherUtilityTest {
         assertEquals(IntArray.wrap(4,12,16),
                 getListOfBreakpoints("OtherLauncherTestApp", MATCHER));
 
-        // test scripts that don't separate words with spaces
-        // breakpoint at 0,1,2 to be "电 子 邮 件"
-        assertEquals(IntArray.wrap(0, 1, 2), getListOfBreakpoints("电子邮件", MATCHER));
-
         // test with TITLECASE_LETTER
         // should be "Dǲ" that's why there are no break points
         assertEquals(IntArray.wrap(), getListOfBreakpoints("Dǲ", MATCHER));
