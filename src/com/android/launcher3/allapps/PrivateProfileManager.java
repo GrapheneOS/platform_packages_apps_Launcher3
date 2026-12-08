@@ -217,7 +217,11 @@ public class PrivateProfileManager extends UserProfileManager {
 
     /** Whether private profile should be hidden on Launcher. */
     public boolean isPrivateSpaceHidden() {
-        return getCurrentState() == STATE_DISABLED && SettingsCache.INSTANCE
+        int state = getCurrentState();
+        // Recreated views (e.g. on theme change) are populated before reset() sets the state
+        boolean disabled = state == STATE_DISABLED || (state == STATE_UNKNOWN
+                && mAllApps.getAppsStore().hasModelFlag(FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED));
+        return disabled && SettingsCache.INSTANCE
                 .get(mAllApps.getContext()).getValue(PRIVATE_SPACE_HIDE_WHEN_LOCKED_URI);
     }
 
