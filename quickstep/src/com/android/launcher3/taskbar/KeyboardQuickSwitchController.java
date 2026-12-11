@@ -172,6 +172,10 @@ public final class KeyboardQuickSwitchController implements
                     mTaskListChangeId = mModel.getTasks(RecentsFilterState.EMPTY_FILTER,
                             (tasks) -> getTaskbarUiThread().execute(() -> {
                                 processLoadedTasks(wasOpenedFromTaskbar, tasks, taskIdsToExclude);
+                                // The view may have been closed while the tasks were loading.
+                                if (viewController != mQuickSwitchViewController) {
+                                    return;
+                                }
                                 viewController.updateQuickSwitchView(
                                         mTasks,
                                         currentFocusIndexOverride,
@@ -221,6 +225,10 @@ public final class KeyboardQuickSwitchController implements
         mTaskListChangeId = mModel.getTasks(RecentsFilterState.EMPTY_FILTER,
                 (tasks) -> getTaskbarUiThread().execute(() -> {
                     processLoadedTasks(wasOpenedFromTaskbar, tasks, taskIdsToExclude);
+                    // The view may have been closed while the tasks were loading.
+                    if (viewController != mQuickSwitchViewController) {
+                        return;
+                    }
                     // Check if the first task is running after the recents model has updated so
                     // that we use the correct index.
                     viewController.openQuickSwitchView(
