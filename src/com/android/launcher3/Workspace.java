@@ -1380,7 +1380,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         targetPage.pointToCellExact((int) tempFXY[0], (int) tempFXY[1], coordinates);
         View targetItem = targetPage.getChildAt(coordinates[0], coordinates[1]);
 
-        mIsDownOnEmptyCell = targetItem == null && Utilities.pointInView(targetPage, tempFXY[0], tempFXY[1], 0);
+        mIsDownOnEmptyCell = targetItem == null && Utilities.pointInView(targetPage,
+                tempFXY[0], tempFXY[1], 0);
         mIsDownOverHorizontalScrollContent =
                 (targetItem instanceof ScrollableContent sc) && sc.canScrollHorizontally();
     }

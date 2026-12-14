@@ -127,7 +127,8 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
         } else if (mTapEligible) {
             mTapEligible = ev.getPointerCount() == 1 && action != ACTION_CANCEL
                     && isWithinTapSlop(ev.getX(), ev.getY())
-                    && ev.getEventTime() - ev.getDownTime() < ViewConfiguration.getLongPressTimeout();
+                    && ev.getEventTime() - ev.getDownTime()
+                            < ViewConfiguration.getLongPressTimeout();
             for (int i = 0; mTapEligible && i < ev.getHistorySize(); i++) {
                 mTapEligible = isWithinTapSlop(ev.getHistoricalX(i), ev.getHistoricalY(i));
             }
