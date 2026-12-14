@@ -32,7 +32,6 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 
 import android.graphics.PointF;
 import android.graphics.Rect;
-import android.net.Uri;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
@@ -43,6 +42,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnTouchListener;
 import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityManager;
 
 import com.android.internal.R;
 import com.android.launcher3.AbstractFloatingView;
@@ -55,7 +55,6 @@ import com.android.launcher3.logger.LauncherAtom;
 import com.android.launcher3.selection.BoxSelectionHelper;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
-import com.android.launcher3.util.SettingsCache;
 import com.android.launcher3.util.TouchUtil;
 
 /**
@@ -80,15 +79,16 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
     private final Workspace<?> mWorkspace;
     private final PointF mTouchDownPoint = new PointF();
     private final float mTouchSlop;
+    private final int mTapSlop;
 
     private int mLongPressState = STATE_CANCELLED;
 
-    private static final Uri DOUBLE_TAP_TO_SLEEP_URI =
-            Settings.Secure.getUriFor(Settings.Secure.DOUBLE_TAP_TO_SLEEP);
+    private boolean mPreviousTapEligible;
+    private boolean mTapEligible;
 
     private final GestureDetector mGestureDetector;
     private final BoxSelectionHelper mBoxSelectionHelper;
-    private final SettingsCache mSettingsCache;
+    private final AccessibilityManager mAccessibilityManager;
     private final PowerManager mPowerManager;
     private final boolean mSupportDoubleTapSleep;
 
@@ -97,18 +97,16 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
         mWorkspace = workspace;
         // Use twice the touch slop as we are looking for long press which is more
         // likely to cause movement.
-        mTouchSlop = 2 * ViewConfiguration.get(launcher).getScaledTouchSlop();
+        mTapSlop = ViewConfiguration.get(launcher).getScaledTouchSlop();
+        mTouchSlop = 2 * mTapSlop;
         mGestureDetector = new GestureDetector(workspace.getContext(), this);
         mBoxSelectionHelper = enableWorkspaceSelection()
                 ? new BoxSelectionHelper(launcher, workspace)
                 : null;
-        mSettingsCache = SettingsCache.INSTANCE.get(workspace.getContext());
+        mAccessibilityManager = launcher.getSystemService(AccessibilityManager.class);
         mPowerManager = workspace.getContext().getSystemService(PowerManager.class);
         mSupportDoubleTapSleep = workspace.getContext().getResources().getBoolean(
                 R.bool.config_supportDoubleTapSleep);
-        if (mSupportDoubleTapSleep) {
-            mSettingsCache.getListenableRef(DOUBLE_TAP_TO_SLEEP_URI);
-        }
     }
 
     @Override
@@ -118,9 +116,24 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
             mBoxSelectionHelper.onTouchEvent(ev);
         }
 
+        int action = ev.getActionMasked();
+        if (action == ACTION_DOWN) {
+            mPreviousTapEligible = mTapEligible;
+            mTapEligible = mSupportDoubleTapSleep && mWorkspace.isDownOnEmptyCell()
+                    && ev.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
+                    && ev.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
+                    && canHandleSleepTap();
+            mTouchDownPoint.set(ev.getX(), ev.getY());
+        } else if (mTapEligible) {
+            mTapEligible = ev.getPointerCount() == 1 && action != ACTION_CANCEL
+                    && isWithinTapSlop(ev.getX(), ev.getY())
+                    && ev.getEventTime() - ev.getDownTime() < ViewConfiguration.getLongPressTimeout();
+            for (int i = 0; mTapEligible && i < ev.getHistorySize(); i++) {
+                mTapEligible = isWithinTapSlop(ev.getHistoricalX(i), ev.getHistoricalY(i));
+            }
+        }
         mGestureDetector.onTouchEvent(ev);
 
-        int action = ev.getActionMasked();
         if (action == ACTION_DOWN) {
             // Check if we can handle long press.
             boolean handleLongPress = canHandleLongPress();
@@ -140,7 +153,6 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
 
             if (handleLongPress) {
                 mLongPressState = STATE_REQUESTED;
-                mTouchDownPoint.set(ev.getX(), ev.getY());
                 // Mouse right button's ACTION_DOWN should immediately show menu
                 if (TouchUtil.isMouseRightClickDownOrMove(ev)) {
                     maybeShowMenu();
@@ -253,14 +265,32 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
         }
     }
 
+    private boolean isWithinTapSlop(float x, float y) {
+        return PointF.length(x - mTouchDownPoint.x, y - mTouchDownPoint.y) <= mTapSlop;
+    }
+
+    private boolean canHandleSleepTap() {
+        return canHandleLongPress() && !mWorkspace.isHandlingTouch()
+                && !mWorkspace.isPageInTransition() && !mWorkspace.isSwitchingState()
+                && !mLauncher.getDragController().isDragging()
+                && !mAccessibilityManager.isTouchExplorationEnabled();
+    }
+
+    private boolean isDoubleTapToSleepEnabled() {
+        int value = Settings.Secure.getInt(mLauncher.getContentResolver(),
+                Settings.Secure.DOUBLE_TAP_TO_SLEEP_HOME_SCREEN, -1);
+        if (value == -1) {
+            return doubleTapToSleep() && Settings.Secure.getInt(mLauncher.getContentResolver(),
+                    Settings.Secure.DOUBLE_TAP_TO_SLEEP, 0) == 1;
+        }
+        return value == 1;
+    }
+
     @Override
     public boolean onDoubleTapEvent(MotionEvent event) {
-        if (mSupportDoubleTapSleep
-                && event.getActionMasked() == ACTION_UP
-                && mLongPressState != STATE_PENDING_PARENT_INFORM
-                && mLongPressState != STATE_COMPLETED
-                && mPowerManager != null && doubleTapToSleep()
-                && mSettingsCache.getValue(DOUBLE_TAP_TO_SLEEP_URI)) {
+        if (event.getActionMasked() == ACTION_UP && mTapEligible && mPreviousTapEligible
+                && mLongPressState == STATE_REQUESTED && mPowerManager != null
+                && canHandleSleepTap() && isDoubleTapToSleepEnabled()) {
             mLauncher.onDoubleTapToSleep((int) event.getRawX(), (int) event.getRawY());
             mPowerManager.goToSleep(SystemClock.uptimeMillis(),
                     PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP, 0);

@@ -312,6 +312,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private boolean mAddToExistingFolderOnDrop = false;
 
     private boolean mIsDownOverHorizontalScrollContent;
+    private boolean mIsDownOnEmptyCell;
 
     final static float START_DAMPING_TOUCH_SLOP_ANGLE = (float) Math.PI / 6;
     final static float MAX_SWIPE_ANGLE = (float) Math.PI / 3;
@@ -1354,6 +1355,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         float x = ev.getX();
         float y = ev.getY();
 
+        mIsDownOnEmptyCell = false;
         mIsDownOverHorizontalScrollContent = false;
         int childCount = getChildCount();
         if (childCount <= 0) return;
@@ -1378,8 +1380,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         targetPage.pointToCellExact((int) tempFXY[0], (int) tempFXY[1], coordinates);
         View targetItem = targetPage.getChildAt(coordinates[0], coordinates[1]);
 
+        mIsDownOnEmptyCell = targetItem == null && Utilities.pointInView(targetPage, tempFXY[0], tempFXY[1], 0);
         mIsDownOverHorizontalScrollContent =
                 (targetItem instanceof ScrollableContent sc) && sc.canScrollHorizontally();
+    }
+
+    public boolean isDownOnEmptyCell() {
+        return mIsDownOnEmptyCell;
     }
 
     @Override
