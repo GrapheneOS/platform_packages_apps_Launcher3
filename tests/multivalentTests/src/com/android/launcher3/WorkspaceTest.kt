@@ -31,6 +31,7 @@ import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import android.util.Log
 import android.util.Size
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -128,6 +129,38 @@ class WorkspaceTest {
         whenever(homeScreenFilesProvider.onReady()).thenReturn(CompletableFuture())
         whenever(homeScreenFilesProvider.iconProvider).thenReturn(HomeScreenFilesNoOpIconProvider())
         app.initDaggerComponent(mutatedComponentBuilder())
+    }
+
+    @Test
+    fun sleepGestureRequiresAnEmptyWorkspaceCell() {
+        launcherActivity.executeOnLauncher { launcher ->
+            val workspace = launcher.workspace
+            val page = workspace.getChildAt(workspace.currentPage) as CellLayout
+            val cell = IntArray(2)
+            assertThat(page.findCellForSpan(cell, 1, 1)).isTrue()
+            val center = IntArray(2)
+            page.cellToCenterPoint(cell[0], cell[1], center)
+            val x = (page.left - workspace.scrollX + center[0]).toFloat()
+            val y = (page.top - workspace.scrollY + center[1]).toFloat()
+            val child = View(launcher)
+            val down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, x, y, 0)
+            try {
+                workspace.onInterceptTouchEvent(down)
+                assertThat(workspace.isDownOnEmptyCell).isTrue()
+
+                page.shortcutsAndWidgets.addView(
+                    child,
+                    CellLayoutLayoutParams(cell[0], cell[1], 1, 1),
+                )
+                workspace.onInterceptTouchEvent(down)
+                assertThat(workspace.isDownOnEmptyCell).isFalse()
+            } finally {
+                page.shortcutsAndWidgets.removeView(child)
+                down.action = MotionEvent.ACTION_CANCEL
+                workspace.onInterceptTouchEvent(down)
+                down.recycle()
+            }
+        }
     }
 
     @Test
